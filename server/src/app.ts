@@ -82,7 +82,14 @@ export function createApp(store: Store, options: Options) {
   app.post("/api/sync", async (c) => {
     const upload = uploadSchema.parse(await c.req.json());
     store.save(c.var.grant.id, upload.days, upload.minutes, upload.moods);
-    if (upload.transfer) console.log("strap transfer", JSON.stringify(upload.transfer));
+    // Kept, because a restart empties the log.
+    const note = (key: string, text: string) => {
+      if (store.get(key)?.startsWith(text)) return;
+      store.set(key, `${text} ${new Date().toISOString()}`);
+      console.log(key, text);
+    };
+    note("app version", c.req.header("user-agent")?.match(/^VibeHealth\/[\d.]+/)?.[0] ?? "unknown");
+    if (upload.transfer) note("strap transfer", JSON.stringify(upload.transfer));
     if (upload.moodEnabled !== undefined) store.set("moodEnabled", String(upload.moodEnabled));
     if (upload.timeZone && Intl.supportedValuesOf("timeZone").concat("UTC", "GMT").includes(upload.timeZone)) store.set("timeZone", upload.timeZone);
     return c.json({});
