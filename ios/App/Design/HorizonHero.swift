@@ -201,7 +201,7 @@ struct HorizonHero<Title: View>: View {
                     caption
                 }
                 ForEach(line.marks, id: \.x) { mark in
-                    Text(mark.text).font(.label).monospacedDigit().foregroundStyle(Color.faint).fixedSize().position(x: width * mark.x, y: height - 14)
+                    Text(mark.text).font(.label).monospacedDigit().foregroundStyle(Color.faint).dynamicTypeSize(...DynamicTypeSize.xLarge).fixedSize().position(x: width * mark.x, y: height - 14)
                 }
                 .accessibilityHidden(true)
             }

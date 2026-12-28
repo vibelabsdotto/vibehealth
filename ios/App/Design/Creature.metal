@@ -196,12 +196,22 @@ namespace {
 
     /// A stroke along a parabola with round ends.
     float arc(float2 p, float width, float bend, float thickness) {
-        float x = clamp(p.x, -width, width);
-        float y = bend * (1 - (x * x) / (width * width));
-        float slope = -2 * bend * x / (width * width);
-        float along = abs(p.y - y) / sqrt(1 + slope * slope);
-        float2 end = p - float2(sign(p.x) * width, 0);
-        return (abs(p.x) > width ? length(end) : along) - thickness;
+        p.x = abs(p.x);
+        float nearest = 1e3;
+        float2 from = float2(0, bend);
+        for (int i = 1; i <= 7; i++) {
+            float x = float(i) / 7;
+            float2 to = float2(x * width, bend * (1 - x * x)), way = to - from, q = p - from;
+            nearest = min(nearest, length(q - way * saturate(dot(q, way) / dot(way, way))));
+            from = to;
+        }
+        return nearest - thickness;
+    }
+
+    /// An open smile: everything between the parabola and its chord, with the same round corners.
+    float grin(float2 p, float width, float bend, float thickness) {
+        float inside = max(p.y, bend * (1 - (p.x * p.x) / (width * width)) - p.y);
+        return min(min(arc(p, width, bend, thickness), capsule(p.yx, width, thickness)), abs(p.x) < width ? inside : 1.0);
     }
 }
 
@@ -320,8 +330,7 @@ namespace {
             float2 m = f - float2(0, -0.215 - 0.03 * mood);
             m.y += 0.013 * smoothstep(0.55, 1.0, l.tension) * (1 - smoothstep(0.55, 0.72, mood)) * sin(m.x * 46 + time * 2);
             float width = 0.085 + 0.045 * abs(mood);
-            float mouth = arc(m, width, -0.085 * mood, 0.018);
-            if (mood > 0.72) mouth = min(mouth, max(length(m / float2(width, 0.092)) * 0.1 - 0.1, m.y));
+            float mouth = mood > 0.72 ? grin(m, width, -0.092 * mood, 0.018) : arc(m, width, -0.085 * mood, 0.018);
             result = mix(result, dark, (1 - smoothstep(-soft, soft, mouth)) * speak);
             // Cheeks on good days.
             float2 cheek = (float2(abs(f.x) - 0.47, f.y + 0.13)) / float2(0.13, 0.08);

@@ -217,6 +217,7 @@ import SwiftUI
         case let .oldMemory(since):
             oldMemory = since
             receiving = nil
+            server.pace = TransferPace(skip: "asked")
         case let .skipping(reached): skipping = reached
         case .caughtUp: defaults.removeObject(forKey: "wantedFrom")
         case .synced:
