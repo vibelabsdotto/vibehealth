@@ -1,4 +1,4 @@
-import CoreBluetooth
+@preconcurrency import CoreBluetooth
 import Foundation
 
 nonisolated enum LinkEvent: Sendable {
@@ -32,11 +32,11 @@ nonisolated protocol StrapLink: AnyObject, Sendable {
 /// CoreBluetooth implementation. All state is confined to `queue`.
 nonisolated final class BluetoothLink: NSObject, StrapLink, @unchecked Sendable {
     private enum ID {
-        static let service = CBUUID(string: "61080001-8D6D-82B8-614A-1C8CB0F8DCC6")
-        static let write = CBUUID(string: "61080002-8D6D-82B8-614A-1C8CB0F8DCC6")
-        static let notify = ["61080003", "61080004", "61080005"].map { CBUUID(string: "\($0)-8D6D-82B8-614A-1C8CB0F8DCC6") }
-        static let heartRateService = CBUUID(string: "180D")
-        static let heartRate = CBUUID(string: "2A37")
+        nonisolated(unsafe) static let service = CBUUID(string: "61080001-8D6D-82B8-614A-1C8CB0F8DCC6")
+        nonisolated(unsafe) static let write = CBUUID(string: "61080002-8D6D-82B8-614A-1C8CB0F8DCC6")
+        nonisolated(unsafe) static let notify = ["61080003", "61080004", "61080005"].map { CBUUID(string: "\($0)-8D6D-82B8-614A-1C8CB0F8DCC6") }
+        nonisolated(unsafe) static let heartRateService = CBUUID(string: "180D")
+        nonisolated(unsafe) static let heartRate = CBUUID(string: "2A37")
     }
 
     let events: AsyncStream<LinkEvent>

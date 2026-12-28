@@ -12,51 +12,47 @@ nonisolated enum DayBuilder {
         return Int(midnight - 12 * 3600)..<Int(midnight + 14 * 3600)
     }
 
-    static func build(_ key: DayKey, samples: [Sample], minutes: [Minute], nextNight: Date?, baseline: [VibeCheck.Night],
-                      previous: Day?, body: Body, now: Date) -> Day {
-        var day = Day(key: key)
+    /// Fills in the night. Once per-second data has expired, whatever was derived from it stays.
+    static func addNight(to day: inout Day, samples: [Sample]) {
+        guard let night = SleepAnalysis.night(in: samples) else { return }
+        let first = samples.firstIndex { $0.time >= Int(night.start.timeIntervalSince1970) } ?? 0
+        let last = samples.firstIndex { $0.time >= Int(night.end.timeIntervalSince1970) } ?? samples.count
+        let asleep = samples[first..<last]
+        let windows = Dictionary(grouping: asleep) { $0.time / 300 }.values.map { $0.flatMap(\.rr) }
+        day.origin = .strap
+        day.night = night
+        day.hrv = Statistics.mean(windows.compactMap(Vitals.rmssd))
+        day.respiration = Statistics.median(windows.compactMap(Vitals.respiration))
+        day.restingRate = Vitals.restingRate(asleep)
+    }
+
+    /// Everything that depends on the night, the baseline and the hours since waking up.
+    static func finish(_ day: inout Day, minutes: [Minute], nextNight: Date?, baseline: [VibeCheck.Night], body: Body, now: Date) {
         day.baselineNights = baseline.count
-
-        // Once per-second data has expired, the night that was derived from it stays.
-        if let night = SleepAnalysis.night(in: samples) {
-            day.night = night
-            let range = Int(night.start.timeIntervalSince1970)..<Int(night.end.timeIntervalSince1970)
-            let asleep = samples[(samples.firstIndex { $0.time >= range.lowerBound } ?? 0)..<(samples.firstIndex { $0.time >= range.upperBound } ?? samples.count)]
-            let windows = Dictionary(grouping: asleep) { $0.time / 300 }.values.map { $0.flatMap(\.rr) }
-            day.hrv = Statistics.mean(windows.compactMap(Vitals.rmssd))
-            day.respiration = Statistics.median(windows.compactMap(Vitals.respiration))
-            day.restingRate = Vitals.restingRate(asleep)
-        } else if let previous {
-            day.night = previous.night
-            day.hrv = previous.hrv
-            day.respiration = previous.respiration
-            day.restingRate = previous.restingRate
-        }
-
-        if let night = day.night, let hrv = day.hrv, let resting = day.restingRate {
-            let result = VibeCheck.evaluate(.init(hrv: hrv, restingRate: resting, minutesAsleep: night.minutesAsleep), baseline: baseline)
+        day.score = nil
+        day.factors = []
+        if let night = day.vibeNight {
+            let result = VibeCheck.evaluate(night, baseline: baseline)
             day.score = result.score
             day.factors = result.factors
         }
 
-        let begin = day.night?.start ?? key.date
-        let end = min(nextNight ?? begin.addingTimeInterval(86400), begin.addingTimeInterval(86400), now)
+        let begin = day.night?.start ?? day.key.date
+        let end = min(nextNight ?? .distantFuture, begin.addingTimeInterval(86400), now)
         day.curve = curve(minutes, from: begin, to: end)
 
-        let awake = (day.night?.end ?? key.date).timeIntervalSince1970
+        let awake = (day.night?.end ?? day.key.date).timeIntervalSince1970
         let active = minutes.filter { Double($0.time) >= awake && Double($0.time) < end.timeIntervalSince1970 }
-        if active.count >= 10 {
-            let resting = day.restingRate ?? 60
-            let maximum = max(body.maximumRate, Double(active.map(\.high).max() ?? 0))
-            let impulses = active.map { Load.impulse(Load.reserve($0.rate, resting: resting, maximum: maximum)) }
-            day.strain = Load.strain(impulses.reduce(0, +))
-            day.zones = active.reduce(into: Array(repeating: 0, count: 5)) { zones, minute in
-                if let zone = Load.zone(minute.rate, maximum: maximum) { zones[zone] += 1 }
-            }
-            day.activities = activities(active, resting: resting, maximum: maximum)
-            day.maximumRate = Int(maximum)
+        guard active.count >= 10 else { return }
+        let resting = day.restingRate ?? 60
+        let maximum = max(body.maximumRate, Double(active.map(\.high).max() ?? 0))
+        let impulses = active.map { Load.impulse(Load.reserve($0.rate, resting: resting, maximum: maximum)) }
+        day.strain = Load.strain(impulses.reduce(0, +))
+        day.zones = active.reduce(into: Array(repeating: 0, count: 5)) { zones, minute in
+            if let zone = Load.zone(minute.rate, maximum: maximum) { zones[zone] += 1 }
         }
-        return day
+        day.activities = activities(active, resting: resting, maximum: maximum)
+        day.maximumRate = Int(maximum)
     }
 
     /// Ten-minute medians on a five-minute grid: calm enough to be a landscape, true enough to be a chart.
@@ -95,4 +91,12 @@ nonisolated enum DayBuilder {
 
 extension Int {
     nonisolated func floorDivided(by divisor: Int) -> Int { Int((Double(self) / Double(divisor)).rounded(.down)) }
+}
+
+extension Day {
+    /// Present when the night can be compared with others.
+    nonisolated var vibeNight: VibeCheck.Night? {
+        guard let night, let hrv, let restingRate else { return nil }
+        return .init(hrv: hrv, restingRate: restingRate, minutesAsleep: night.minutesAsleep)
+    }
 }

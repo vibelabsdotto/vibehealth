@@ -135,7 +135,7 @@ nonisolated final class Store: Sendable {
 
     func days() async throws -> [Day] {
         try await database.read { db in
-            try Data.fetchAll(db, sql: "SELECT body FROM day ORDER BY key").compactMap { try? JSONDecoder().decode(Day.self, from: $0) }
+            try Data.fetchAll(db, sql: "SELECT body FROM day ORDER BY key").compactMap { try? Coding.decoder.decode(Day.self, from: $0) }
         }
     }
 
@@ -145,16 +145,23 @@ nonisolated final class Store: Sendable {
                 try db.execute(sql: """
                     INSERT INTO day (key, body, sent) VALUES (?, ?, ?)
                     ON CONFLICT (key) DO UPDATE SET body = excluded.body, sent = excluded.sent WHERE body <> excluded.body
-                    """, arguments: [day.key.description, try Self.encoder.encode(day), sent])
+                    """, arguments: [day.key.description, try Coding.encoder.encode(day), sent])
             }
         }
     }
 
-    private static let encoder: JSONEncoder = {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        return encoder
-    }()
+    /// Days from the server fill holes. What this iPhone measured itself stays.
+    func merge(days: [Day]) async throws {
+        try await database.write { db in
+            for day in days {
+                let local = try Data.fetchOne(db, sql: "SELECT body FROM day WHERE key = ?", arguments: [day.key.description])
+                    .flatMap { try? Coding.decoder.decode(Day.self, from: $0) }
+                if let local, !local.isEmpty, local.origin == .strap { continue }
+                try db.execute(sql: "INSERT OR REPLACE INTO day (key, body, sent) VALUES (?, ?, 1)",
+                               arguments: [day.key.description, try Coding.encoder.encode(day)])
+            }
+        }
+    }
 
     // MARK: Mood
 
@@ -192,7 +199,7 @@ nonisolated final class Store: Sendable {
         try await database.read { db in
             Outbox(
                 days: try Data.fetchAll(db, sql: "SELECT body FROM day WHERE sent = 0 ORDER BY key LIMIT ?", arguments: [dayLimit])
-                    .compactMap { try? JSONDecoder().decode(Day.self, from: $0) },
+                    .compactMap { try? Coding.decoder.decode(Day.self, from: $0) },
                 minutes: try Row.fetchAll(db, sql: "SELECT * FROM minute WHERE sent = 0 ORDER BY time LIMIT ?", arguments: [minuteLimit])
                     .map { Minute(time: $0["time"], rate: $0["rate"], low: $0["low"], high: $0["high"], motion: $0["motion"]) },
                 moods: try Row.fetchAll(db, sql: "SELECT * FROM mood WHERE sent = 0 LIMIT 500").map(Mood.init(row:)))
@@ -204,7 +211,7 @@ nonisolated final class Store: Sendable {
         try await database.write { db in
             for day in outbox.days {
                 try db.execute(sql: "UPDATE day SET sent = 1 WHERE key = ? AND body = ?",
-                               arguments: [day.key.description, try Self.encoder.encode(day)])
+                               arguments: [day.key.description, try Coding.encoder.encode(day)])
             }
             let statement = try db.makeStatement(sql: "UPDATE minute SET sent = 1 WHERE time = ? AND rate = ?")
             for minute in outbox.minutes { try statement.execute(arguments: [minute.time, minute.rate]) }

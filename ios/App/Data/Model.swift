@@ -34,7 +34,13 @@ nonisolated struct DayKey: Hashable, Comparable, Sendable, Codable, CustomString
 
 /// Everything known about one day. A day begins when you fall asleep the evening before.
 nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
+    enum Origin: String, Codable, Sendable {
+        case strap
+        /// Daily values from the WHOOP account. No heart-rate curve and no sleep phases over time.
+        case whoop
+    }
     var key: DayKey
+    var origin = Origin.strap
     /// Vibe Check, 0–100. Missing until there is a personal baseline.
     var score: Int?
     var night: Night?
@@ -52,7 +58,7 @@ nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
     var maximumRate: Int?
 
     var id: DayKey { key }
-    var isEmpty: Bool { night == nil && curve.isEmpty }
+    var isEmpty: Bool { night == nil && curve.isEmpty && strain == nil }
 }
 
 nonisolated struct Factor: Codable, Sendable, Equatable, Identifiable {
@@ -81,11 +87,16 @@ nonisolated struct Night: Codable, Sendable, Equatable {
     var spans: [StageSpan]
     /// False when the strap delivered motion only. Then `light` just means asleep.
     var hasStages: Bool
+    /// Minutes per stage in the order of `Stage`, for nights that came without `spans`.
+    var totals: [Double]?
 
     var minutesInBed: Double { end.timeIntervalSince(start) / 60 }
-    var minutesAsleep: Double { spans.filter { $0.stage != .awake }.reduce(0) { $0 + $1.minutes } }
-    var efficiency: Double { minutesInBed > 0 ? minutesAsleep / minutesInBed : 0 }
-    func minutes(in stage: Stage) -> Double { spans.filter { $0.stage == stage }.reduce(0) { $0 + $1.minutes } }
+    var minutesAsleep: Double { Stage.allCases.filter { $0 != .awake }.reduce(0) { $0 + minutes(in: $1) } }
+    var efficiency: Double { minutesInBed > 0 ? min(minutesAsleep / minutesInBed, 1) : 0 }
+    func minutes(in stage: Stage) -> Double {
+        if let totals, totals.indices.contains(stage.rawValue) { return totals[stage.rawValue] }
+        return spans.filter { $0.stage == stage }.reduce(0) { $0 + $1.minutes }
+    }
 }
 
 nonisolated struct Activity: Codable, Sendable, Equatable, Identifiable {
@@ -139,4 +150,19 @@ nonisolated struct Minute: Sendable, Equatable {
     var low: Int
     var high: Int
     var motion: Double
+}
+
+/// Dates travel and rest as Unix seconds.
+nonisolated enum Coding {
+    static let encoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        encoder.dateEncodingStrategy = .secondsSince1970
+        return encoder
+    }()
+    static let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .secondsSince1970
+        return decoder
+    }()
 }

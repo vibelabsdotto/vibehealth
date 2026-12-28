@@ -1,0 +1,40 @@
+import Foundation
+import Security
+
+/// The few numbers the widget shows. Lives in a keychain group shared by app and widget.
+nonisolated struct Snapshot: Codable, Sendable, Equatable {
+    var day: Date
+    var score: Int?
+    var minutesAsleep: Double?
+    var strain: Double?
+    var start: Date
+    var rates: [UInt8]
+    var isSample: Bool
+
+    private static var query: [String: Any] { [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: "to.vibelabs.vibehealth.snapshot",
+        kSecAttrAccount as String: "today",
+    ] }
+
+    static func read() -> Snapshot? {
+        var request = query
+        request[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
+        return try? JSONDecoder().decode(Snapshot.self, from: data)
+    }
+
+    func write() {
+        guard let data = try? JSONEncoder().encode(self) else { return }
+        let update = [kSecValueData as String: data]
+        if SecItemUpdate(Self.query as CFDictionary, update as CFDictionary) == errSecItemNotFound {
+            var item = Self.query
+            item[kSecValueData as String] = data
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(item as CFDictionary, nil)
+        }
+    }
+
+    static func remove() { SecItemDelete(query as CFDictionary) }
+}

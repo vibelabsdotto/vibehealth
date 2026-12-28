@@ -1,0 +1,238 @@
+import Foundation
+import Observation
+import SwiftUI
+
+/// What the screens look at.
+@Observable final class AppModel {
+    enum Source: Equatable { case strap, sample }
+
+    // Days
+    private(set) var days: [DayKey: Day] = [:]
+    private(set) var isLoaded = false
+    private(set) var moods: [Mood] = []
+
+    // Strap
+    private(set) var phase = StrapPhase.idle
+    private(set) var strapName: String?
+    private(set) var heartbeat: Heartbeat?
+    private(set) var lastHeartbeat: Date?
+    private(set) var recentBeats: [(date: Date, rate: Int)] = []
+    private(set) var battery: Double?
+    private(set) var isCharging = false
+    private(set) var isWorn = true
+    private(set) var receiving: (from: Date, reached: Date)?
+    private(set) var syncProblem: String?
+    private(set) var lastSync: Date?
+
+    let source: Source
+    let server: ServerSync
+    private let store: Store
+    private let analyst: Analyst
+    private let session: StrapSession
+    private let defaults: UserDefaults
+    private var lastRefresh = Date.distantPast
+    private var rebuild: Task<Void, Never>?
+
+    var isMoodEnabled: Bool {
+        didSet {
+            defaults.set(isMoodEnabled, forKey: "mood")
+            server.settingsChanged(moodEnabled: isMoodEnabled)
+        }
+    }
+    var hasFinishedSetup: Bool { didSet { defaults.set(hasFinishedSetup, forKey: "setup") } }
+    var body: DayBuilder.Body {
+        didSet {
+            defaults.set(body.maximumRate, forKey: "maximumRate")
+            refresh(since: DayKey.today.date)
+        }
+    }
+
+    init(source: Source, store: Store, link: any StrapLink, defaults: UserDefaults, server: ServerSync) {
+        self.source = source
+        self.store = store
+        self.defaults = defaults
+        self.server = server
+        analyst = Analyst(store: store)
+        session = StrapSession(link: link, store: store)
+        isMoodEnabled = defaults.object(forKey: "mood") as? Bool ?? true
+        hasFinishedSetup = defaults.bool(forKey: "setup")
+        body = .init(maximumRate: defaults.object(forKey: "maximumRate") as? Double ?? 190)
+        strapName = defaults.string(forKey: "strapName")
+        lastSync = defaults.object(forKey: "lastSync") as? Date
+    }
+
+    func start() async {
+        if let stored = try? await store.days() { days = Dictionary(stored.map { ($0.key, $0) }, uniquingKeysWith: { $1 }) }
+        moods = (try? await store.moods()) ?? []
+        isLoaded = true
+        refresh(since: DayKey.today.date)
+        let known = defaults.string(forKey: "strap").flatMap(UUID.init(uuidString:))
+        // Opening Bluetooth asks for permission, so a first launch waits until the user wants it.
+        if known != nil || hasFinishedSetup { startStrap() }
+        server.onRestore = { [weak self] in await self?.reload() }
+        server.start(store: store, moodEnabled: isMoodEnabled)
+    }
+
+    private var isRunning = false
+    func startStrap() {
+        guard !isRunning else { return }
+        isRunning = true
+        let known = defaults.string(forKey: "strap").flatMap(UUID.init(uuidString:))
+        Task { await session.run(known: known) }
+        Task { for await update in session.updates { apply(update) } }
+    }
+
+    // MARK: Days
+
+    /// Before four in the morning without a new night, yesterday is still going on.
+    var currentKey: DayKey {
+        let today = DayKey.today
+        let hour = Calendar.current.component(.hour, from: .now)
+        return hour < 4 && days[today]?.night == nil && days[today.advanced(by: -1)] != nil ? today.advanced(by: -1) : today
+    }
+
+    var knownKeys: [DayKey] { days.values.filter { !$0.isEmpty }.map(\.key).sorted() }
+    func day(_ key: DayKey) -> Day { days[key] ?? Day(key: key) }
+    var hasHistory: Bool { days.values.contains { !$0.isEmpty } }
+
+    private func reload() async {
+        if let stored = try? await store.days() { days = Dictionary(stored.map { ($0.key, $0) }, uniquingKeysWith: { $1 }) }
+        moods = (try? await store.moods()) ?? []
+        refresh(since: DayKey.today.date)
+    }
+
+    private func refresh(since date: Date) {
+        let previous = rebuild
+        rebuild = Task {
+            await previous?.value
+            let known = Array(days.values)
+            guard let changed = try? await analyst.rebuild(since: date, known: known, body: body) else { return }
+            merge(changed)
+        }
+    }
+
+    private func merge(_ changed: [Day]) {
+        for day in changed where days[day.key] != day { days[day.key] = day }
+        Snapshot.publish(day(currentKey), isSample: source == .sample)
+        server.push()
+    }
+
+    // MARK: Strap
+
+    func search() { startStrap(); Task { await session.search() } }
+    func stopSearching() { Task { await session.stopSearching() } }
+    func choose(_ id: UUID) { Task { await session.choose(id) } }
+    func sync() { syncProblem = nil; Task { await session.sync() } }
+    func buzz() { Task { await session.buzz() } }
+    func setForeground(_ active: Bool) {
+        Task { await session.setForeground(active) }
+        if active { refresh(since: DayKey.today.date); server.push() }
+    }
+
+    func forgetStrap() {
+        defaults.removeObject(forKey: "strap")
+        defaults.removeObject(forKey: "strapName")
+        strapName = nil
+        battery = nil
+        heartbeat = nil
+        Task { await session.forget() }
+    }
+
+    private func apply(_ update: StrapUpdate) {
+        switch update {
+        case let .phase(phase):
+            self.phase = phase
+            if phase != .connected { heartbeat = nil; receiving = nil }
+        case let .chosen(id, name):
+            strapName = name
+            defaults.set(id.uuidString, forKey: "strap")
+            defaults.set(name, forKey: "strapName")
+        case let .heartbeat(beat):
+            heartbeat = beat
+            lastHeartbeat = .now
+            isWorn = beat.worn
+            recentBeats.append((.now, beat.rate))
+            recentBeats.removeAll { $0.date < .now.addingTimeInterval(-120) }
+            if Date.now.timeIntervalSince(lastRefresh) > 60, receiving == nil {
+                lastRefresh = .now
+                refreshLive()
+            }
+        case let .battery(level): battery = level
+        case let .charging(charging): isCharging = charging
+        case let .worn(worn):
+            isWorn = worn
+            if !worn { heartbeat = nil }
+        case .doubleTap: break
+        case let .receiving(from, reached):
+            let isFirst = receiving == nil
+            receiving = (from, reached)
+            // The landscape grows while history arrives.
+            if isFirst || Date.now.timeIntervalSince(lastRefresh) > 2.5 {
+                lastRefresh = .now
+                refresh(since: max(from, reached.addingTimeInterval(-86400)))
+            }
+        case .synced:
+            let from = receiving?.from ?? DayKey.today.date
+            receiving = nil
+            syncProblem = nil
+            lastSync = .now
+            defaults.set(lastSync, forKey: "lastSync")
+            refresh(since: from)
+            Task { try? await store.dropExpiredSamples() }
+        case let .syncFailed(reason):
+            receiving = nil
+            syncProblem = reason
+        }
+    }
+
+    private func refreshLive() {
+        guard rebuild == nil || receiving == nil else { return }
+        Task {
+            guard let changed = try? await analyst.refreshToday(known: Array(days.values), body: body) else { return }
+            merge(changed)
+        }
+    }
+
+    /// Share of the backlog that has arrived. The strap does not announce how much is left, but its records carry a time.
+    var receivingProgress: Double? {
+        guard let receiving else { return nil }
+        let total = Date.now.timeIntervalSince(receiving.from)
+        return total > 0 ? min(max(receiving.reached.timeIntervalSince(receiving.from) / total, 0), 1) : 1
+    }
+
+    // MARK: Mood
+
+    func moods(on key: DayKey) -> [Mood] {
+        guard isMoodEnabled else { return [] }
+        return moods.filter { DayKey($0.date) == key }
+    }
+
+    func save(_ mood: Mood) {
+        var mood = mood
+        mood.updated = .now
+        moods.removeAll { $0.id == mood.id }
+        if !mood.deleted { moods.append(mood) }
+        moods.sort { $0.date < $1.date }
+        Task {
+            try? await store.save(moods: [mood])
+            server.push()
+        }
+    }
+
+    func delete(_ mood: Mood) {
+        var mood = mood
+        mood.deleted = true
+        save(mood)
+    }
+
+    func eraseEverything() async {
+        forgetStrap()
+        try? await store.erase()
+        days = [:]
+        moods = []
+        lastSync = nil
+        for key in ["lastSync", "setup", "mood", "maximumRate"] { defaults.removeObject(forKey: key) }
+        hasFinishedSetup = false
+        Snapshot.clear()
+    }
+}

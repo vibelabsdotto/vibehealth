@@ -312,7 +312,7 @@ actor StrapSession {
         guard let command = Command(rawValue: frame.command), frame.u8(8) != 0 else { return }
         switch command {
         case .battery:
-            if let tenths = frame.u16(9), tenths <= 1000 { output.yield(.battery(Double(tenths) / 1000)) }
+            if let tenths = frame.u16(9), tenths <= 1000 { output.yield(.battery(Double(tenths) / 10)) }
         case .getClock: checkClock(frame)
         default: break
         }
@@ -332,7 +332,7 @@ actor StrapSession {
     private func event(_ frame: Frame) {
         switch BandEvent(rawValue: frame.command) {
         case .batteryLevel:
-            if let tenths = frame.u16(17), tenths <= 1000 { output.yield(.battery(Double(tenths) / 1000)) }
+            if let tenths = frame.u16(17), tenths <= 1000 { output.yield(.battery(Double(tenths) / 10)) }
             if let flags = frame.u8(26) { output.yield(.charging(flags & 1 == 1)) }
         case .chargingOn: output.yield(.charging(true))
         case .chargingOff: output.yield(.charging(false))
