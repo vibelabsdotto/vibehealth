@@ -2874,16 +2874,6 @@
         }
       }
     },
-    "Mittel": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Medium"
-          }
-        }
-      }
-    },
     "Moderat": {
       "localizations": {
         "en": {
@@ -3880,6 +3870,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stress"
+          }
+        }
+      }
+    },
+    "Stress im Schnitt %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average stress %@"
+          }
+        }
+      }
+    },
+    "Stress jetzt %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress now %@"
           }
         }
       }

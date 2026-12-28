@@ -76,7 +76,7 @@ struct TodayView: View {
     private func horizon(_ day: Day, _ level: Level) -> some View {
         let line = model.line(key)
         return VStack(alignment: .leading, spacing: 0) {
-            HorizonHero(line: line, level: level, height: horizonHeight, score: day.score, nights: nights(day), note: saysInSky(day, line) ? sentence(day) : nil, rise: rise, stress: isCurrent ? model.stressNow ?? day.stress : day.stress, beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, fade: fade,
+            HorizonHero(line: line, level: level, height: horizonHeight, score: day.score, nights: nights(day), note: saysInSky(day, line) ? sentence(day) : nil, rise: rise, stress: (isCurrent ? model.stressNow : nil) ?? day.stress, isNow: isCurrent && model.stressNow != nil, beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, fade: fade,
                         read: { read(line, day, at: $0) }) {
                 VStack(alignment: .leading, spacing: 0) {
                     HeroTitle(isOpen: !day.isEmpty).foregroundStyle(Color.ink.opacity(0.85))
@@ -121,7 +121,7 @@ struct TodayView: View {
         switch line.source {
         case let .stress(start):
             let date = start.addingTimeInterval(x * 86400), isActive = day.activities.contains { date >= $0.start && date <= $0.end }
-            return (date.formatted(date: .omitted, time: .shortened), line.level(at: x).map { "\(Words.number($0, digits: 1)) \(Stress.Zone($0).name)" }
+            return (date.formatted(date: .omitted, time: .shortened), line.level(at: x).map { "Stress \(Words.number($0, digits: 1)) \(Stress.Zone($0).name)" }
                 ?? (isActive ? String(localized: "Aktivität") : String(localized: "Keine Messung")))
         case let .recovery(first, days):
             let shown = first.advanced(by: Int((min(x / 0.93, 1) * Double(days - 1)).rounded()))

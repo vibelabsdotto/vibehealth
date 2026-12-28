@@ -178,11 +178,14 @@ namespace {
         return nearest - thickness;
     }
 
-    /// A reflection that follows the outline: centred at `angle`, `far` from the middle, both measured on the sphere.
-    float pane(float2 n, float angle, float far, float2 extent, float corner) {
+    /// A reflection that follows the outline: centred at `angle`, `far` from the middle, both measured on the sphere. It runs out thinner on one side.
+    float pane(float2 n, float angle, float far, float2 extent, float corner, float taper) {
         float2 middle = float2(cos(angle), sin(angle));
         float along = atan2(middle.x * n.y - middle.y * n.x, dot(middle, n)) * far;
-        float2 q = abs(float2(along, length(n) - far)) - extent + corner;
+        float across = length(n) - far, thin = abs(taper) * smoothstep(-0.2, 1.0, along * sign(taper) / extent.x);
+        across -= thin * extent.y * 0.55;
+        extent.y *= 1 - thin; corner = min(corner, extent.y);
+        float2 q = abs(float2(along, across)) - extent + corner;
         return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
     }
 }
@@ -248,10 +251,12 @@ namespace {
         result = mix(result, lit, heart);
         // A faint fold, and below it the light that came all the way through.
         float low = saturate(-side.y * 1.3 - 0.10);
-        result *= 1 - 0.17 * low * smoothstep(0.76, 0.87, far) * (1 - smoothstep(0.87, 0.94, far));
+        result *= 1 - 0.10 * low * smoothstep(0.76, 0.87, far) * (1 - smoothstep(0.87, 0.94, far));
         result = mix(result, min(lit * 1.08, 1.0), low * smoothstep(0.88, 0.97, far) * 0.9);
         float2 pool = n.xy - float2(0.70, -0.44);
         result = mix(result, min(lit + 0.12, 1.0), exp(-dot(pool, pool) * 34) * 0.75);
+        pool = (n.xy - float2(-0.76, -0.34)) * float2(1.6, 0.8);
+        result = mix(result, min(lit + 0.06, 1.0), exp(-dot(pool, pool) * 30) * 0.5);
 
         // A hair-thin bright outline, whitest at the top. On the right it takes the colour of the day's stress.
         float brink = length(outline.xy);
@@ -263,13 +268,15 @@ namespace {
         // Reflections with clear edges: a softbox above left, a window right, a strip on the left flank.
         // Ears and tips carry a small softbox of their own, but not where they grow out of the body.
         float crisp = max(1.4 * pixel / r, 0.012), own = smoothstep(0.08, 0.24, -inner) * (1 - bare);
-        float box = pane(n.xy, 2.22, 0.735, float2(mix(0.24, 0.50, bare), mix(0.07, 0.125, bare)), mix(0.05, 0.075, bare));
+        float box = pane(n.xy, mix(2.22, 2.10, bare), 0.745, float2(mix(0.24, 0.43, bare), mix(0.07, 0.118, bare)), mix(0.05, 0.075, bare), 0.62 * bare);
         float fade = smoothstep(0.56, 0.86, far) * smoothstep(-0.95, 0.10, side.y - side.x - 0.6);
         result = mix(result, float3(1), (1 - smoothstep(-crisp, crisp, box)) * mix(0.34, 1.0, fade) * max(smoothstep(0.0, 0.5, bare), own));
-        float window = pane(n.xy, 0.92, 0.815, float2(0.165, 0.042), 0.042);
+        float window = pane(n.xy, 0.94, 0.815, float2(0.165, 0.046), 0.046, -0.6);
         result = mix(result, float3(1), (1 - smoothstep(-crisp, crisp, window)) * 0.80 * bare);
-        float strip = pane(n.xy, 3.28, 0.875, float2(0.20, 0.022), 0.022);
+        float strip = pane(n.xy, 3.20, 0.880, float2(0.24, 0.026), 0.026, -0.5);
         result = mix(result, float3(1), (1 - smoothstep(-0.02, 0.035, strip)) * 0.50 * smoothstep(-0.05, 0.10, inner));
+        float sliver = pane(n.xy, 0.36, 0.905, float2(0.17, 0.016), 0.016, 0.5);
+        result = mix(result, float3(1), (1 - smoothstep(-0.012, 0.028, sliver)) * 0.55 * smoothstep(-0.05, 0.10, inner));
 
         // Face. It looks around a little and follows the finger.
         // It comes to life with closed eyes, opens them, looks where it was let go, then at you.
@@ -286,19 +293,19 @@ namespace {
         float blinkTime = fract(time * 0.21 + l.phase);
         float blink = 1 - smoothstep(0.0, 0.012, blinkTime) * (1 - smoothstep(0.022, 0.036, blinkTime));
         float open = mix(1.0, 0.32, l.sleepy) * blink * (1 + 0.28 * l.tension) * wake;
-        float2 eye = float2(abs(f.x) - 0.33, f.y - 0.01);
+        float2 eye = float2(abs(f.x) - 0.345, f.y - 0.01);
         float distance;
         float joy = smoothstep(0.46, 0.54, smoothstep(0.76, 0.93, l.lightness) * (1 - l.tension * 0.45)) * l.awake;
         if (l.awake < 0.5) {
             distance = arc(eye, 0.110, -0.050, 0.028);
         } else {
-            float radius = 0.100 + 0.020 * l.tension;
-            float round = capsule(eye, max(0.195 * open - 0.055, 0.0), radius * mix(0.45, 1.0, saturate(open * 1.6)));
+            float radius = 0.108 + 0.016 * l.tension;
+            float round = capsule(eye, max(0.215 * open - 0.055, 0.0), radius * mix(0.45, 1.0, saturate(open * 1.6)));
             float laughing = arc(eye - float2(0, -0.03), 0.105, 0.095, 0.036);
             distance = mix(round, laughing, joy);
             // Tired lids and worried brows cut the eye from above.
             float worry = saturate((0.42 - l.lightness) * 2.4);
-            float lid = f.y - (0.01 + 0.26 * open + 0.03 - 0.17 * worry - worry * 0.75 * (abs(f.x) - 0.33));
+            float lid = f.y - (0.01 + 0.28 * open + 0.03 - 0.17 * worry - worry * 0.75 * (abs(f.x) - 0.345));
             distance = smax(distance, lid, 0.07);
             // Closed eyes are a line, when it wakes and when it blinks.
             float lift = min(wake, blink);
@@ -307,8 +314,6 @@ namespace {
         }
         float ink = (1 - smoothstep(-soft, soft, distance)) * shown;
         result = mix(result, dark, ink);
-        if (l.awake > 0.5) {
-        }
     }
 
     float3 light = outside * (1 - alpha) + result * alpha;

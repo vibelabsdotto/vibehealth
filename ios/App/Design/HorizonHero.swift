@@ -10,8 +10,10 @@ struct DayLine: Equatable {
     var heights: [Double]
     /// Where a value was measured. Elsewhere there is ground but no line.
     var known: [Bool]
-    /// Stress from 0 to 3, for the finger on the line.
+    /// Stress from 0 to 3 as the line shows it.
     var levels: [Double?] = []
+    /// Where sport interrupts the line, 0 to 1.
+    var sports: [Double] = []
 
     var isEmpty: Bool { !known.contains(true) }
     /// Where the line ends, 0 to 1.
@@ -31,10 +33,16 @@ struct DayLine: Equatable {
             let index = Int((point.date.timeIntervalSince(start) / 600).rounded())
             if let level = point.level, sums.indices.contains(index) { sums[index].total += level; sums[index].count += 1 }
         }
-        levels = sums.map { $0.count > 0 ? $0.total / Double($0.count) : nil }
-        known = levels.map { $0 != nil }
+        let measured = sums.map { $0.count > 0 ? $0.total / Double($0.count) : nil }
+        known = measured.map { $0 != nil }
+        let line = Self.calm(Self.bridged(measured), reach: 1)
+        levels = zip(line, known).map { $1 ? $0 : nil }
         // The scale is the same every day, so a calm day looks calm.
-        heights = Self.calm(Self.calm(Self.bridged(levels)).map { min(0.06 + $0 / 2.5, 1) })
+        heights = line.map(Self.height(of:))
+        sports = day.activities.compactMap { activity in
+            let x = (activity.start.timeIntervalSince(start) + activity.end.timeIntervalSince(activity.start) / 2) / 86400
+            return x > 0.03 && x < until && level(at: x) == nil ? x : nil
+        }
         settle()
     }
 
@@ -42,6 +50,8 @@ struct DayLine: Equatable {
         guard !levels.isEmpty else { return nil }
         return levels[min(max(Int((x * Double(Self.count - 1)).rounded()), 0), Self.count - 1)]
     }
+
+    nonisolated static func height(of level: Double) -> Double { min(0.06 + level / 2.7, 1) }
 
     /// `scores` ends with the day on screen.
     init(scores: [Double?], first: DayKey) {
@@ -80,11 +90,11 @@ struct DayLine: Equatable {
     }
 
     /// Two passes of a short mean: calm enough to look at, close enough to recognise the day.
-    private static func calm(_ values: [Double]) -> [Double] {
+    private static func calm(_ values: [Double], reach: Int = 2) -> [Double] {
         var values = values
         for _ in 0..<2 {
             values = values.indices.map { index in
-                let window = values[max(0, index - 2)...min(values.count - 1, index + 2)]
+                let window = values[max(0, index - reach)...min(values.count - 1, index + reach)]
                 return window.reduce(0, +) / Double(window.count)
             }
         }
@@ -138,10 +148,11 @@ nonisolated struct Heights: VectorArithmetic {
     var magnitudeSquared: Double { values.reduce(0) { $0 + $1 * $1 } }
 }
 
-/// Black ground with a white edge.
+/// Black ground with a white edge. Stress glows underneath it in its colours.
 private struct Ground: View, Animatable {
     var heights: Heights
     var known: [Bool]
+    var isStress: Bool
     var growth: Double
     var animatableData: AnimatablePair<Heights, Double> {
         get { AnimatablePair(heights, growth) }
@@ -156,20 +167,35 @@ private struct Ground: View, Animatable {
             body.addLine(to: CGPoint(x: size.width, y: size.height))
             body.addLine(to: CGPoint(x: 0, y: size.height))
             context.fill(body, with: .color(.black))
-            // What was measured gets a full line. Gaps are only hinted at.
-            let last = known.lastIndex(of: true) ?? 0, first = known.firstIndex(of: true) ?? 0
-            if last > first { context.stroke(.monotone(Array(points[first...last])), with: .color(.ink.opacity(0.28)), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)) }
-            var start: Int?
-            for index in 0...known.count {
-                let isKnown = index < known.count && known[index]
-                if isKnown, start == nil { start = index }
-                if !isKnown, let first = start {
-                    context.stroke(.monotone(Array(points[first..<index])), with: .color(.ink), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
-                    start = nil
+            let top = HorizonHero<EmptyView>.point(0, 1, in: size), bottom = HorizonHero<EmptyView>.point(0, 0, in: size)
+            func shading(_ stops: [(level: Double, color: Color)]) -> GraphicsContext.Shading {
+                .linearGradient(Gradient(stops: stops.map { .init(color: $0.color, location: DayLine.height(of: $0.level)) }), startPoint: bottom, endPoint: top)
+            }
+            let pieces = Self.pieces(known).map { Path.monotone(Array(points[$0])) }
+            if isStress {
+                let low = Stress.Zone.low.tint, medium = Stress.Zone.medium.tint, high = Stress.Zone.high.tint
+                context.drawLayer { layer in
+                    layer.clip(to: body)
+                    layer.addFilter(.blur(radius: 12))
+                    layer.opacity = 0.78
+                    for piece in pieces { layer.stroke(piece, with: shading([(0, low), (0.8, low), (1.2, medium), (1.6, medium), (2, high)]), style: StrokeStyle(lineWidth: 34, lineJoin: .round)) }
                 }
             }
+            // What was measured gets a full line. Gaps are only hinted at.
+            let style = StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
+            if let first = known.firstIndex(of: true), let last = known.lastIndex(of: true), last > first {
+                context.stroke(.monotone(Array(points[first...last])), with: .color(.ink.opacity(0.28)), style: style)
+            }
+            for piece in pieces { context.stroke(piece, with: isStress ? shading([(1.85, .ink), (2.05, Stress.Zone.high.tint)]) : .color(.ink), style: style) }
         }
         .accessibilityHidden(true)
+    }
+
+    /// Where values follow each other without a gap.
+    private static func pieces(_ known: [Bool]) -> [ClosedRange<Int>] {
+        known.indices.filter { known[$0] }.reduce(into: []) { pieces, index in
+            if let last = pieces.last, last.upperBound == index - 1 { pieces[pieces.count - 1] = last.lowerBound...index } else { pieces.append(index...index) }
+        }
     }
 }
 
@@ -185,6 +211,7 @@ struct HorizonHero<Title: View>: View {
     var rise: Double
     /// 0 to 3: right now, or the mean of a day that is over.
     var stress: Double?
+    var isNow: Bool
     var beat: Date?
     var isMoving: Bool
     var fade: Fade
@@ -223,8 +250,13 @@ struct HorizonHero<Title: View>: View {
                 return content.offset(y: still ? 0 : y > 0 ? -y * 0.7 : -y * 0.8)
             }
             if isQuiet { calmSea } else {
-                Ground(heights: Heights(values: line.heights), known: line.known, growth: rise).frame(height: height)
+                Ground(heights: Heights(values: line.heights), known: line.known, isStress: !line.levels.isEmpty, growth: rise).frame(height: height)
                 if !line.isEmpty {
+                    ForEach(line.sports, id: \.self) { x in
+                        Image(systemName: "figure.run").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink.opacity(0.7))
+                            .position(x: width * x, y: Self.point(x, line.height(at: x), in: size).y - 14)
+                            .opacity(rise > 0.98 && scrub == nil ? 1 : 0).accessibilityHidden(true)
+                    }
                     dot
                     caption
                 }
@@ -257,28 +289,31 @@ struct HorizonHero<Title: View>: View {
     /// Names the line, just above its quiet start.
     private var caption: some View {
         let peak = line.heights.prefix(DayLine.count * 2 / 5).max() ?? 0
-        return Text(name).font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(Color.ink.opacity(0.85))
+        return name.font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Color.ink)
             .dynamicTypeSize(...DynamicTypeSize.xLarge).fixedSize()
-            .offset(x: 20, y: Self.point(0, peak, in: size).y - 27).opacity(rise > 0.98 && scrub == nil ? 1 : 0)
+            .offset(x: 20, y: Self.point(0, peak, in: size).y - 30).opacity(rise > 0.98 && scrub == nil ? 1 : 0)
             // Gone before the number sinks into it.
             .visualEffect { content, proxy in content.opacity(1 - max(0, min(-proxy.frame(in: .scrollView).minY / 26, 1))) }
             .allowsHitTesting(false).accessibilityHidden(true)
     }
 
-    private var name: String {
+    private var name: Text {
         switch line.source {
-        case .stress: stress.map { "Stress \(Words.number($0, digits: 1)) \(Stress.Zone($0).name)" } ?? "Stress"
-        case let .recovery(_, days): String(localized: "Erholung, \(days) Tage")
+        case .stress:
+            guard let level = stress else { return Text("Stress") }
+            let value = "\(Words.number(level, digits: 1)) \(Stress.Zone(level).name)"
+            return isNow ? Text("Stress jetzt \(value)") : Text("Stress im Schnitt \(value)")
+        case let .recovery(_, days): return Text("Erholung, \(days) Tage")
         }
     }
 
     private var dot: some View {
-        let x = scrub ?? line.until, spot = Self.point(x, line.height(at: x), in: size)
+        let edge = 10 / width, x = min(max(scrub ?? line.until, edge), 1 - edge), spot = Self.point(x, line.height(at: x), in: size)
         return ZStack {
             if scrub != nil { Rectangle().fill(Color.white.opacity(0.5)).frame(width: 1, height: height - 30 - spot.y).offset(y: (height - 30 - spot.y) / 2) }
             BeatDot(beat: beat, size: 11, tint: line.levels.isEmpty ? nil : (line.level(at: x) ?? stress).map { Stress.Zone($0).tint })
         }
-        .position(x: min(max(spot.x, 10), width - 10), y: spot.y)
+        .position(spot)
         .opacity(rise > 0.98 ? 1 : 0)
         .allowsHitTesting(false).accessibilityHidden(true)
     }

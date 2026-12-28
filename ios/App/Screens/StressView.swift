@@ -4,7 +4,7 @@ extension Stress.Zone {
     var name: String {
         switch self {
         case .low: String(localized: "Niedrig")
-        case .medium: String(localized: "Mittel")
+        case .medium: String(localized: "Moderat")
         case .high: String(localized: "Hoch")
         }
     }
