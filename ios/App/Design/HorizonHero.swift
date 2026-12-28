@@ -243,7 +243,7 @@ struct HorizonHero<Title: View>: View {
 
     /// Names the line, just above its quiet start.
     private var caption: some View {
-        let peak = line.heights.prefix(DayLine.count * 2 / 5).max() ?? 0
+        let peak = line.heights.prefix(DayLine.count * 3 / 5).max() ?? 0
         return name.font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Color.ink)
             .dynamicTypeSize(...DynamicTypeSize.xLarge).fixedSize()
             .offset(x: 20, y: Self.point(0, peak, in: size).y - 30).opacity(rise > 0.98 && scrub == nil ? 1 : 0)
