@@ -107,7 +107,7 @@ nonisolated enum Metric: String, CaseIterable, Identifiable, Hashable, Sendable 
         case .resting: String(localized: "Der niedrigste Fünf-Minuten-Schnitt deines Pulses im Schlaf. Alkohol, spätes Essen, Stress oder ein Infekt treiben ihn hoch.")
         case .average: String(localized: "Der mittlere Puls über den ganzen Tag, Schlaf eingeschlossen.")
         case .peak: String(localized: "Der höchste Puls des Tages.")
-        case .stress: String(localized: "Von 0 bis 3: wie weit dein Puls im Wachen über dem Ruhepuls liegt, ohne dass du dich nennenswert bewegst. Aktivitäten zählen nicht mit.")
+        case .stress: String(localized: "Von 0 bis 3: wie weit dein Puls im Wachen über deinem Ruhepuls liegt. Unter 1 ist niedrig, ab 2 hoch. Sport zählt nicht mit, ein Spaziergang hebt den Wert aber auch an. Koffein, Hitze und Aufregung siehst du hier ebenfalls.")
         case .vo2max: String(localized: "Geschätzt aus dem Verhältnis von Maximalpuls und Ruhepuls. Ein Labortest ist deutlich genauer, der Trend taugt trotzdem.")
         case .respiration: String(localized: "Atemzüge pro Minute im Schlaf, abgelesen am Rhythmus deiner Herzschläge. Sie schwankt kaum. Ein Sprung nach oben kommt oft vor einer Erkältung.")
         case .spo2: String(localized: "Sauerstoffsättigung im Schlaf. Das Band gibt über Bluetooth nur Rohwerte heraus, den Prozentwert berechnet WHOOP in der Cloud. Deshalb siehst du ihn hier für Tage aus deinem WHOOP-Konto. Die Rohwerte speichert die App mit.")

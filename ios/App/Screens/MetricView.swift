@@ -1,7 +1,17 @@
 import SwiftUI
 
-/// One biomarker in full: today, the usual range, the trend and what it means.
+/// One biomarker in full. Stress has a page of its own, because its course matters more than its mean.
 struct MetricView: View {
+    let model: AppModel
+    let metric: Metric
+    let key: DayKey
+    var body: some View {
+        if metric == .stress { StressView(model: model, key: key) } else { MetricPage(model: model, metric: metric, key: key) }
+    }
+}
+
+/// Today, the usual range, the trend and what it means.
+private struct MetricPage: View {
     let model: AppModel
     let metric: Metric
     let key: DayKey

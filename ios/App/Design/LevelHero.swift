@@ -71,8 +71,11 @@ struct LevelHero: View {
         return share >= 0.67 ? surface + 98 : min(max(surface - digits / 2, top + 156), height - 30 - digits)
     }
 
+    /// Share of the scrolling that the surface follows, so that it stays in sight above the sheet.
+    nonisolated static let drift: CGFloat = 0.35
+
     /// How far to scroll until the sheet covers a quarter of the number.
-    static func fadeStart(score: Int?, height: CGFloat) -> CGFloat { height - numberTop(Double(score ?? 0) / 100, height: height) - digits * 0.75 }
+    static func fadeStart(score: Int?, height: CGFloat) -> CGFloat { (height - numberTop(Double(score ?? 0) / 100, height: height) - digits * 0.75) / (1 - drift) }
 
     /// Green days stand below the surface as a whole. On the others the number floats in it.
     private var words: some View {

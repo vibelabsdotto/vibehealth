@@ -97,7 +97,7 @@ struct SettingsView: View {
                     LabeledContent("Akku", value: model.isCharging ? String(localized: "\(Int(battery)) %, lädt") : "\(Int(battery)) %")
                 }
                 if let receiving = model.receiving {
-                    LabeledContent("Überträgt, angekommen bis", value: StatusLine.moment(receiving.reached)).monospacedDigit()
+                    LabeledContent("Überträgt gerade", value: String(localized: "bis \(StatusLine.moment(receiving.reached))")).monospacedDigit()
                 } else {
                     LabeledContent("Letzte Übertragung", value: model.lastSync.map(StatusLine.moment) ?? String(localized: "noch keine"))
                 }

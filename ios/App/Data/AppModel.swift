@@ -33,6 +33,7 @@ import SwiftUI
     private let defaults: UserDefaults
     private var lastRefresh = Date.distantPast
     private var rebuild: Task<Void, Never>?
+    private var waiting: (since: Date, until: Date?)?
 
     var isMoodEnabled: Bool {
         didSet {
@@ -103,13 +104,21 @@ import SwiftUI
         refresh(since: (first ?? .today).date)
     }
 
+    /// Requests that come in while one is being worked on are joined into the next one, so they never pile up.
     private func refresh(since date: Date, until last: Date? = nil) {
-        let previous = rebuild
+        if let waiting {
+            self.waiting = (min(waiting.since, date), waiting.until.flatMap { until in last.map { max(until, $0) } })
+        } else {
+            waiting = (date, last)
+        }
+        guard rebuild == nil else { return }
         rebuild = Task {
-            await previous?.value
-            let known = Array(days.values)
-            guard let changed = try? await analyst.rebuild(since: date, until: last, known: known, body: body) else { return }
-            merge(changed)
+            while let next = waiting {
+                waiting = nil
+                guard let changed = try? await analyst.rebuild(since: next.since, until: next.until, known: Array(days.values), body: body) else { continue }
+                merge(changed)
+            }
+            rebuild = nil
         }
     }
 
@@ -170,7 +179,8 @@ import SwiftUI
             isWorn = worn
             if !worn { heartbeat = nil }
         case .doubleTap: break
-        case let .receiving(from, reached):
+        case let .receiving(from, reached, pace):
+            server.pace = pace
             let isFirst = receiving == nil
             receiving = (from, reached)
             // The landscape grows while history arrives.
@@ -197,11 +207,20 @@ import SwiftUI
     }
 
     private func refreshLive() {
-        guard rebuild == nil || receiving == nil else { return }
+        guard rebuild == nil else { return }
         Task {
             guard let changed = try? await analyst.refreshToday(known: Array(days.values), body: body) else { return }
             merge(changed)
         }
+    }
+
+    /// Stress of the last two minutes. `nil` without enough pulse, or while you exercise.
+    var stressNow: Double? {
+        guard phase == .connected, isWorn, recentBeats.count >= 20, let rate = Statistics.median(recentBeats.map { Double($0.rate) }) else { return nil }
+        let day = day(currentKey), maximum = Double(day.maximumRate ?? Int(body.maximumRate))
+        guard let resting = day.restingRate ?? values(.resting, through: currentKey, count: 14).compactMap(\.self).last,
+              Load.reserve(rate, resting: resting, maximum: maximum) < 0.45 else { return nil }
+        return Stress.level(rate, resting: resting, maximum: maximum)
     }
 
     /// Share of the backlog that has arrived. The strap does not announce how much is left, but its records carry a time.

@@ -47,6 +47,7 @@ struct TodayView: View {
                 if (amount > 0.5) != isTitleShown { withAnimation(.easeOut(duration: 0.2)) { isTitleShown = amount > 0.5 } }
             }
             .scrollEdgeEffectHidden(!isTitleShown, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .toolbar { toolbar(day, level) }
             .toolbarTitleDisplayMode(.inline)
             .navigationDestination(for: Navigator.Detail.self) { detail in
@@ -106,6 +107,7 @@ struct TodayView: View {
                 }
                 WeekStrip(model: model, selected: key) { change(to: $0) }.padding(.top, 2).padding(.bottom, 10)
                 if !day.isEmpty {
+                    stress(day)
                     biomarkers(day)
                     activities(day)
                 }
@@ -138,7 +140,7 @@ struct TodayView: View {
                 .modifier(HeroButton(day: day, level: level, text: sentence(day), space: space) { navigator.path = [.recovery] })
                 .visualEffect { [reduceMotion] content, proxy in
                     let y = proxy.frame(in: .scrollView).minY
-                    return content.offset(y: reduceMotion ? 0 : y > 0 ? -y * 0.55 : -y).opacity(reduceMotion ? 1 : max(1 + y / 1100, 0.35))
+                    return content.offset(y: reduceMotion ? 0 : y > 0 ? -y * 0.55 : -y * (1 - LevelHero.drift)).opacity(reduceMotion ? 1 : max(1 + y / 1100, 0.35))
                 }
                 .background(alignment: .top) { Color.black.frame(height: 600).offset(y: -600) }
             VStack(alignment: .leading, spacing: 30) {
@@ -157,6 +159,7 @@ struct TodayView: View {
                 if let night = day.night {
                     Button { navigator.path = [.sleep] } label: { NightStrip(night: night).contentShape(Rectangle()) }.buttonStyle(.quiet)
                 }
+                stress(day)
                 if !day.isEmpty {
                     biomarkers(day)
                     activities(day)
@@ -216,6 +219,16 @@ struct TodayView: View {
         .accessibilityElement(children: .combine)
     }
 
+    @ViewBuilder private func stress(_ day: Day) -> some View {
+        let levels = Stress.levels(day)
+        if levels.contains(where: { $0.level != nil }) {
+            Button { navigator.path = [.metric(.stress)] } label: {
+                Block { StressBars(levels: levels, mean: day.stress, now: isCurrent ? model.stressNow : nil) }.contentShape(Rectangle())
+            }
+            .buttonStyle(.quiet).matchedTransitionSource(id: Navigator.Detail.metric(.stress), in: space)
+        }
+    }
+
     private func biomarkers(_ day: Day) -> some View {
         Block {
             HStack {
@@ -230,7 +243,7 @@ struct TodayView: View {
                     Button { navigator.path = [.heart] } label: { PulseRow(rate: heartbeat.rate, beat: model.lastHeartbeat, range: day.curve.range) }
                         .buttonStyle(.quiet).matchedTransitionSource(id: Navigator.Detail.heart, in: space)
                 }
-                ForEach([Metric.hrv, .resting, .respiration, .skin, .spo2, .stress, .energy, .steps].filter { model.value($0, key) != nil }) { metric in
+                ForEach([Metric.hrv, .resting, .respiration, .skin, .spo2, .energy, .steps].filter { model.value($0, key) != nil }) { metric in
                     MetricRow(model: model, metric: metric, key: key) { navigator.path = [.metric(metric)] }
                         .matchedTransitionSource(id: Navigator.Detail.metric(metric), in: space)
                 }
@@ -283,6 +296,19 @@ struct TodayView: View {
                     .foregroundStyle(Color.ink).frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.quiet)
+            } else if isCurrent, model.phase == .connected, let battery = model.battery {
+                Button { isSettingsOpen = true } label: {
+                    VStack(spacing: 0) {
+                        Text("Band").font(.caption2.weight(.medium)).foregroundStyle(Color.ink.opacity(0.8))
+                        HStack(spacing: 5) {
+                            Image(systemName: model.isCharging ? "battery.100percent.bolt" : BatterySymbol.name(battery)).font(.footnote)
+                            Text("\(Int(battery)) %").font(.subheadline.weight(.semibold)).monospacedDigit()
+                        }
+                    }
+                    .foregroundStyle(Color.ink).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.quiet)
+                .accessibilityElement(children: .combine).accessibilityLabel("Akku vom Band")
             }
         }
         if !isCurrent {

@@ -13,6 +13,8 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
         var backlog: TimeInterval = 10 * 3600
         /// Pause after each chunk, to make the transfer watchable.
         var pace: Double = 0.02
+        /// Seconds since the strap was put into a drawer. Its memory then holds that afternoon, a while off the wrist, and today.
+        var drawer: TimeInterval?
         /// Goes silent in the middle of the transfer.
         var breaksOff = false
     }
@@ -69,7 +71,12 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
             case .getClock: respond(command, origin, UInt32(Date.now.timeIntervalSince1970).littleEndianBytes)
             case .sendHistory:
                 if stored.isEmpty, cursor == 0 {
-                    stored = world.samples(from: .now.addingTimeInterval(-behavior.backlog), to: .now)
+                    if let drawer = behavior.drawer {
+                        let left = Date.now.addingTimeInterval(-drawer)
+                        stored = world.samples(from: left.addingTimeInterval(-9000), to: left)
+                        stored += world.samples(from: left, to: left.addingTimeInterval(20 * 3600)).map { Sample(time: $0.time, gravity: SIMD3(0, 0, 1), worn: false) }
+                    }
+                    stored += world.samples(from: .now.addingTimeInterval(-behavior.backlog), to: .now)
                 }
                 marker(.start)
                 sendChunk()

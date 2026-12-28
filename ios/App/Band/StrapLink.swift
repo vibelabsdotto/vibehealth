@@ -12,6 +12,8 @@ nonisolated enum LinkEvent: Sendable {
     case ready
     case written(accepted: Bool)
     case frames([Frame])
+    /// The largest piece the radio has delivered so far, in bytes.
+    case packetSize(Int)
     case heartbeat(Heartbeat)
     case disconnected
 }
@@ -51,6 +53,7 @@ nonisolated final class BluetoothLink: NSObject, StrapLink, @unchecked Sendable 
     private var writer: CBCharacteristic?
     private var heartRate: CBCharacteristic?
     private var reassemblers: [CBUUID: Reassembler] = [:]
+    private var largestPacket = 0
 
     override init() {
         (events, output) = AsyncStream.makeStream()
@@ -228,6 +231,10 @@ extension BluetoothLink: CBCentralManagerDelegate, CBPeripheralDelegate {
         if characteristic.uuid == ID.heartRate {
             if let beat = Heartbeat(measurement: value) { output.yield(.heartbeat(beat)) }
         } else {
+            if value.count > largestPacket {
+                largestPacket = value.count
+                output.yield(.packetSize(largestPacket))
+            }
             let frames = reassemblers[characteristic.uuid, default: Reassembler()].feed(value)
             if !frames.isEmpty { output.yield(.frames(frames)) }
         }

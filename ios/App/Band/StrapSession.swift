@@ -25,9 +25,19 @@ nonisolated enum StrapUpdate: Sendable {
     case worn(Bool)
     case doubleTap
     /// History is arriving. `reached` is the newest second stored so far.
-    case receiving(from: Date, reached: Date)
+    case receiving(from: Date, reached: Date, pace: TransferPace)
     case synced(records: Int)
     case syncFailed(String)
+}
+
+/// Where the time goes while history arrives. Holds no measurements.
+nonisolated struct TransferPace: Codable, Sendable, Equatable {
+    var records = 0
+    var chunks = 0
+    /// Seconds spent waiting for the strap, and working on the iPhone.
+    var strap = 0.0
+    var phone = 0.0
+    var packetSize = 0
 }
 
 /// Speaks the strap's protocol: bond, handshake, history, live heart rate.
@@ -47,7 +57,12 @@ actor StrapSession {
     private var isReceiving = false
     private var pending: [HistoryRecord] = []
     private var received = 0
+    private var pace = TransferPace()
+    private var chunkBegan = Date.distantPast
     private var firstRecord: Date?
+    private var newestRecord: Date?
+    /// Newest record when the last portion ended. Without progress there is no next one.
+    private var drainedThrough = Date.distantPast
     private var lastActivity = Date.distantPast
     private var lastSync = Date.distantPast
     private var historyLacksHeartRate = false
@@ -143,6 +158,7 @@ actor StrapSession {
         case let .written(accepted): written(accepted)
         case let .heartbeat(beat): await heard(beat)
         case let .frames(frames): for frame in frames { await handle(frame) }
+        case let .packetSize(size): pace.packetSize = size
         case .disconnected: await wentOffline(hasChosen ? .away : .idle)
         }
     }
@@ -221,6 +237,8 @@ actor StrapSession {
         received = 0
         firstRecord = nil
         lastActivity = clock()
+        pace = TransferPace(packetSize: pace.packetSize)
+        chunkBegan = clock()
         send(.sendHistory, [0])
         watchdog?.cancel()
         watchdog = Task {
@@ -245,6 +263,10 @@ actor StrapSession {
             guard frame.bytes.count >= 25 else { return }
             // Echoed byte for byte. On the wire the block runs into the checksum, that is how the strap sends it.
             let token = Array(frame.bytes[17..<25])
+            let arrived = clock()
+            pace.chunks += 1
+            pace.records += pending.count
+            pace.strap += arrived.timeIntervalSince(chunkBegan)
             guard await commit() else {
                 isReceiving = false
                 output.yield(.syncFailed("Auf dem iPhone ist kein Platz mehr."))
@@ -252,12 +274,19 @@ actor StrapSession {
             }
             // Only now may the strap forget these records.
             send(.historyResult, [1] + token)
+            chunkBegan = clock()
+            pace.phone += chunkBegan.timeIntervalSince(arrived)
         case .complete:
             guard await commit() else { return }
             isReceiving = false
             watchdog?.cancel()
             lastSync = clock()
             output.yield(.synced(records: received))
+            // The strap may hand out a deep backlog in portions. Go on at once while there is more.
+            if received > 0, let newestRecord, newestRecord > drainedThrough, clock().timeIntervalSince(newestRecord) > 600 {
+                drainedThrough = newestRecord
+                beginHistory()
+            }
         }
     }
 
@@ -280,7 +309,8 @@ actor StrapSession {
         if let first = samples.first, let last = samples.last {
             let from = firstRecord ?? Date(timeIntervalSince1970: Double(first.time))
             firstRecord = from
-            output.yield(.receiving(from: from, reached: Date(timeIntervalSince1970: Double(last.time))))
+            newestRecord = Date(timeIntervalSince1970: Double(last.time))
+            output.yield(.receiving(from: from, reached: Date(timeIntervalSince1970: Double(last.time)), pace: pace))
         }
         return true
     }

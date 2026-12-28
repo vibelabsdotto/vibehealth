@@ -82,6 +82,7 @@ export function createApp(store: Store, options: Options) {
   app.post("/api/sync", async (c) => {
     const upload = uploadSchema.parse(await c.req.json());
     store.save(c.var.grant.id, upload.days, upload.minutes, upload.moods);
+    if (upload.transfer) console.log("strap transfer", JSON.stringify(upload.transfer));
     if (upload.moodEnabled !== undefined) store.set("moodEnabled", String(upload.moodEnabled));
     if (upload.timeZone && Intl.supportedValuesOf("timeZone").concat("UTC", "GMT").includes(upload.timeZone)) store.set("timeZone", upload.timeZone);
     return c.json({});

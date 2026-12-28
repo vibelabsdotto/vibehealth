@@ -68,6 +68,8 @@ export const uploadSchema = z.object({
   minutes: z.array(minute).max(5000),
   moods: z.array(moodSchema).max(1000),
   moodEnabled: z.boolean().optional(),
+  /** How fast the strap hands over its memory. Only for the log. */
+  transfer: z.object({ records: z.number(), chunks: z.number(), strap: z.number(), phone: z.number(), packetSize: z.number() }).optional(),
   timeZone: z.string().max(64).optional(),
 });
 

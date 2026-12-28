@@ -1,5 +1,17 @@
 import SwiftUI
 
+enum BatterySymbol {
+    static func name(_ percent: Double) -> String {
+        switch percent {
+        case ..<13: "battery.0percent"
+        case ..<38: "battery.25percent"
+        case ..<63: "battery.50percent"
+        case ..<88: "battery.75percent"
+        default: "battery.100percent"
+        }
+    }
+}
+
 /// Speaks up only when something needs attention or is under way.
 struct StatusLine: View {
     let model: AppModel
@@ -71,7 +83,7 @@ struct StatusLine: View {
                               action: ("Nochmal", model.sync))
             }
             if let battery = model.battery, battery < 15, !model.isCharging {
-                return Notice(symbol: "battery.25percent", title: String(localized: "Dein Band hat noch \(Int(battery)) % Akku"))
+                return Notice(symbol: BatterySymbol.name(battery), title: String(localized: "Dein Band hat noch \(Int(battery)) % Akku"))
             }
             return nil
         default: return nil

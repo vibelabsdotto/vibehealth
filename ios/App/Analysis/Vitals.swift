@@ -135,8 +135,26 @@ nonisolated enum Energy {
     }
 }
 
-/// How far the heart runs above its resting rate while the body does not move much. 0 is calm, 3 is high. Own scale.
+/// How far the heart runs above its resting rate while awake and not exercising. 0 is calm, 3 is high, as on WHOOP's scale. Own formula.
 nonisolated enum Stress {
+    enum Zone: Int, CaseIterable, Sendable {
+        case low, medium, high
+        /// Judges the number as it is shown, with one digit.
+        init(_ level: Double) {
+            let shown = (level * 10).rounded() / 10
+            self = shown < 1 ? .low : shown < 2 ? .medium : .high
+        }
+    }
+
+    static func level(_ rate: Double, resting: Double, maximum: Double) -> Double {
+        min(max((rate - resting - 4) / (0.32 * (maximum - resting)), 0), 1) * 3
+    }
+
+    /// Minutes awake in each zone, from low to high.
+    static func minutes(_ levels: [(date: Date, level: Double?)]) -> [Int] {
+        levels.reduce(into: [0, 0, 0]) { sums, point in if let level = point.level { sums[Zone(level).rawValue] += Int(Curve.step / 60) } }
+    }
+
     static func levels(_ day: Day) -> [(date: Date, level: Double?)] {
         guard let resting = day.restingRate else { return [] }
         let maximum = Double(day.maximumRate ?? 190), awake = day.night?.end ?? day.curve.start
@@ -145,7 +163,7 @@ nonisolated enum Stress {
             guard date >= awake else { return nil }
             let isActive = day.activities.contains { date >= $0.start.addingTimeInterval(-300) && date <= $0.end.addingTimeInterval(900) }
             guard rate > 0, !isActive else { return (date, nil) }
-            return (date, min(max((Double(rate) - resting - 4) / (0.32 * (maximum - resting)), 0), 1) * 3)
+            return (date, level(Double(rate), resting: resting, maximum: maximum))
         }
     }
 }
