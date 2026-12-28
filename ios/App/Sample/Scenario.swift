@@ -59,7 +59,15 @@ enum Scenario: String {
             try? await store.save(days: days, sent: true)
             return model
         case .noNight:
-            return try? await Host.sample(world: world, days: 0, behavior: behavior)
+            // The strap lay on the nightstand.
+            behavior.isInRange = false
+            guard let model = try? await Host.sample(world: world, days: days, behavior: behavior), let store = try? Store.onDisk(named: "sample") else { return nil }
+            if var day = world.history(days: 40, until: .now).days.last {
+                (day.night, day.score, day.hrv, day.restingRate, day.respiration, day.skinRaw) = (nil, nil, nil, nil, nil, nil)
+                (day.sleepNeed, day.sleepPerformance) = (nil, nil)
+                try? await store.save(days: [day], sent: true)
+            }
+            return model
         default:
             return try? await Host.sample(world: world, days: days, behavior: behavior)
         }

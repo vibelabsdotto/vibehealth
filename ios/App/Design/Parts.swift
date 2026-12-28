@@ -233,13 +233,16 @@ struct Figure: View {
     var rating: Rating?
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text((value ?? "–") + "\u{200A}").font(.number(76)).tracking(-3).contentTransition(.numericText())
-                if let unit, value != nil { Text(unit).font(.title2.weight(.semibold)).foregroundStyle(Color.ink.opacity(0.75)) }
+            if let value {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(value + "\u{200A}").font(.number(76)).tracking(-3).contentTransition(.numericText())
+                    if let unit { Text(unit).font(.title2.weight(.semibold)).foregroundStyle(Color.ink.opacity(0.75)) }
+                }
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.vertical, -6)
             }
-            .lineLimit(1).minimumScaleFactor(0.6)
-            .padding(.vertical, -6)
-            if let line { Text(line).font(.body.weight(.medium)).foregroundStyle(Color.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true) }
+            // Without a number the sentence is all there is to say.
+            if let line { Text(line).font(value == nil ? .title2.weight(.bold) : .body.weight(.medium)).foregroundStyle(Color.ink.opacity(value == nil ? 1 : 0.85)).fixedSize(horizontal: false, vertical: true) }
             if let rating {
                 HStack(spacing: 7) {
                     Image(systemName: rating.symbol).font(.system(size: 11, weight: .heavy))

@@ -85,7 +85,7 @@ struct TodayView: View {
     private func horizon(_ day: Day, _ level: Level) -> some View {
         let line = model.line(key)
         return VStack(alignment: .leading, spacing: 0) {
-            HorizonHero(line: line, level: level, score: day.score, nights: nights(day), rise: rise, rate: isCurrent ? model.heartbeat?.rate : nil, beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, fade: fade,
+            HorizonHero(line: line, level: level, score: day.score, nights: nights(day), note: saysInSky(day, line) ? sentence(day) : nil, rise: rise, rate: isCurrent ? model.heartbeat?.rate : nil, beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, fade: fade,
                         read: { read(line, day, at: $0) }) {
                 VStack(alignment: .leading, spacing: 0) {
                     HeroTitle(isOpen: !day.isEmpty).foregroundStyle(Color.ink.opacity(0.85))
@@ -95,8 +95,10 @@ struct TodayView: View {
             }
             .modifier(HeroButton(day: day, level: level, text: sentence(day), space: space) { navigator.path = [.recovery] })
             VStack(alignment: .leading, spacing: Layout.gap) {
-                Text(sentence(day)).font(.title3.weight(.medium)).fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4).padding(.top, 8).padding(.bottom, model.rating(.recovery, key) == nil ? 6 : 0).opacity(isTextShown ? 1 : 0)
+                if !saysInSky(day, line) {
+                    Text(sentence(day)).font(.title3.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 4).padding(.top, 8).padding(.bottom, model.rating(.recovery, key) == nil ? 6 : 0).opacity(isTextShown ? 1 : 0)
+                }
                 recoveryRating.padding(.horizontal, 4).padding(.bottom, 8)
                 if isCurrent { StatusLine(model: model) }
                 if day.isEmpty { empty } else {
@@ -119,6 +121,9 @@ struct TodayView: View {
             .background(Color.paper)
         }
     }
+
+    /// Where the number is missing but the day has a line, the sentence takes its place.
+    private func saysInSky(_ day: Day, _ line: DayLine) -> Bool { day.score == nil && nights(day) == nil && !line.isEmpty }
 
     /// What the finger on the line points at.
     private func read(_ line: DayLine, _ day: Day, at x: Double) -> (when: String, what: String) {

@@ -151,6 +151,8 @@ struct HorizonHero<Title: View>: View {
     var level: Level
     var score: Int?
     var nights: Int?
+    /// Stands in the sky when there is no number.
+    var note: String?
     var rise: Double
     /// The pulse of this moment.
     var rate: Int?
@@ -264,8 +266,13 @@ struct HorizonHero<Title: View>: View {
     }
 
     private var number: some View {
-        ScoreNumber(score: score, nights: nights, rise: rise, size: 176)
-            .padding(.top, 14)
+        Group {
+            if let note, score == nil, nights == nil {
+                Text(note).font(.title2.weight(.semibold)).foregroundStyle(Color.ink.opacity(0.85)).lineLimit(3).frame(maxWidth: 300, alignment: .leading).padding(.top, 6)
+            } else {
+                ScoreNumber(score: score, nights: nights, rise: rise, size: 176).padding(.top, 14)
+            }
+        }
             .modifier(Fading(fade: fade))
             .opacity(scrub == nil ? 1 : 0.3)
             .animation(.easeOut(duration: 0.2), value: scrub == nil)
