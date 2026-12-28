@@ -1,0 +1,61 @@
+import { z } from "zod";
+
+const seconds = z.number().finite().min(0).max(4_102_444_800);
+const key = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export const stages = ["awake", "rem", "light", "deep"] as const;
+
+const night = z.object({
+  start: seconds,
+  end: seconds,
+  /** Stage numbers follow the order of `stages`. */
+  spans: z.array(z.object({ stage: z.number().int().min(0).max(3), start: seconds, end: seconds })).max(2000),
+  hasStages: z.boolean(),
+  totals: z.array(z.number()).length(4).optional(),
+});
+
+export const daySchema = z.object({
+  key,
+  origin: z.enum(["strap", "whoop"]).default("strap"),
+  score: z.number().int().min(0).max(100).optional(),
+  night: night.optional(),
+  hrv: z.number().optional(),
+  restingRate: z.number().optional(),
+  respiration: z.number().optional(),
+  strain: z.number().min(0).max(21).optional(),
+  zones: z.array(z.number()).max(5).default([]),
+  activities: z.array(z.object({
+    start: seconds, end: seconds, averageRate: z.number(), maximumRate: z.number(), strain: z.number(), name: z.string().max(80).optional(),
+  })).max(200).default([]),
+  factors: z.array(z.object({
+    kind: z.enum(["hrv", "restingRate", "sleep"]), value: z.number(), usual: z.tuple([z.number(), z.number()]), effect: z.number(),
+  })).max(10).default([]),
+  baselineNights: z.number().int().default(0),
+  curve: z.object({ start: z.number(), values: z.array(z.number().int().min(0).max(255)).max(400) }),
+  maximumRate: z.number().optional(),
+});
+
+/** `[time, average × 10, lowest, highest]` */
+const minute = z.tuple([seconds, z.number().int().min(0).max(3000), z.number().int().min(0).max(300), z.number().int().min(0).max(300)]);
+
+export const moodSchema = z.object({
+  id: z.uuid().transform((id) => id.toUpperCase()),
+  date: seconds,
+  lightness: z.number().min(0).max(1),
+  tension: z.number().min(0).max(1),
+  note: z.string().max(10_000),
+  deleted: z.boolean(),
+  updated: seconds,
+});
+
+export const uploadSchema = z.object({
+  days: z.array(daySchema).max(500),
+  minutes: z.array(minute).max(5000),
+  moods: z.array(moodSchema).max(1000),
+  moodEnabled: z.boolean().optional(),
+  timeZone: z.string().max(64).optional(),
+});
+
+export type Day = z.infer<typeof daySchema>;
+export type Minute = z.infer<typeof minute>;
+export type Mood = z.infer<typeof moodSchema>;
