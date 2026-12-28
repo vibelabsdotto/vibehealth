@@ -87,12 +87,12 @@ struct DayLine: Equatable {
         return values
     }
 
-    /// Behind the last value the ground sinks slowly. The rest of the day is still open.
+    /// Before the first and behind the last value the ground sinks slowly. Nothing is known there.
     private mutating func settle() {
-        guard let last = known.lastIndex(of: true) else { heights = Array(repeating: 0, count: Self.count); return }
-        for index in heights.indices where index > last {
-            let progress = min(Double(index - last) / 18, 1)
-            heights[index] = heights[last] * (1 - progress * progress * (3 - 2 * progress)) + 0.02
+        guard let first = known.firstIndex(of: true), let last = known.lastIndex(of: true) else { heights = Array(repeating: 0, count: Self.count); return }
+        for index in heights.indices where index < first || index > last {
+            let edge = index < first ? first : last, progress = min(Double(abs(index - edge)) / 18, 1)
+            heights[index] = heights[edge] * (1 - progress * progress * (3 - 2 * progress)) + 0.02
         }
     }
 

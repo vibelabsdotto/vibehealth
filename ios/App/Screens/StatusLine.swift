@@ -126,7 +126,7 @@ struct OldMemorySheet: View {
         VStack(alignment: .leading, spacing: 0) {
             Image(systemName: "tray.full").font(.title2.weight(.semibold)).padding(.bottom, 16)
             Text("Auf deinem Band liegen alte Daten").font(.title2.weight(.bold))
-            Text(model.oldMemory.map { String(localized: "Sie stammen vom \(StatusLine.month($0)). Das Band gibt Altes immer zuerst her, das dauert Stunden. So lange kommt nichts Neues an.") } ?? "")
+            Text(model.oldMemory.map { String(localized: "Sie stammen vom \(StatusLine.month($0)). Das Band gibt Altes immer zuerst her, das kann Stunden dauern. So lange zählt nur dein Live-Puls.") } ?? "")
                 .foregroundStyle(Color.muted).padding(.top, 8)
             Text("Verworfenes ist auf dem Band weg. Frühere Tage holst du besser aus deinem WHOOP-Konto, dort sind sie schon ausgewertet.")
                 .padding(.top, 12)

@@ -46,6 +46,22 @@ import Testing
         }
     }
 
+    /// The live stream alone carries no movement. The night must still not swallow the evening.
+    @Test(arguments: [0.0, 8.0]) func findsTheNightInThePulseAlone(startsLate: Double) throws {
+        for offset in 0..<5 {
+            let key = key.advanced(by: offset)
+            let plan = world.plan(key)
+            let window = DayBuilder.nightWindow(key)
+            let samples = world.samples(from: Date(timeIntervalSince1970: Double(window.lowerBound) + startsLate * 3600),
+                                        to: Date(timeIntervalSince1970: Double(window.upperBound)))
+                .map { Sample(time: $0.time, heartRate: $0.heartRate, rr: $0.rr) }
+            let night = try #require(SleepAnalysis.night(in: samples))
+            print("pulse alone", key, night.start.timeIntervalSince(plan.night.start) / 60, night.end.timeIntervalSince(plan.night.end) / 60)
+            #expect(abs(night.start.timeIntervalSince(plan.night.start)) < 40 * 60)
+            #expect(abs(night.end.timeIntervalSince(plan.night.end)) < 40 * 60)
+        }
+    }
+
     @Test func noNightWithoutWearing() {
         let still = (0..<40_000).map { Sample(time: 1_790_000_000 + $0, gravity: SIMD3(0, 0, 1), worn: false) }
         #expect(SleepAnalysis.night(in: still) == nil)

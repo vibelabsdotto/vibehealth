@@ -9,4 +9,4 @@ const store = openStore(`${DATA_DIR}/vibehealth.sqlite`);
 const app = createApp(store, { publicUrl: PUBLIC_URL, setupCode: SETUP_CODE || undefined, appleAudience: APPLE_BUNDLE_ID });
 const server = Bun.serve({ port: Number(PORT), fetch: app.fetch, idleTimeout: 60 });
 console.log(`VibeHealth server on port ${server.port}`);
-for (const key of ["app version", "strap transfer"]) console.log("last", key, store.get(key) ?? "none");
+for (const key of ["app version", "strap diary"]) console.log(`last ${key}\n${store.get(key) ?? "none"}`);

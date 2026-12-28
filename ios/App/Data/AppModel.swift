@@ -36,6 +36,7 @@ import SwiftUI
     private let session: StrapSession
     private let defaults: UserDefaults
     private var lastRefresh = Date.distantPast
+    private var isForeground: Bool?
     private var rebuild: Task<Void, Never>?
     private var waiting: (since: Date, until: Date?)?
 
@@ -59,7 +60,11 @@ import SwiftUI
         self.defaults = defaults
         self.server = server
         analyst = Analyst(store: store)
-        session = StrapSession(link: link, store: store, wantedFrom: defaults.object(forKey: "wantedFrom") as? Date)
+        let wantedFrom = defaults.object(forKey: "wantedFrom") as? Date
+        // Builds that knew nothing of "untrimmed" may have left the strap in a mode where it hands out nothing.
+        session = StrapSession(link: link, store: store, wantedFrom: wantedFrom,
+                               isTrimmed: wantedFrom.map { $0 > .distantPast } ?? false && !defaults.bool(forKey: "untrimmed"))
+        server.diary = defaults.stringArray(forKey: "diary") ?? []
         isMoodEnabled = defaults.object(forKey: "mood") as? Bool ?? true
         hasFinishedSetup = defaults.bool(forKey: "setup")
         body = defaults.data(forKey: "body").flatMap { try? JSONDecoder().decode(DayBuilder.Body.self, from: $0) } ?? .init()
@@ -170,6 +175,7 @@ import SwiftUI
     func decideOldMemory(fetch: Bool) {
         let from = fetch ? Date.distantPast : .now
         defaults.set(from, forKey: "wantedFrom")
+        defaults.set(true, forKey: "untrimmed")
         oldMemory = nil
         receiving = nil
         Task { await session.decide(wantedFrom: from) }
@@ -177,6 +183,8 @@ import SwiftUI
     func stopTransfer() { Task { await session.hold() } }
     func buzz() { Task { await session.buzz() } }
     func setForeground(_ active: Bool) {
+        if active != isForeground { note(active ? "foreground" : "background") }
+        isForeground = active
         Task { await session.setForeground(active) }
         guard active else { return }
         refresh(since: DayKey.today.date)
@@ -195,6 +203,11 @@ import SwiftUI
         Task { await session.forget() }
     }
 
+    private func note(_ line: String) {
+        server.diary = (server.diary + ["\(Date.now.ISO8601Format()) \(line)"]).suffix(100)
+        defaults.set(server.diary, forKey: "diary")
+    }
+
     private func apply(_ update: StrapUpdate) {
         switch update {
         case let .phase(phase):
@@ -210,7 +223,8 @@ import SwiftUI
             isWorn = beat.worn
             recentBeats.append((.now, beat.rate))
             recentBeats.removeAll { $0.date < .now.addingTimeInterval(-120) }
-            if Date.now.timeIntervalSince(lastRefresh) > 60, receiving == nil {
+            // Nobody is looking in the background, so there it only has to be roughly current.
+            if Date.now.timeIntervalSince(lastRefresh) > (isForeground == false ? 600 : 60), receiving == nil {
                 lastRefresh = .now
                 refreshLive()
             }
@@ -220,8 +234,8 @@ import SwiftUI
             isWorn = worn
             if !worn { heartbeat = nil }
         case .doubleTap: break
-        case let .receiving(from, reached, pace):
-            server.pace = pace
+        case let .receiving(from, reached):
+            skipping = nil
             let isFirst = receiving == nil
             receiving = (from, reached)
             // The landscape grows while history arrives.
@@ -232,8 +246,9 @@ import SwiftUI
         case let .oldMemory(since):
             oldMemory = since
             receiving = nil
-            server.pace = TransferPace(skip: "asked")
         case let .skipping(reached): skipping = reached
+        case .untrimmed: defaults.set(true, forKey: "untrimmed")
+        case let .note(line): note(line)
         case .caughtUp: defaults.removeObject(forKey: "wantedFrom")
         case .synced:
             skipping = nil
@@ -347,7 +362,7 @@ import SwiftUI
         days = [:]
         moods = []
         lastSync = nil
-        for key in ["lastSync", "setup", "mood", "body"] { defaults.removeObject(forKey: key) }
+        for key in ["lastSync", "setup", "mood", "body", "diary"] { defaults.removeObject(forKey: key) }
         hasFinishedSetup = false
         Snapshot.clear()
     }

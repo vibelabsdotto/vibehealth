@@ -17,14 +17,8 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
         var drawer: TimeInterval?
         /// Goes silent in the middle of the transfer.
         var breaksOff = false
-        /// How the strap reacts when it is told to count its memory as read.
-        var trim = Trimming.works
-    }
-
-    enum Trimming: Sendable {
-        case works, isIgnored
-        /// Going back to normal counting brings the old memory back.
-        case returnsOnRelease
+        /// Counts everything as read, also what it records from now on, until it is told to stop that.
+        var isStuck = false
     }
 
     static let id = UUID(uuidString: "00000000-0000-4000-8000-000000000040")!
@@ -38,7 +32,7 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
     private var acknowledged = 0
     private var read = 0
     private var chunk = 0
-    private var countsToPresent = false
+    private var countsToPresent: Bool
     private var isSending = false
     private var liveRate = true
     private var timer: DispatchSourceTimer?
@@ -46,6 +40,7 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
     init(behavior: Behavior = .init(), world: SampleWorld = .init()) {
         self.behavior = behavior
         self.world = world
+        countsToPresent = behavior.isStuck
         (events, output) = AsyncStream.makeStream()
     }
 
@@ -92,20 +87,19 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
                 } else if let last = stored.last {
                     stored += world.samples(from: Date(timeIntervalSince1970: Double(last.time + 1)), to: .now)
                 }
-                read = acknowledged
+                read = countsToPresent ? stored.count : acknowledged
                 isSending = true
                 marker(.start)
                 sendChunk()
             case .historyResult:
                 guard isSending else { return }
                 read += chunk
-                acknowledged = countsToPresent ? stored.count : read
+                acknowledged = read
                 queue.asyncAfter(deadline: .now() + behavior.pace) { [self] in sendChunk() }
             case .abortHistory: isSending = false
             case .forceTrim:
-                guard behavior.trim != .isIgnored else { return }
-                countsToPresent = Array(frame.bytes[7..<15]) == Trim.toPresent
-                if countsToPresent { acknowledged = stored.count } else if behavior.trim == .returnsOnRelease { acknowledged = 0; read = 0; chunk = 0 }
+                countsToPresent = Array(frame.bytes[7..<15]) != Trim.release
+                respond(command, origin, [])
             default: respond(command, origin, [1])
             }
         }

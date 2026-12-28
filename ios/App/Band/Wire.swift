@@ -28,11 +28,9 @@ nonisolated enum Command: UInt8, Sendable {
     case haptics = 79
 }
 
-/// Special arguments of `forceTrim`, each sent twice.
+/// Special argument of `forceTrim`. Its counterpart `FE` makes the strap count everything as read, new records included, so it is never sent.
 nonisolated enum Trim {
-    /// The strap's memory counts as read up to this very moment.
-    static let toPresent = [UInt8](repeating: 0xFE, count: 8)
-    /// Ends that mode, so later acknowledgements count one by one again.
+    /// Ends that mode, so acknowledgements count one by one again.
     static let release = [UInt8](repeating: 0xFD, count: 8)
 }
 

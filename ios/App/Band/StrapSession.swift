@@ -25,7 +25,7 @@ nonisolated enum StrapUpdate: Sendable {
     case worn(Bool)
     case doubleTap
     /// History is arriving. `reached` is the newest second stored so far.
-    case receiving(from: Date, reached: Date, pace: TransferPace)
+    case receiving(from: Date, reached: Date)
     /// The strap's memory begins long ago. Nothing is fetched until `decide` says what should happen to it.
     case oldMemory(since: Date)
     /// Unwanted old records are passing by.
@@ -34,18 +34,10 @@ nonisolated enum StrapUpdate: Sendable {
     /// All old memory has been fetched.
     case caughtUp
     case syncFailed(String)
-}
-
-/// Where the time goes while history arrives. Holds no measurements.
-nonisolated struct TransferPace: Codable, Sendable, Equatable {
-    var records = 0
-    var chunks = 0
-    /// Seconds spent waiting for the strap, and working on the iPhone.
-    var strap = 0.0
-    var phone = 0.0
-    var packetSize = 0
-    /// How letting go of old memory went.
-    var skip: String?
+    /// The strap counts its memory normally again.
+    case untrimmed
+    /// One line for the strap's diary. Never holds measurements.
+    case note(String)
 }
 
 /// Speaks the strap's protocol: bond, handshake, history, live heart rate.
@@ -67,8 +59,10 @@ actor StrapSession {
     /// The last transfer stopped inside a chunk. Its rest may still arrive and must not pass for a whole one.
     private var isTorn = false
     private var received = 0
-    private var pace = TransferPace()
-    private var chunkBegan = Date.distantPast
+    private var dropped = 0
+    private var chunks = 0
+    private var began = Date.distantPast
+    private var packetSize = 0
     private var firstRecord: Date?
     private var newestRecord: Date?
     /// Newest record when the last portion ended. Without progress there is no next one.
@@ -78,9 +72,14 @@ actor StrapSession {
     /// Records from before this moment are not wanted. `nil` while nobody has decided, the distant past to fetch everything.
     private var wantedFrom: Date?
     private var isHeld = false
-    private var skip = Skip.idle
-    private var jumpsWhenReady = false
-    private var historyLacksHeartRate = false
+    /// An early build told this strap to count its memory as read. It hands out nothing until that is taken back.
+    private var isTrimmed: Bool
+    private var hasReleased = false
+    /// Transfers in a row that brought nothing at all.
+    private var emptyTransfers = 0
+    /// True once the strap's own memory has brought current heart rate. Until then the live stream is the only source.
+    private var historyDelivers = false
+    private var events: [UInt8] = []
     private var liveBuffer: [Sample] = []
     private var isForeground = true
 
@@ -91,23 +90,11 @@ actor StrapSession {
     /// Older than this means the strap lay in a drawer, not that its owner was away for a few days.
     static let oldAfter: TimeInterval = 7 * 86400
 
-    private enum Skip: String {
-        case idle
-        /// The strap was told to count its memory as read.
-        case jumped
-        /// Its normal way of counting is back.
-        case released
-        /// One more transfer shows whether the old memory stayed away.
-        case checking
-        case settled
-        /// The jump had no effect. Old records are fetched and thrown away.
-        case draining
-    }
-
-    init(link: any StrapLink, store: Store, wantedFrom: Date? = nil, clock: @escaping @Sendable () -> Date = { .now }) {
+    init(link: any StrapLink, store: Store, wantedFrom: Date? = nil, isTrimmed: Bool = false, clock: @escaping @Sendable () -> Date = { .now }) {
         self.link = link
         self.store = store
         self.wantedFrom = wantedFrom
+        self.isTrimmed = isTrimmed
         self.clock = clock
         (updates, output) = AsyncStream.makeStream()
     }
@@ -147,7 +134,7 @@ actor StrapSession {
         hasChosen = false
         stage = .offline
         wantedFrom = nil
-        skip = .idle
+        isTrimmed = false
         link.disconnect()
         output.yield(.phase(.idle))
     }
@@ -170,10 +157,9 @@ actor StrapSession {
     func decide(wantedFrom date: Date) {
         wantedFrom = date
         isHeld = false
-        jumpsWhenReady = date > .distantPast
         guard stage == .ready else { return }
         stopHistory()
-        beginTransfer()
+        beginHistory()
     }
 
     /// Two short pulses. The strap wants both commands for one reliable buzz.
@@ -185,11 +171,12 @@ actor StrapSession {
 
     func setForeground(_ active: Bool) async {
         isForeground = active
-        // In the background the per-second stream would keep the phone awake for nothing,
-        // unless this strap's history has no heart rate and the stream is the only source.
-        link.setLiveHeartRate(active || historyLacksHeartRate)
+        chooseSource()
         if active { syncIfDue(after: 60) } else { await flushLive() }
     }
+
+    /// In the background the per-second stream would keep the phone awake for nothing, unless it is the only source.
+    private func chooseSource() { link.setLiveHeartRate(isForeground || !historyDelivers) }
 
     // MARK: Events
 
@@ -210,7 +197,7 @@ actor StrapSession {
         case let .written(accepted): written(accepted)
         case let .heartbeat(beat): await heard(beat)
         case let .frames(frames): for frame in frames { await handle(frame) }
-        case let .packetSize(size): pace.packetSize = size
+        case let .packetSize(size): packetSize = size
         case .disconnected: await wentOffline(hasChosen ? .away : .idle)
         }
     }
@@ -221,6 +208,7 @@ actor StrapSession {
         isTorn = false
         isReceiving = false
         isHeld = false
+        if stage != .offline { note("disconnected") }
         stage = .offline
         bondTimeout?.cancel()
         watchdog?.cancel()
@@ -251,6 +239,7 @@ actor StrapSession {
         bondTimeout?.cancel()
         guard accepted else { return refuse() }
         stage = .handshake
+        note("connected")
         output.yield(.phase(.connected))
         clockAttempts = 0
         send(.hello, [0])
@@ -263,7 +252,7 @@ actor StrapSession {
             try? await Task.sleep(for: .milliseconds(1500))
             guard stage == .handshake else { return }
             stage = .ready
-            beginTransfer()
+            if isTrimmed { release() } else { beginHistory() }
         }
     }
 
@@ -289,10 +278,13 @@ actor StrapSession {
         isReceiving = true
         pending.removeAll(keepingCapacity: true)
         received = 0
+        dropped = 0
+        chunks = 0
         firstRecord = nil
         lastActivity = clock()
-        pace = TransferPace(packetSize: pace.packetSize, skip: skip == .idle ? nil : skip.rawValue)
-        chunkBegan = clock()
+        began = clock()
+        note("history asked, events \(events)")
+        events.removeAll()
         send(.sendHistory, [0])
         watchdog?.cancel()
         watchdog = Task {
@@ -300,6 +292,7 @@ actor StrapSession {
                 try? await Task.sleep(for: .seconds(15))
                 guard !Task.isCancelled, isReceiving else { return }
                 if clock().timeIntervalSince(lastActivity) > 60 {
+                    note("silent after \(chunks) chunks")
                     stopHistory()
                     output.yield(.syncFailed("Das Band hat aufgehört zu senden."))
                     return
@@ -319,25 +312,18 @@ actor StrapSession {
 
     // MARK: Old memory
 
-    private func beginTransfer() {
-        guard jumpsWhenReady else { return beginHistory() }
-        jumpsWhenReady = false
-        jump(to: .jumped)
-    }
-
-    /// Only ever on the user's word: whatever the strap still holds is gone afterwards.
-    private func jump(to next: Skip) {
-        skip = next
+    /// Ends the mode in which the strap counts everything as read. Its old memory comes back with it and passes by unread.
+    private func release() {
+        hasReleased = true
         // A heartbeat or an event must not start a transfer in between.
         isHeld = true
+        drainedThrough = .distantPast
+        send(.forceTrim, Trim.release)
+        send(.dataRange, [0])
         Task {
-            // Each step gets a moment, the strap answers them one after the other.
-            try? await Task.sleep(for: .milliseconds(800))
-            guard stage == .ready else { return }
-            send(.forceTrim, Trim.toPresent)
-            try? await Task.sleep(for: .milliseconds(800))
-            guard stage == .ready else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
             isHeld = false
+            guard stage == .ready else { return }
             beginHistory()
         }
     }
@@ -346,18 +332,10 @@ actor StrapSession {
 
     /// Decides about a complete chunk before anything of it is stored.
     private func judge(_ newest: Date) -> Verdict {
-        if let wantedFrom, newest < wantedFrom.addingTimeInterval(-60) {
-            if skip == .released || skip == .checking {
-                // Releasing brought the old memory back. Jump again and leave it at that.
-                stopHistory()
-                jump(to: .settled)
-                return .stop
-            }
-            skip = .draining
-            pace.skip = skip.rawValue
-            return .drop
-        }
+        // The days right before the decision belong to it.
+        if let wantedFrom, newest < wantedFrom { return newest < wantedFrom.addingTimeInterval(-Self.oldAfter) ? .drop : .keep }
         if wantedFrom != .distantPast, clock().timeIntervalSince(newest) > Self.oldAfter {
+            note("old memory, asked")
             stopHistory()
             isHeld = true
             output.yield(.oldMemory(since: newest))
@@ -383,63 +361,57 @@ actor StrapSession {
             }
             // Echoed byte for byte. On the wire the block runs into the checksum, that is how the strap sends it.
             let token = Array(frame.bytes[17..<25])
-            let arrived = clock()
-            pace.chunks += 1
-            pace.records += pending.count
-            pace.strap += arrived.timeIntervalSince(chunkBegan)
+            chunks += 1
+            if isTrimmed, !pending.isEmpty {
+                isTrimmed = false
+                output.yield(.untrimmed)
+            }
             if let newest = pending.lazy.compactMap(\.date).max() {
                 switch judge(newest) {
                 case .keep: break
                 case .stop: return
                 case .drop:
+                    dropped += pending.count
+                    if chunks % 200 == 1 { note("skipping, at \(Self.stamp(newest))") }
                     pending.removeAll(keepingCapacity: true)
                     newestRecord = newest
                     output.yield(.skipping(reached: newest))
                 }
             }
-            let isWanted = !pending.isEmpty
             guard await commit() else {
                 isReceiving = false
                 output.yield(.syncFailed("Auf dem iPhone ist kein Platz mehr."))
                 return
             }
-            if isWanted, skip == .jumped {
-                skip = .released
-                send(.forceTrim, Trim.release)
-            }
             // Only now may the strap forget these records.
             send(.historyResult, [1] + token)
-            chunkBegan = clock()
-            pace.phone += chunkBegan.timeIntervalSince(arrived)
         case .complete:
             guard await commit() else { return }
             isReceiving = false
             watchdog?.cancel()
             lastSync = clock()
-            output.yield(.synced(records: received))
+            let seconds = Int(clock().timeIntervalSince(began))
+            note("complete, \(received) kept, \(dropped) dropped, \(chunks) chunks, \(seconds) s, packets \(packetSize), newest \(newestRecord.map(Self.stamp) ?? "none")")
+            emptyTransfers = received + dropped > 0 ? 0 : emptyTransfers + 1
+            if emptyTransfers > 1 {
+                historyDelivers = false
+                chooseSource()
+            }
+            // The strap may hand out a deep backlog in portions. Go on at once while there is more.
+            var goesOn = false
+            if received + dropped > 0, let newestRecord, newestRecord > drainedThrough, clock().timeIntervalSince(newestRecord) > 600 {
+                drainedThrough = newestRecord
+                goesOn = true
+            }
+            if received > 0 || !goesOn { output.yield(.synced(records: received)) }
             if wantedFrom == .distantPast, let newestRecord, clock().timeIntervalSince(newestRecord) < 600 {
                 // Everything old is here. The next drawer gets its own question.
                 wantedFrom = nil
                 output.yield(.caughtUp)
             }
-            if skip == .jumped || skip == .released || skip == .checking { return checkSkip() }
-            // The strap may hand out a deep backlog in portions. Go on at once while there is more.
-            if received > 0 || skip == .draining, let newestRecord, newestRecord > drainedThrough, clock().timeIntervalSince(newestRecord) > 600 {
-                drainedThrough = newestRecord
-                beginHistory()
-            }
-        }
-    }
-
-    /// Looks once more soon after a jump instead of finding out in the morning.
-    private func checkSkip() {
-        guard skip != .checking else { return skip = .settled }
-        let hasReleased = skip == .released
-        if hasReleased { skip = .checking }
-        Task {
-            try? await Task.sleep(for: .seconds(hasReleased ? 2 : 75))
-            guard stage == .ready, !isReceiving, !isHeld else { return }
-            beginHistory()
+            if goesOn { return beginHistory() }
+            // A worn strap always has something after a quarter of an hour. This one may be stuck in the mode without us knowing.
+            if emptyTransfers > 1, !hasReleased { release() }
         }
     }
 
@@ -456,14 +428,15 @@ actor StrapSession {
         do { try await store.save(samples: samples, unknown: unknown) } catch { return false }
         pending.removeAll(keepingCapacity: true)
         received += samples.count
-        if !samples.isEmpty, !samples.contains(where: { $0.heartRate != nil }), samples.contains(where: { $0.gravity != nil }) {
-            historyLacksHeartRate = true
+        if !historyDelivers, let last = samples.last(where: { $0.heartRate != nil }), clock().timeIntervalSince1970 - Double(last.time) < 3600 {
+            historyDelivers = true
+            chooseSource()
         }
         if let first = samples.first, let last = samples.last {
             let from = firstRecord ?? Date(timeIntervalSince1970: Double(first.time))
             firstRecord = from
             newestRecord = Date(timeIntervalSince1970: Double(last.time))
-            output.yield(.receiving(from: from, reached: Date(timeIntervalSince1970: Double(last.time)), pace: pace))
+            output.yield(.receiving(from: from, reached: Date(timeIntervalSince1970: Double(last.time))))
         }
         return true
     }
@@ -492,7 +465,14 @@ actor StrapSession {
     // MARK: Responses and events
 
     private func response(_ frame: Frame) {
-        guard let command = Command(rawValue: frame.command), frame.u8(8) != 0 else { return }
+        guard let command = Command(rawValue: frame.command) else { return }
+        switch command {
+        // The answer to `hello` holds key material and stays out of the diary.
+        case .versionInfo, .dataRange: note("\(command) \(frame.bytes.dropFirst(7).prefix(80).map { String(format: "%02x", $0) }.joined())")
+        case .setClock, .abortHistory, .sendHistory, .forceTrim: note("\(command) answered \(frame.u8(8).map(String.init) ?? "nothing")")
+        default: break
+        }
+        guard frame.u8(8) != 0 else { return }
         switch command {
         case .battery:
             if let tenths = frame.u16(9), tenths <= 1000 { output.yield(.battery(Double(tenths) / 10)) }
@@ -506,6 +486,7 @@ actor StrapSession {
         let now = clock().timeIntervalSince1970
         let candidates = [9, 10].compactMap { frame.u32($0) }.map(Double.init)
         guard let time = candidates.min(by: { abs($0 - now) < abs($1 - now) }) else { return }
+        note("clock off by \(Int(time - now)) s")
         guard abs(time - now) > 30, clockAttempts < 2, !isReceiving else { return }
         clockAttempts += 1
         send(.setClock, UInt32(now).littleEndianBytes + Array(repeating: 0, count: clockAttempts == 1 ? 4 : 5))
@@ -513,6 +494,7 @@ actor StrapSession {
     }
 
     private func event(_ frame: Frame) {
+        if events.count < 20 { events.append(frame.command) }
         switch BandEvent(rawValue: frame.command) {
         case .batteryLevel:
             if let tenths = frame.u16(17), tenths <= 1000 { output.yield(.battery(Double(tenths) / 10)) }
@@ -527,6 +509,9 @@ actor StrapSession {
         // Events are what wakes the app in the background, so they also carry the regular sync.
         syncIfDue(after: 15 * 60)
     }
+
+    private func note(_ line: String) { output.yield(.note(line)) }
+    private static func stamp(_ date: Date) -> String { date.ISO8601Format() }
 
     private func send(_ command: Command, _ payload: [UInt8]) {
         sequence &+= 1

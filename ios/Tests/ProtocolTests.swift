@@ -76,33 +76,54 @@ import Testing
         #expect(try await store.minutes(in: (now - 4000)..<(now + 10)).count >= 59)
     }
 
-    /// A strap from a drawer: nothing is fetched before the user decides, and letting go works however the strap reacts.
-    @Test(.timeLimit(.minutes(1)), arguments: [SimulatedLink.Trimming.works, .isIgnored, .returnsOnRelease])
-    func oldMemoryIsLetGo(trim: SimulatedLink.Trimming) async throws {
+    /// A strap from a drawer: nothing is fetched before the user decides. Letting go drops the old and keeps the last days.
+    @Test(.timeLimit(.minutes(1))) func oldMemoryIsLetGo() async throws {
         let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite")
-        let link = SimulatedLink(behavior: .init(discovery: 0, backlog: 300, pace: 0, drawer: 300 * 86400, trim: trim))
+        let link = SimulatedLink(behavior: .init(discovery: 0, backlog: 300, pace: 0, drawer: 300 * 86400))
         let session = StrapSession(link: link, store: store)
         let run = Task { await session.run(known: SimulatedLink.id) }
         defer { run.cancel() }
-        let now = Date.now
-        var asked = 0, skipped = false, finished = 0
+        let now = Date.now, today = Int(now.timeIntervalSince1970) - 86400
+        var asked = 0, skipped = false
         for await update in session.updates {
             switch update {
             case let .oldMemory(since):
                 asked += 1
                 #expect(now.timeIntervalSince(since) > 299 * 86400)
-                #expect(try await store.samples(in: 0..<Int(now.timeIntervalSince1970) - 86400).isEmpty)
+                #expect(try await store.samples(in: 0..<today).isEmpty)
                 await session.decide(wantedFrom: now)
             case .skipping: skipped = true
-            case .synced: finished += 1
             case let .syncFailed(reason): Issue.record("\(reason)")
             default: break
             }
-            if finished == (trim == .works ? 2 : 1) { break }
+            if case .synced = update { break }
         }
         #expect(asked == 1)
-        #expect(skipped == (trim == .isIgnored))
-        #expect(try await store.samples(in: 0..<Int(now.timeIntervalSince1970) - 86400).isEmpty)
+        #expect(skipped)
+        #expect(try await store.samples(in: 0..<today).isEmpty)
+        #expect(try await store.samples(in: today..<today + 90000).count > 290)
+    }
+
+    /// An early build left straps in a mode where they hand out nothing, not even what they record later.
+    @Test(.timeLimit(.minutes(1)), arguments: [true, false]) func stuckStrapDeliversAgain(isKnown: Bool) async throws {
+        let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite")
+        let link = SimulatedLink(behavior: .init(discovery: 0, backlog: 300, pace: 0, drawer: 300 * 86400, isStuck: true))
+        let session = StrapSession(link: link, store: store, wantedFrom: .now.addingTimeInterval(-3600), isTrimmed: isKnown)
+        let run = Task { await session.run(known: SimulatedLink.id) }
+        defer { run.cancel() }
+        var records = 0, empty = 0, isUntrimmed = false
+        for await update in session.updates {
+            if case .untrimmed = update { isUntrimmed = true }
+            guard case let .synced(count) = update else { continue }
+            records = count
+            if count > 0 { break }
+            empty += 1
+            await session.sync()
+        }
+        #expect(empty == (isKnown ? 0 : 2))
+        #expect(isUntrimmed == isKnown)
+        #expect((295...310).contains(records))
+        #expect(try await store.samples(in: 0..<Int(Date.now.timeIntervalSince1970) - 86400).isEmpty)
     }
 
     @Test(.timeLimit(.minutes(1))) func oldMemoryIsFetchedOnRequest() async throws {
@@ -179,7 +200,7 @@ extension ProtocolTests {
         let run = Task { await session.run(known: SimulatedLink.id) }
         defer { run.cancel() }
         for await update in session.updates {
-            if case .receiving(_, let reached, _) = update, link.answers == 0 || Int(reached.timeIntervalSince1970) < now - 850 {
+            if case .receiving(_, let reached) = update, link.answers == 0 || Int(reached.timeIntervalSince1970) < now - 850 {
                 try await Task.sleep(for: .milliseconds(300))
                 await session.decide(wantedFrom: .distantPast)
             }

@@ -3724,12 +3724,12 @@
         }
       }
     },
-    "Sie stammen vom %@. Das Band gibt Altes immer zuerst her, das dauert Stunden. So lange kommt nichts Neues an.": {
+    "Sie stammen vom %@. Das Band gibt Altes immer zuerst her, das kann Stunden dauern. So lange zählt nur dein Live-Puls.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It is from %@. The strap always hands over old data first, which takes hours. Nothing new arrives until then."
+            "value": "It is from %@. The strap always hands over old data first, which can take hours. Until then only your live pulse counts."
           }
         }
       }

@@ -44,8 +44,8 @@ import UIKit
     private var store: Store?
     private var moodEnabled = true
     private var token: String?
-    /// How fast the strap's history arrives. The server writes it to its log.
-    var pace: TransferPace?
+    /// What happened between iPhone and strap, without any measurements. The server writes it to its log.
+    @ObservationIgnored var diary: [String] = []
     private var task: Task<Void, Never>?
     private var isRepeatNeeded = false
     private let monitor = NWPathMonitor()
@@ -162,7 +162,7 @@ import UIKit
         var moods: [Mood]
         var moodEnabled: Bool
         var timeZone: String
-        var transfer: TransferPace?
+        var diary: [String]
     }
 
     private struct Changes: Decodable {
@@ -184,7 +184,7 @@ import UIKit
                 if outbox.minutes.count > 500 { state = .syncing }
                 struct Accepted: Decodable {}
                 let upload = Upload(days: outbox.days, minutes: outbox.minutes.map { [$0.time, Int(($0.rate * 10).rounded()), $0.low, $0.high] },
-                                    moods: outbox.moods, moodEnabled: moodEnabled, timeZone: TimeZone.current.identifier, transfer: pace)
+                                    moods: outbox.moods, moodEnabled: moodEnabled, timeZone: TimeZone.current.identifier, diary: diary)
                 let _: Accepted = try await request("POST", "api/sync", body: upload)
                 try await store.markSent(outbox)
                 isFirst = false

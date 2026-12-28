@@ -82,14 +82,18 @@ export function createApp(store: Store, options: Options) {
   app.post("/api/sync", async (c) => {
     const upload = uploadSchema.parse(await c.req.json());
     store.save(c.var.grant.id, upload.days, upload.minutes, upload.moods);
-    // Kept, because a restart empties the log.
-    const note = (key: string, text: string) => {
-      if (store.get(key)?.startsWith(text)) return;
-      store.set(key, `${text} ${new Date().toISOString()}`);
-      console.log(key, text);
-    };
-    note("app version", c.req.header("user-agent")?.match(/^VibeHealth\/[\d.]+/)?.[0] ?? "unknown");
-    if (upload.transfer) note("strap transfer", JSON.stringify(upload.transfer));
+    // Both are kept, because a restart empties the log.
+    const version = c.req.header("user-agent")?.match(/^VibeHealth\/[\d.]+/)?.[0];
+    if (version && version !== store.get("app version")) {
+      store.set("app version", version);
+      console.log("app version", version);
+    }
+    const known = store.get("strap diary")?.split("\n") ?? [];
+    const news = upload.diary.map((line) => line.replaceAll("\n", " ")).filter((line) => !known.includes(line));
+    if (news.length) {
+      store.set("strap diary", [...known, ...news].slice(-400).join("\n"));
+      for (const line of news) console.log("strap", line);
+    }
     if (upload.moodEnabled !== undefined) store.set("moodEnabled", String(upload.moodEnabled));
     if (upload.timeZone && Intl.supportedValuesOf("timeZone").concat("UTC", "GMT").includes(upload.timeZone)) store.set("timeZone", upload.timeZone);
     return c.json({});

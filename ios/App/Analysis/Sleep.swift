@@ -14,6 +14,8 @@ nonisolated enum SleepAnalysis {
         var variability: Double?
         /// Largest posture change in degrees.
         var movement: Double
+        /// False for the live stream, which carries nothing but the pulse.
+        var hasPosture: Bool
         var intervals: [Int]
         var worn: Bool
     }
@@ -57,7 +59,7 @@ nonisolated enum SleepAnalysis {
             }
             if count == 0 { posture = nil }
             result.append(Epoch(time: time, rate: Statistics.mean(rates), variability: Statistics.deviation(rates),
-                                movement: movement, intervals: intervals, worn: count > 0 && worn * 2 >= count))
+                                movement: movement, hasPosture: !fives.isEmpty, intervals: intervals, worn: count > 0 && worn * 2 >= count))
             time += epoch
         }
         return result
@@ -70,10 +72,12 @@ nonisolated enum SleepAnalysis {
 
     private static func window(in epochs: [Epoch]) -> Range<Int>? {
         guard epochs.count > 120 else { return nil }
-        // Still means less than 5° posture change across five minutes.
+        let quiet = quietRate(epochs)
+        // Still means less than 5° posture change across five minutes, or a sleeping pulse where posture is unknown.
         let calm = epochs.indices.map { index -> Bool in
             let around = epochs[max(0, index - 5)...min(epochs.count - 1, index + 5)]
             let restless = around.filter { !$0.worn || $0.movement > 5 }.count
+            if !epochs[index].hasPosture, let rate = Statistics.median(around.compactMap(\.rate)), rate > quiet { return false }
             return restless <= 2
         }
         var blocks: [Range<Int>] = []
@@ -86,7 +90,10 @@ nonisolated enum SleepAnalysis {
         }
         var merged: [Range<Int>] = []
         for block in blocks {
-            if let last = merged.last, (block.lowerBound - last.upperBound) * epoch < 60 * 60 {
+            // A quiet half hour on the sofa looks like sleep to the pulse. Without posture it must be longer than the gap to count.
+            let hasPosture = epochs[block].filter(\.hasPosture).count * 2 > block.count
+            let reach = hasPosture ? 60 * 60 : min(60 * 60, min(merged.last?.count ?? 0, block.count) * epoch)
+            if let last = merged.last, (block.lowerBound - last.upperBound) * epoch < reach {
                 merged[merged.count - 1] = last.lowerBound..<block.upperBound
             } else { merged.append(block) }
         }
@@ -98,6 +105,13 @@ nonisolated enum SleepAnalysis {
                 return rate <= day * 1.08
             }
             .max { $0.count < $1.count }
+    }
+
+    /// Up to here a pulse counts as asleep: a little below the middle between night and day, with room for dreams.
+    private static func quietRate(_ epochs: [Epoch]) -> Double {
+        let rates = epochs.compactMap(\.rate)
+        guard let low = Statistics.percentile(rates, 0.1), let high = Statistics.percentile(rates, 0.8) else { return 0 }
+        return max(low + 0.45 * (high - low), low * 1.18)
     }
 
     private static func wakefulness(_ epochs: [Epoch]) -> [Stage] {
