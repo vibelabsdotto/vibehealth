@@ -36,7 +36,7 @@ struct NightGraph: View {
                 if hasNames {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(Stage.shown, id: \.self) { stage in
-                            Text(stage.name).font(.label).foregroundStyle(stage.tint).frame(maxHeight: .infinity)
+                            Text(stage.name).font(.label).foregroundStyle(stage.tint.mix(with: .white, by: stage == .deep ? 0.4 : 0.1)).frame(maxHeight: .infinity)
                         }
                     }
                     .frame(width: 42, alignment: .leading)

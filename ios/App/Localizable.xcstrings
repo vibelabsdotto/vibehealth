@@ -1,0 +1,4659 @@
+{
+  "sourceLanguage": "de",
+  "strings": {
+    " ist wie immer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " is as usual"
+          }
+        }
+      }
+    },
+    " lag ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " was "
+          }
+        }
+      }
+    },
+    " liegt ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " is "
+          }
+        }
+      }
+    },
+    " und dein Journal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " and your journal"
+          }
+        }
+      }
+    },
+    " war wie immer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " was as usual"
+          }
+        }
+      }
+    },
+    "%@ geschlafen, %@ gebraucht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ slept, %@ needed"
+          }
+        }
+      }
+    },
+    "%@ h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h"
+          }
+        }
+      }
+    },
+    "%@ und %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and %@"
+          }
+        }
+      }
+    },
+    "%@ von %@ h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ h"
+          }
+        }
+      }
+    },
+    "%@ von 3, %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of 3, %@"
+          }
+        }
+      }
+    },
+    "%@, %@, Ø %lld bpm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@, avg %lld bpm"
+          }
+        }
+      }
+    },
+    "%@, Beispieldaten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, sample data"
+          }
+        }
+      }
+    },
+    "%@, bis zum Ziel fehlen %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@ to go to your target"
+          }
+        }
+      }
+    },
+    "%@, genau im Ziel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, right on target"
+          }
+        }
+      }
+    },
+    "%@, keine Messung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, no reading"
+          }
+        }
+      }
+    },
+    "%@, mehr als deine Erholung hergibt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, more than your recovery allows"
+          }
+        }
+      }
+    },
+    "%lld %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%"
+          }
+        }
+      }
+    },
+    "%lld %%, lädt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%%, charging"
+          }
+        }
+      }
+    },
+    "%lld bis %lld bpm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld to %lld bpm"
+          }
+        }
+      }
+    },
+    "%lld bis %lld heute": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld to %lld today"
+          }
+        }
+      }
+    },
+    "%lld h %lld min": {},
+    "%lld min": {},
+    "%lld von %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld"
+          }
+        }
+      }
+    },
+    "%lld – %lld %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld – %lld%%"
+          }
+        }
+      }
+    },
+    "%lld – %lld bpm": {},
+    "/min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/min"
+          }
+        }
+      }
+    },
+    "0 ist schwer, 100 ist leicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "0 is heavy, 100 is light."
+          }
+        }
+      }
+    },
+    "1. Adresse eintragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Enter the address"
+          }
+        }
+      }
+    },
+    "2. Mit Code bestätigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Confirm with the code"
+          }
+        }
+      }
+    },
+    "220 minus Alter übernehmen (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use 220 minus age (%lld)"
+          }
+        }
+      }
+    },
+    "3 Monate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3 months"
+          }
+        }
+      }
+    },
+    "Abbrechen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Abgelaufen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expired"
+          }
+        }
+      }
+    },
+    "Abmelden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out"
+          }
+        }
+      }
+    },
+    "Abweichung von deiner üblichen Hauttemperatur im Schlaf. Direkt vom Band ist sie ein Näherungswert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Difference from your usual skin temperature during sleep. Straight from the strap it is an approximation."
+          }
+        }
+      }
+    },
+    "Adresse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address"
+          }
+        }
+      }
+    },
+    "Adresse kopieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy address"
+          }
+        }
+      }
+    },
+    "Adresse übernehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this address"
+          }
+        }
+      }
+    },
+    "Akku": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery"
+          }
+        }
+      }
+    },
+    "Akku vom Band": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strap battery"
+          }
+        }
+      }
+    },
+    "Aktivität": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activity"
+          }
+        }
+      }
+    },
+    "Aktivitäten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activities"
+          }
+        }
+      }
+    },
+    "Aktuell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to date"
+          }
+        }
+      }
+    },
+    "Alle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        }
+      }
+    },
+    "Alle Tage und dein Journal auf dem Server verschwinden, verbundene KIs verlieren den Zugriff. Auf diesem iPhone bleibt alles.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All days and your journal disappear from the server, connected AIs lose access. Everything stays on this iPhone."
+          }
+        }
+      }
+    },
+    "Alles auf diesem iPhone löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete everything on this iPhone"
+          }
+        }
+      }
+    },
+    "Alles auf diesem iPhone löschen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete everything on this iPhone?"
+          }
+        }
+      }
+    },
+    "Alles löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete everything"
+          }
+        }
+      }
+    },
+    "Alte Daten auf dem Band": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Old data on the strap"
+          }
+        }
+      }
+    },
+    "Altes wird übersprungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipping old data"
+          }
+        }
+      }
+    },
+    "Am meisten zählt deine HRV im Schlaf, dazu kommen Ruhepuls und wie viel von deinem Schlafbedarf du bekommen hast. Alles wird mit deinen eigenen letzten Nächten verglichen, mindestens vier, höchstens dreißig. Die Formel ist an echten WHOOP-Werten geeicht und liegt im Schnitt etwa sechs Punkte daneben. Tage aus deinem WHOOP-Konto zeigen den Wert von WHOOP.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your HRV during sleep counts most, then your resting heart rate and how much of your sleep need you got. Everything is compared with your own recent nights, at least four, at most thirty. The formula was calibrated on real WHOOP values and is about six points off on average. Days from your WHOOP account show WHOOP's own value."
+          }
+        }
+      }
+    },
+    "An anderer App": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used by another app"
+          }
+        }
+      }
+    },
+    "An diesem Tag hast du das Band nicht getragen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You did not wear the strap on this day."
+          }
+        }
+      }
+    },
+    "Anderes Band suchen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look for another strap"
+          }
+        }
+      }
+    },
+    "Angekommen bis %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrived up to %@"
+          }
+        }
+      }
+    },
+    "Anteil der Zeit im Bett, in der du geschlafen hast.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share of your time in bed that you were asleep."
+          }
+        }
+      }
+    },
+    "Atemfrequenz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respiratory rate"
+          }
+        }
+      }
+    },
+    "Atemzüge pro Minute im Schlaf, abgelesen am Rhythmus deiner Herzschläge. Sie schwankt kaum. Ein Sprung nach oben kommt oft vor einer Erkältung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breaths per minute during sleep, read from the rhythm of your heartbeats. It barely changes. A jump often comes before a cold."
+          }
+        }
+      }
+    },
+    "Atmung und Haut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breathing and skin"
+          }
+        }
+      }
+    },
+    "Auf deinem Band liegen alte Daten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your strap holds old data"
+          }
+        }
+      }
+    },
+    "Auffällig hoch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unusually high"
+          }
+        }
+      }
+    },
+    "Auffällig niedrig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unusually low"
+          }
+        }
+      }
+    },
+    "Augen und Bauch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eyes and belly"
+          }
+        }
+      }
+    },
+    "Band": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strap"
+          }
+        }
+      }
+    },
+    "Band gefunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strap found."
+          }
+        }
+      }
+    },
+    "Band trennen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect strap"
+          }
+        }
+      }
+    },
+    "Band verbinden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect strap"
+          }
+        }
+      }
+    },
+    "Band vibrieren lassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make the strap buzz"
+          }
+        }
+      }
+    },
+    "Beenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End demo"
+          }
+        }
+      }
+    },
+    "Bei %lld %% Erholung passt heute eine Belastung von %@ bis %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With %lld%% recovery, a strain of %@ to %@ suits today."
+          }
+        }
+      }
+    },
+    "Beispieldaten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample data"
+          }
+        }
+      }
+    },
+    "Beispieldaten ansehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View sample data"
+          }
+        }
+      }
+    },
+    "Beispieldaten liegen getrennt. Deine eigenen Daten bleiben, wie sie sind.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample data is kept apart. Your own data stays as it is."
+          }
+        }
+      }
+    },
+    "Bekommen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got"
+          }
+        }
+      }
+    },
+    "Belastung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strain"
+          }
+        }
+      }
+    },
+    "Belastung und Bewegung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strain and movement"
+          }
+        }
+      }
+    },
+    "Belastung vom Vortag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strain from the day before"
+          }
+        }
+      }
+    },
+    "Besser als sonst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Better than usual"
+          }
+        }
+      }
+    },
+    "Bewegung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movement"
+          }
+        }
+      }
+    },
+    "Biomarker": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biomarkers"
+          }
+        }
+      }
+    },
+    "Bis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To"
+          }
+        }
+      }
+    },
+    "Bluetooth ist aus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off"
+          }
+        }
+      }
+    },
+    "Bluetooth ist aus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is off."
+          }
+        }
+      }
+    },
+    "Bluetooth ist gesperrt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bluetooth is blocked"
+          }
+        }
+      }
+    },
+    "Blutsauerstoff": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blood oxygen"
+          }
+        }
+      }
+    },
+    "Braucht noch ein paar Nächte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs a few more nights"
+          }
+        }
+      }
+    },
+    "Code anzeigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show code"
+          }
+        }
+      }
+    },
+    "Code vom Server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code from the server"
+          }
+        }
+      }
+    },
+    "Dafür fehlt noch Puls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough heart rate for that yet."
+          }
+        }
+      }
+    },
+    "Damit lässt sich kein Band verbinden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It cannot connect to a strap."
+          }
+        }
+      }
+    },
+    "Dankbar für": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grateful for"
+          }
+        }
+      }
+    },
+    "Dankbar für: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grateful for: %@"
+          }
+        }
+      }
+    },
+    "Dankbarkeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gratitude"
+          }
+        }
+      }
+    },
+    "Das Journal taucht nirgends mehr auf. Deine bisherigen Einträge bleiben erhalten, falls du es wieder einschaltest.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The journal is gone everywhere. Your entries are kept in case you turn it back on."
+          }
+        }
+      }
+    },
+    "Das ist dein %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is your %@."
+          }
+        }
+      }
+    },
+    "Das ist dein Herz.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is your heart."
+          }
+        }
+      }
+    },
+    "Das ist dein Puls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is your pulse."
+          }
+        }
+      }
+    },
+    "Das ist meins": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This one is mine"
+          }
+        }
+      }
+    },
+    "Das von heute wecken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wake today's"
+          }
+        }
+      }
+    },
+    "Datensicherung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup"
+          }
+        }
+      }
+    },
+    "Datensicherung und KI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup and AI"
+          }
+        }
+      }
+    },
+    "Davor %@ %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before %@%%"
+          }
+        }
+      }
+    },
+    "Dein Band hat noch %lld %% Akku": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your strap has %lld%% battery left"
+          }
+        }
+      }
+    },
+    "Dein Band hängt an einer anderen App": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your strap is connected to another app"
+          }
+        }
+      }
+    },
+    "Dein Band hängt noch an einer anderen App.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your strap is still connected to another app."
+          }
+        }
+      }
+    },
+    "Dein Band ist nicht in der Nähe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your strap is not nearby"
+          }
+        }
+      }
+    },
+    "Dein Band lässt mich noch nicht rein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your strap won't let me in yet."
+          }
+        }
+      }
+    },
+    "Dein Band überträgt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your strap is transferring"
+          }
+        }
+      }
+    },
+    "Dein Körper gibt ihm Farbe und Form. Deine Stimmung und drei Dinge, für die du dankbar bist, wecken es auf. Ändern kannst du es jederzeit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your body gives it colour and shape. Your mood and three things you are grateful for wake it up. You can change this any time."
+          }
+        }
+      }
+    },
+    "Dein Körper hat ihm Farbe und Form gegeben. Ein Gesicht bekommt es von dir.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your body gave it colour and shape. Its face comes from you."
+          }
+        }
+      }
+    },
+    "Dein Puls zieht die Linie.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your pulse draws the line."
+          }
+        }
+      }
+    },
+    "Dein Ruhepuls ist wie immer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your resting heart rate is as usual."
+          }
+        }
+      }
+    },
+    "Dein Ruhepuls liegt %lld Schläge unter deinem Schnitt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your resting heart rate is %lld beats below your average."
+          }
+        }
+      }
+    },
+    "Dein Ruhepuls liegt %lld Schläge über deinem Schnitt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your resting heart rate is %lld beats above your average."
+          }
+        }
+      }
+    },
+    "Dein Ruhepuls liegt einen Schlag unter deinem Schnitt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your resting heart rate is one beat below your average."
+          }
+        }
+      }
+    },
+    "Dein Ruhepuls liegt einen Schlag über deinem Schnitt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your resting heart rate is one beat above your average."
+          }
+        }
+      }
+    },
+    "Dein Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your day"
+          }
+        }
+      }
+    },
+    "Dein WHOOP-Band, deine Daten. Erholung, Schlaf, Belastung und alle Biomarker, direkt vom Band auf dein iPhone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your WHOOP strap, your data. Recovery, sleep, strain and every biomarker, straight from the strap to your iPhone."
+          }
+        }
+      }
+    },
+    "Dein Wesen von diesem Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your creature of this day"
+          }
+        }
+      }
+    },
+    "Dein Wesen von heute": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your creature of today"
+          }
+        }
+      }
+    },
+    "Dein iPhone schickt Tageswerte, Puls pro Minute%@. Lesen kannst nur du und jede KI, die du selbst verbindest.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your iPhone sends daily values, heart rate per minute%@. Only you can read them, and any AI you connect yourself."
+          }
+        }
+      }
+    },
+    "Deine Anmeldung ist abgelaufen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your sign-in has expired."
+          }
+        }
+      }
+    },
+    "Deine Daten lassen sich nicht öffnen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data cannot be opened."
+          }
+        }
+      }
+    },
+    "Deine Daten sichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up your data"
+          }
+        }
+      }
+    },
+    "Deine Daten sichern?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back up your data?"
+          }
+        }
+      }
+    },
+    "Deine Daten sind auf diesem iPhone gespeichert. Der Abgleich folgt, sobald du online bist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data is saved on this iPhone. It syncs as soon as you are online."
+          }
+        }
+      }
+    },
+    "Deine Daten werden geöffnet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening your data"
+          }
+        }
+      }
+    },
+    "Deine HRV liegt %lld %% unter deinem Schnitt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your HRV is %lld%% below your average."
+          }
+        }
+      }
+    },
+    "Deine HRV liegt %lld %% über deinem Schnitt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your HRV is %lld%% above your average."
+          }
+        }
+      }
+    },
+    "Deine HRV liegt genau in deinem Schnitt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your HRV is right at your average."
+          }
+        }
+      }
+    },
+    "Deine KI öffnet eine Seite, die nach diesem Code fragt. So kommt niemand ohne dein iPhone an deine Daten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your AI opens a page that asks for this code. Nobody gets to your data without your iPhone."
+          }
+        }
+      }
+    },
+    "Deine Nacht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your night"
+          }
+        }
+      }
+    },
+    "Demo beenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End demo"
+          }
+        }
+      }
+    },
+    "Der Einrichtungscode steht in den Einstellungen deines Servers.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You will find the setup code in your server's settings."
+          }
+        }
+      }
+    },
+    "Der erste Tag erscheint, sobald dein Band Daten geschickt hat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your first day appears once your strap has sent data."
+          }
+        }
+      }
+    },
+    "Der höchste Puls des Tages.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The highest heart rate of the day."
+          }
+        }
+      }
+    },
+    "Der mittlere Puls über den ganzen Tag, Schlaf eingeschlossen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your mean heart rate over the whole day, sleep included."
+          }
+        }
+      }
+    },
+    "Der niedrigste Fünf-Minuten-Schnitt deines Pulses im Schlaf. Alkohol, spätes Essen, Stress oder ein Infekt treiben ihn hoch.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The lowest five-minute average of your heart rate during sleep. Alcohol, late meals, stress or an infection push it up."
+          }
+        }
+      }
+    },
+    "Die Adresse muss mit https:// beginnen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The address has to start with https://."
+          }
+        }
+      }
+    },
+    "Die Anmeldung mit Apple hat nicht geklappt. Versuch es gleich noch einmal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing in with Apple did not work. Please try again."
+          }
+        }
+      }
+    },
+    "Die Zeit, die du wirklich geschlafen hast, ohne Wachphasen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The time you really slept, without being awake in between."
+          }
+        }
+      }
+    },
+    "Dieser Tag kommt aus deinem WHOOP-Konto. Den Pulsverlauf gibt WHOOP nicht heraus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day comes from your WHOOP account. WHOOP does not share the heart rate curve."
+          }
+        }
+      }
+    },
+    "Dieses Gerät kann kein Bluetooth LE.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device has no Bluetooth LE."
+          }
+        }
+      }
+    },
+    "Dir fehlen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are"
+          }
+        }
+      }
+    },
+    "Dir fehlen %@ Schlaf.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are %@ short on sleep."
+          }
+        }
+      }
+    },
+    "Dir fehlten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You were"
+          }
+        }
+      }
+    },
+    "Du bist bereit für einen harten Tag.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are ready for a hard day."
+          }
+        }
+      }
+    },
+    "Du hast %@ geschlafen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You slept %@."
+          }
+        }
+      }
+    },
+    "Du siehst den Schlüssel nur jetzt. Wer ihn hat, kann deine Daten lesen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You see this key only now. Anyone who has it can read your data."
+          }
+        }
+      }
+    },
+    "Du trägst dein Band gerade nicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are not wearing your strap"
+          }
+        }
+      }
+    },
+    "Durchschnitt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average"
+          }
+        }
+      }
+    },
+    "Durchschnittspuls": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average heart rate"
+          }
+        }
+      }
+    },
+    "Eigener Server": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own server"
+          }
+        }
+      }
+    },
+    "Ein Mensch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A person"
+          }
+        }
+      }
+    },
+    "Ein Moment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A moment"
+          }
+        }
+      }
+    },
+    "Ein fester Schlüssel für Clients, die nur einen Bearer-Token kennen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fixed key for clients that only know a bearer token."
+          }
+        }
+      }
+    },
+    "Ein offenes Projekt unter MIT-Lizenz. Das Wissen über das Band stammt aus den Projekten NOOP und my-whoop. VibeHealth gehört nicht zu WHOOP und ist kein Medizinprodukt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An open project under the MIT licence. What it knows about the strap comes from the NOOP and my-whoop projects. VibeHealth is not affiliated with WHOOP and is not a medical device."
+          }
+        }
+      }
+    },
+    "Eine Kopie liegt dann auf deinem Server. Ein neues iPhone hat alles wieder, und deine KI kann sie lesen, wenn du sie verbindest. Ohne Anmeldung bleibt alles auf diesem iPhone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A copy is then kept on your server. A new iPhone gets everything back, and your AI can read it once you connect it. Without signing in, everything stays on this iPhone."
+          }
+        }
+      }
+    },
+    "Einstellungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "Einstellungen öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        }
+      }
+    },
+    "Eintrag löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete entry"
+          }
+        }
+      }
+    },
+    "Eintrag löschen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete entry?"
+          }
+        }
+      }
+    },
+    "Einträge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entries"
+          }
+        }
+      }
+    },
+    "Entscheiden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decide"
+          }
+        }
+      }
+    },
+    "Entspannung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relaxation"
+          }
+        }
+      }
+    },
+    "Erholsamer Schlaf (Tief und REM): %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restorative sleep (deep and REM): %@"
+          }
+        }
+      }
+    },
+    "Erholung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery"
+          }
+        }
+      }
+    },
+    "Erholung %lld Prozent, %@. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery %lld percent, %@. %@"
+          }
+        }
+      }
+    },
+    "Erholung noch offen. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery still open. %@"
+          }
+        }
+      }
+    },
+    "Erholung, Schlaf, Stress und Belastung geben ihm Farbe und Form. Deine Stimmung gibt ihm ein Gesicht, und für alles, wofür du dankbar bist, bekommt es ein Licht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery, sleep, stress and strain give it colour and shape. Your mood gives it a face, and everything you are grateful for adds a light."
+          }
+        }
+      }
+    },
+    "Erlauben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        }
+      }
+    },
+    "Erst mal umsehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look around first"
+          }
+        }
+      }
+    },
+    "Es ist an eine andere App gebunden. Schließ die WHOOP-App ganz und versuch es noch einmal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is bound to another app. Close the WHOOP app completely and try again."
+          }
+        }
+      }
+    },
+    "Es schläft noch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still asleep"
+          }
+        }
+      }
+    },
+    "Etwas Großes oder Kleines": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something big or small"
+          }
+        }
+      }
+    },
+    "Falls iOS nach der Kopplung fragt, tipp auf Koppeln.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If iOS asks about pairing, tap Pair."
+          }
+        }
+      }
+    },
+    "Farbe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colour"
+          }
+        }
+      }
+    },
+    "Fehlender Schlaf der Nacht davor, der deinen Bedarf erhöht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep you missed the night before. It raises your need."
+          }
+        }
+      }
+    },
+    "Fertig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Frühere Monate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier months"
+          }
+        }
+      }
+    },
+    "Fußball": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football"
+          }
+        }
+      }
+    },
+    "Füllstand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level"
+          }
+        }
+      }
+    },
+    "Für Programme ohne Anmeldeseite": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For programs without a sign-in page"
+          }
+        }
+      }
+    },
+    "Für diese Nacht gibt es keine Schlafdaten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no sleep data for this night."
+          }
+        }
+      }
+    },
+    "Für diese Nacht kennt das Band nur Bewegung. Phasen lassen sich daraus nicht ablesen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For this night the strap only knows movement. Stages cannot be read from it."
+          }
+        }
+      }
+    },
+    "Für diesen Tag gibt es keine Daten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no data for this day."
+          }
+        }
+      }
+    },
+    "Für diesen Tag gibt es keinen Puls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no heart rate for this day."
+          }
+        }
+      }
+    },
+    "Für letzte Nacht fehlen Schlafdaten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep data for last night is missing."
+          }
+        }
+      }
+    },
+    "Gebraucht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needed"
+          }
+        }
+      }
+    },
+    "Gebraucht hättest du %@ h.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You needed %@ h."
+          }
+        }
+      }
+    },
+    "Geburtsjahr": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year of birth"
+          }
+        }
+      }
+    },
+    "Gedrückt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        }
+      }
+    },
+    "Gedrückt halten und deinen Puls spüren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press and hold to feel your heartbeat"
+          }
+        }
+      }
+    },
+    "Gelbe Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yellow days"
+          }
+        }
+      }
+    },
+    "Gemessen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measured"
+          }
+        }
+      }
+    },
+    "Gerade bei %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now at %@"
+          }
+        }
+      }
+    },
+    "Gerade jetzt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right now"
+          }
+        }
+      }
+    },
+    "Gerade jetzt %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right now %@"
+          }
+        }
+      }
+    },
+    "Gesamtverbrauch des Tages aus Grundumsatz und Puls. Dafür braucht die App Gewicht, Größe, Alter und Geschlecht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything you burned in a day, from resting metabolism and heart rate. The app needs your weight, height, age and sex for it."
+          }
+        }
+      }
+    },
+    "Geschlecht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sex"
+          }
+        }
+      }
+    },
+    "Geschätzt aus dem Verhältnis von Maximalpuls und Ruhepuls. Ein Labortest ist deutlich genauer, der Trend taugt trotzdem.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated from the ratio of maximum to resting heart rate. A lab test is far more precise, but the trend is useful."
+          }
+        }
+      }
+    },
+    "Gesicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face"
+          }
+        }
+      }
+    },
+    "Gestern %@ %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday %@%%"
+          }
+        }
+      }
+    },
+    "Getrennt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnected"
+          }
+        }
+      }
+    },
+    "Gewicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight"
+          }
+        }
+      }
+    },
+    "Gezählt vom iPhone. Das WHOOP 4.0 gibt seine Schritte nicht über Bluetooth heraus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counted by your iPhone. The WHOOP 4.0 does not share its steps over Bluetooth."
+          }
+        }
+      }
+    },
+    "Gilt noch %lld:%@ Minuten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valid for %lld:%@ minutes"
+          }
+        }
+      }
+    },
+    "Grundbedarf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base need"
+          }
+        }
+      }
+    },
+    "Größe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Height"
+          }
+        }
+      }
+    },
+    "Grüne Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green days"
+          }
+        }
+      }
+    },
+    "Gut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good"
+          }
+        }
+      }
+    },
+    "HRV": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HRV"
+          }
+        }
+      }
+    },
+    "Haltung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posture"
+          }
+        }
+      }
+    },
+    "Haut": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skin"
+          }
+        }
+      }
+    },
+    "Hauttemperatur": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skin temperature"
+          }
+        }
+      }
+    },
+    "Herz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart"
+          }
+        }
+      }
+    },
+    "Herzratenvariabilität: wie stark der Abstand zwischen zwei Herzschlägen schwankt, gemessen im Schlaf als RMSSD. Höher als üblich heißt meist gut erholt. Wichtig ist dein eigener Verlauf, nicht der Vergleich mit anderen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate variability: how much the time between two heartbeats varies, measured during sleep as RMSSD. Higher than usual mostly means well recovered. Your own trend matters, not the comparison with others."
+          }
+        }
+      }
+    },
+    "Heute": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        }
+      }
+    },
+    "Heute kannst du alles geben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go all out today."
+          }
+        }
+      }
+    },
+    "Heute zählt Erholung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today is for recovery."
+          }
+        }
+      }
+    },
+    "Hoch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High"
+          }
+        }
+      }
+    },
+    "Horizont": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizon"
+          }
+        }
+      }
+    },
+    "Höchster Puls": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peak heart rate"
+          }
+        }
+      }
+    },
+    "Höher als sonst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Higher than usual"
+          }
+        }
+      }
+    },
+    "Im Hintergrund kommen schon die Tage an, die dein Band gespeichert hat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The days your strap has stored are already arriving in the background."
+          }
+        }
+      }
+    },
+    "Im Schnitt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average"
+          }
+        }
+      }
+    },
+    "Im Schnitt über den Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average over the day"
+          }
+        }
+      }
+    },
+    "Im Ziel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On target"
+          }
+        }
+      }
+    },
+    "In Claude: Einstellungen, Connectors, eigenen Connector hinzufügen. In ChatGPT und anderen heißt es ähnlich.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Claude: Settings, Connectors, add custom connector. ChatGPT and others call it something similar."
+          }
+        }
+      }
+    },
+    "In diesem Zeitraum gibt es keine Werte.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no values in this period."
+          }
+        }
+      }
+    },
+    "In dieser Phase erholt sich vor allem dein Körper. Die Phasen sind aus Puls und Bewegung geschätzt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In this stage mostly your body recovers. Stages are estimated from heart rate and movement."
+          }
+        }
+      }
+    },
+    "In dieser Phase verarbeitet dein Kopf den Tag. Die Phasen sind aus Puls und Bewegung geschätzt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In this stage your mind works through the day. Stages are estimated from heart rate and movement."
+          }
+        }
+      }
+    },
+    "Ist es geladen und in der Nähe? Eine andere App mit Zugriff auf dein Band muss geschlossen sein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is it charged and close by? Any other app that uses your strap has to be closed."
+          }
+        }
+      }
+    },
+    "Jahr": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year"
+          }
+        }
+      }
+    },
+    "Jeder Tag wird ein Wesen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every day becomes a creature"
+          }
+        }
+      }
+    },
+    "Jetzt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now"
+          }
+        }
+      }
+    },
+    "Jetzt abgleichen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync now"
+          }
+        }
+      }
+    },
+    "Jetzt verbinden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect now"
+          }
+        }
+      }
+    },
+    "Jetzt übertragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer now"
+          }
+        }
+      }
+    },
+    "Journal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Journal"
+          }
+        }
+      }
+    },
+    "Journal führen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep a journal"
+          }
+        }
+      }
+    },
+    "Journal und Stimmung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Journal and mood"
+          }
+        }
+      }
+    },
+    "Kalender": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar"
+          }
+        }
+      }
+    },
+    "Kalorien": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calories"
+          }
+        }
+      }
+    },
+    "Kein Band gefunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No strap found."
+          }
+        }
+      }
+    },
+    "Kein Zugriff auf Bluetooth": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No access to Bluetooth"
+          }
+        }
+      }
+    },
+    "Keine Messung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reading"
+          }
+        }
+      }
+    },
+    "Keine Schlafdaten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sleep data"
+          }
+        }
+      }
+    },
+    "Kopie auf dem Server löschen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete the copy on the server?"
+          }
+        }
+      }
+    },
+    "Krafttraining": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strength training"
+          }
+        }
+      }
+    },
+    "Körperdaten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body details"
+          }
+        }
+      }
+    },
+    "Körperdaten eintragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter body details"
+          }
+        }
+      }
+    },
+    "Körperdaten fehlen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body details missing"
+          }
+        }
+      }
+    },
+    "Laufen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running"
+          }
+        }
+      }
+    },
+    "Leg dein Band an, dann siehst du hier deinen Puls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put on your strap to see your pulse here."
+          }
+        }
+      }
+    },
+    "Leg es an oder halt es ans iPhone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put it on or hold it next to your iPhone."
+          }
+        }
+      }
+    },
+    "Leicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        }
+      }
+    },
+    "Letzte Messung %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last reading %@"
+          }
+        }
+      }
+    },
+    "Letzte Nacht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last night"
+          }
+        }
+      }
+    },
+    "Letzte Übertragung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last transfer"
+          }
+        }
+      }
+    },
+    "Letzter Abgleich": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last sync"
+          }
+        }
+      }
+    },
+    "Lichter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lights"
+          }
+        }
+      }
+    },
+    "Live vom Band": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live from the strap"
+          }
+        }
+      }
+    },
+    "Löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "Maximalpuls": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum heart rate"
+          }
+        }
+      }
+    },
+    "Maximalpuls bestimmt Zonen und Belastung. Gewicht, Größe, Alter und Geschlecht braucht nur die Kalorienrechnung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum heart rate sets zones and strain. Weight, height, age and sex are only used for calories."
+          }
+        }
+      }
+    },
+    "Maximalpuls fehlt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum heart rate missing"
+          }
+        }
+      }
+    },
+    "Messwerte und Journal verschwinden von diesem iPhone. Die Kopie auf deinem Server bleibt, du kannst sie dort eigens löschen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measurements and journal disappear from this iPhone. The copy on your server stays, you can delete it there."
+          }
+        }
+      }
+    },
+    "Mit Apple anmelden, dann liegt eine Kopie auf deinem Server. Ein neues iPhone hat alles wieder, und du kannst deine KI nach deinem Schlaf fragen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with Apple to keep a copy on your server. A new iPhone gets everything back, and you can ask your AI about your sleep."
+          }
+        }
+      }
+    },
+    "Mit Code anmelden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with code"
+          }
+        }
+      }
+    },
+    "Mit deiner KI verbinden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect your AI"
+          }
+        }
+      }
+    },
+    "Mittel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
+          }
+        }
+      }
+    },
+    "Moderat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moderate"
+          }
+        }
+      }
+    },
+    "Monat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        }
+      }
+    },
+    "Mountainbike": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mountain biking"
+          }
+        }
+      }
+    },
+    "Männlich": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Male"
+          }
+        }
+      }
+    },
+    "Nein, weglassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No, leave it out"
+          }
+        }
+      }
+    },
+    "Neu anmelden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in again"
+          }
+        }
+      }
+    },
+    "Neuer Code": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New code"
+          }
+        }
+      }
+    },
+    "Neuer Eintrag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New entry"
+          }
+        }
+      }
+    },
+    "Nicht am Handgelenk": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on your wrist"
+          }
+        }
+      }
+    },
+    "Nicht angemeldet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not signed in"
+          }
+        }
+      }
+    },
+    "Nicht erreichbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not reachable"
+          }
+        }
+      }
+    },
+    "Nicht in der Nähe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not nearby"
+          }
+        }
+      }
+    },
+    "Nichts ging verloren.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing was lost."
+          }
+        }
+      }
+    },
+    "Niedrig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        }
+      }
+    },
+    "Niedriger als sonst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower than usual"
+          }
+        }
+      }
+    },
+    "Noch %lld Nächte bis zu deinem ersten Erholungswert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more nights until your first recovery score."
+          }
+        }
+      }
+    },
+    "Noch Luft": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Room for more"
+          }
+        }
+      }
+    },
+    "Noch ein Eintrag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another entry"
+          }
+        }
+      }
+    },
+    "Noch eine Nacht bis zu deinem ersten Erholungswert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One more night until your first recovery score."
+          }
+        }
+      }
+    },
+    "Noch kein Vergleich": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No comparison yet"
+          }
+        }
+      }
+    },
+    "Noch kein Verlauf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No history yet"
+          }
+        }
+      }
+    },
+    "Noch keine Daten von letzter Nacht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No data from last night yet."
+          }
+        }
+      }
+    },
+    "Noch keine KI verbunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No AI connected yet."
+          }
+        }
+      }
+    },
+    "Noch keine Messung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reading yet"
+          }
+        }
+      }
+    },
+    "Noch nicht benutzt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used yet"
+          }
+        }
+      }
+    },
+    "Noch offen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still open"
+          }
+        }
+      }
+    },
+    "Noch zu wenig Puls": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not enough heart rate yet"
+          }
+        }
+      }
+    },
+    "Nochmal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retry"
+          }
+        }
+      }
+    },
+    "Nochmal suchen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search again"
+          }
+        }
+      }
+    },
+    "Nochmal versuchen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "Notiz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        }
+      }
+    },
+    "Nur auf diesem iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only on this iPhone"
+          }
+        }
+      }
+    },
+    "Nur aus dem WHOOP-Konto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only from your WHOOP account"
+          }
+        }
+      }
+    },
+    "Nur für die Kalorien. Diese Angaben verlassen dein iPhone nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only used for calories. These details never leave your iPhone."
+          }
+        }
+      }
+    },
+    "Nächster Monat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next month"
+          }
+        }
+      }
+    },
+    "Offen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set"
+          }
+        }
+      }
+    },
+    "Offline": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        }
+      }
+    },
+    "Ohne Bluetooth erreicht die App dein Band nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without Bluetooth the app cannot reach your strap."
+          }
+        }
+      }
+    },
+    "Ohne kommt nichts an.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing arrives without it."
+          }
+        }
+      }
+    },
+    "Okay": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okay"
+          }
+        }
+      }
+    },
+    "Puls": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate"
+          }
+        }
+      }
+    },
+    "Puls jetzt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate now"
+          }
+        }
+      }
+    },
+    "Puls über den Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate over the day"
+          }
+        }
+      }
+    },
+    "Pulszonen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate zones"
+          }
+        }
+      }
+    },
+    "Qualität": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quality"
+          }
+        }
+      }
+    },
+    "Quellcode auf GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source code on GitHub"
+          }
+        }
+      }
+    },
+    "REM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM"
+          }
+        }
+      }
+    },
+    "REM-Schlaf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REM sleep"
+          }
+        }
+      }
+    },
+    "Radfahren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cycling"
+          }
+        }
+      }
+    },
+    "Rote Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red days"
+          }
+        }
+      }
+    },
+    "Ruhepuls": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resting heart rate"
+          }
+        }
+      }
+    },
+    "Ruhig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calm"
+          }
+        }
+      }
+    },
+    "Sauerstoffsättigung im Schlaf. Das Band gibt über Bluetooth nur Rohwerte heraus, den Prozentwert berechnet WHOOP in der Cloud. Deshalb siehst du ihn hier für Tage aus deinem WHOOP-Konto. Die Rohwerte speichert die App mit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oxygen saturation during sleep. Over Bluetooth the strap only shares raw values, WHOOP works out the percentage in its cloud. That is why you see it for days from your WHOOP account. The app keeps the raw values."
+          }
+        }
+      }
+    },
+    "Schalt es ein, dann geht's von allein weiter.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn it on and it continues by itself."
+          }
+        }
+      }
+    },
+    "Schlaf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        }
+      }
+    },
+    "Schlafbedarf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep need"
+          }
+        }
+      }
+    },
+    "Schlafdauer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep duration"
+          }
+        }
+      }
+    },
+    "Schlafeffizienz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep efficiency"
+          }
+        }
+      }
+    },
+    "Schlafkonsistenz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep consistency"
+          }
+        }
+      }
+    },
+    "Schlafleistung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep performance"
+          }
+        }
+      }
+    },
+    "Schlafphasen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep stages"
+          }
+        }
+      }
+    },
+    "Schlafschuld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep debt"
+          }
+        }
+      }
+    },
+    "Schlechter als sonst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worse than usual"
+          }
+        }
+      }
+    },
+    "Schließ die WHOOP-App ganz, auch NOOP, falls du es nutzt. Dann verbinde %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the WHOOP app completely, and NOOP if you use it. Then connect %@."
+          }
+        }
+      }
+    },
+    "Schließ die WHOOP-App ganz, dann geht's weiter.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the WHOOP app completely to continue."
+          }
+        }
+      }
+    },
+    "Schließen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "Schlüssel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key"
+          }
+        }
+      }
+    },
+    "Schlüssel erstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create key"
+          }
+        }
+      }
+    },
+    "Schlüssel kopieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy key"
+          }
+        }
+      }
+    },
+    "Schreib einfach drauflos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Just start writing"
+          }
+        }
+      }
+    },
+    "Schritte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps"
+          }
+        }
+      }
+    },
+    "Schritte vom iPhone übernehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use steps from iPhone"
+          }
+        }
+      }
+    },
+    "Schritte: Zugriff in den Einstellungen erlauben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps: allow access in Settings"
+          }
+        }
+      }
+    },
+    "Schwer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heavy"
+          }
+        }
+      }
+    },
+    "Schwimmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swimming"
+          }
+        }
+      }
+    },
+    "Sehr hoch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Very high"
+          }
+        }
+      }
+    },
+    "Server gerade nicht erreichbar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server not reachable right now."
+          }
+        }
+      }
+    },
+    "Server gerade nicht erreichbar. Deine Daten bleiben auf diesem iPhone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server not reachable right now. Your data stays on this iPhone."
+          }
+        }
+      }
+    },
+    "Server-Daten löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete server data"
+          }
+        }
+      }
+    },
+    "Sichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "Sie stammen vom %@. Das Band gibt Altes immer zuerst her, das dauert Stunden. So lange kommt nichts Neues an.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is from %@. The strap always hands over old data first, which takes hours. Nothing new arrives until then."
+          }
+        }
+      }
+    },
+    "So geht das": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to do that"
+          }
+        }
+      }
+    },
+    "So lange war dein Stress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time in each zone"
+          }
+        }
+      }
+    },
+    "So voll, wie du erholt bist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As full as you are recovered."
+          }
+        }
+      }
+    },
+    "Sobald dein Band Daten schickt, stehen hier Schlaf, Belastung und alle Biomarker.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep, strain and every biomarker appear here once your strap sends data."
+          }
+        }
+      }
+    },
+    "Solide Basis, übertreib es nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solid base, don't overdo it."
+          }
+        }
+      }
+    },
+    "Spanne": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range"
+          }
+        }
+      }
+    },
+    "Spaziergang": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Walk"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "Stimmung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mood"
+          }
+        }
+      }
+    },
+    "Stimmung nach Erholung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mood by recovery"
+          }
+        }
+      }
+    },
+    "Stimmung, Dankbarkeit und Notizen, dazu jeden Tag ein eigenes Wesen. Niemand erinnert dich daran.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mood, gratitude and notes, plus a creature of its own for every day. Nobody will remind you."
+          }
+        }
+      }
+    },
+    "Stoppen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        }
+      }
+    },
+    "Stress": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stress"
+          }
+        }
+      }
+    },
+    "Suche dein Band …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for your strap …"
+          }
+        }
+      }
+    },
+    "Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        }
+      }
+    },
+    "Tage mit Daten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days with data"
+          }
+        }
+      }
+    },
+    "Tagesverlauf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over the day"
+          }
+        }
+      }
+    },
+    "Tief": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep"
+          }
+        }
+      }
+    },
+    "Tiefschlaf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deep sleep"
+          }
+        }
+      }
+    },
+    "Tippen, um das iPhone zählen zu lassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to let your iPhone count"
+          }
+        }
+      }
+    },
+    "Trennen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disconnect"
+          }
+        }
+      }
+    },
+    "Trotzdem übertragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer anyway"
+          }
+        }
+      }
+    },
+    "Um %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At %@"
+          }
+        }
+      }
+    },
+    "Unter Strom": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wired"
+          }
+        }
+      }
+    },
+    "Unter dem Ziel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below target"
+          }
+        }
+      }
+    },
+    "Unterwegs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the move"
+          }
+        }
+      }
+    },
+    "Unvollständig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Incomplete"
+          }
+        }
+      }
+    },
+    "VO₂max": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VO₂max"
+          }
+        }
+      }
+    },
+    "Verbinde dein WHOOP-Band, dann geht es los.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect your WHOOP strap to get started."
+          }
+        }
+      }
+    },
+    "Verbinde …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting …"
+          }
+        }
+      }
+    },
+    "Verbinden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect"
+          }
+        }
+      }
+    },
+    "Verbindet …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecting …"
+          }
+        }
+      }
+    },
+    "Verbunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        }
+      }
+    },
+    "Verbunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected."
+          }
+        }
+      }
+    },
+    "Verlauf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History"
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
+    },
+    "Verwerfen und neu starten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard and start fresh"
+          }
+        }
+      }
+    },
+    "Verworfenes ist auf dem Band weg. Frühere Tage holst du besser aus deinem WHOOP-Konto, dort sind sie schon ausgewertet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you discard is gone from the strap. Earlier days are better fetched from your WHOOP account, where they are already analysed."
+          }
+        }
+      }
+    },
+    "VibeHealth": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VibeHealth"
+          }
+        }
+      }
+    },
+    "VibeHealth darf Bluetooth nicht nutzen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VibeHealth is not allowed to use Bluetooth."
+          }
+        }
+      }
+    },
+    "Vibrieren lassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make it buzz"
+          }
+        }
+      }
+    },
+    "Vollständig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Complete"
+          }
+        }
+      }
+    },
+    "Von": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From"
+          }
+        }
+      }
+    },
+    "Von %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %@"
+          }
+        }
+      }
+    },
+    "Von 0 bis 21: wie stark Herz und Kreislauf über den Tag gefordert waren. Die Skala ist logarithmisch, die letzten Punkte sind die schwersten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From 0 to 21: how hard your heart worked over the day. The scale is logarithmic, the last points are the hardest."
+          }
+        }
+      }
+    },
+    "Von 0 bis 3: wie weit dein Puls im Wachen über deinem Ruhepuls liegt. Unter 1 ist niedrig, ab 2 hoch. Sport zählt nicht mit, ein Spaziergang hebt den Wert aber auch an. Koffein, Hitze und Aufregung siehst du hier ebenfalls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From 0 to 3: how far your heart rate sits above its resting rate while you are awake. Below 1 is low, from 2 it is high. Exercise does not count, but a walk raises it too. You will also see caffeine, heat and excitement here."
+          }
+        }
+      }
+    },
+    "Voriger Monat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous month"
+          }
+        }
+      }
+    },
+    "WHOOP gibt den Stress nicht heraus. Er kommt vom Band, sobald du es trägst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHOOP does not share stress. It comes from the strap once you wear it."
+          }
+        }
+      }
+    },
+    "Wach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Awake"
+          }
+        }
+      }
+    },
+    "Wachphasen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wake-ups"
+          }
+        }
+      }
+    },
+    "Wandern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiking"
+          }
+        }
+      }
+    },
+    "Was dahintersteckt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is behind it"
+          }
+        }
+      }
+    },
+    "Was ist das?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What is this?"
+          }
+        }
+      }
+    },
+    "Was sonst noch war": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What else happened"
+          }
+        }
+      }
+    },
+    "Was war das?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What was this?"
+          }
+        }
+      }
+    },
+    "Weiblich": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Female"
+          }
+        }
+      }
+    },
+    "Werte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Values"
+          }
+        }
+      }
+    },
+    "Wie bereit dein Körper für Belastung ist. Verglichen werden HRV, Ruhepuls und Schlaf der letzten Nacht mit deinen letzten 30 Nächten. Ab 67 % ist sie grün, ab 34 % gelb, darunter rot.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How ready your body is for strain. It compares last night's HRV, resting heart rate and sleep with your last 30 nights. Green from 67%, yellow from 34%, red below."
+          }
+        }
+      }
+    },
+    "Wie entsteht der Wert?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How is this worked out?"
+          }
+        }
+      }
+    },
+    "Wie geht's dir?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How are you?"
+          }
+        }
+      }
+    },
+    "Wie ging's dir?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How were you?"
+          }
+        }
+      }
+    },
+    "Wie oft du nachts wach warst. Ein paar kurze Wachphasen sind normal.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How often you woke at night. A few short ones are normal."
+          }
+        }
+      }
+    },
+    "Wie sonst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As usual"
+          }
+        }
+      }
+    },
+    "Wie viel von dem Schlaf, den du gebraucht hättest, du bekommen hast.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much of the sleep you needed you actually got."
+          }
+        }
+      }
+    },
+    "Wie ähnlich deine Einschlaf- und Aufwachzeiten den letzten vier Nächten sind.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How close your bedtime and wake time are to the last four nights."
+          }
+        }
+      }
+    },
+    "Wird ein höherer Puls gemessen, zählt der.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If a higher heart rate is measured, that one counts."
+          }
+        }
+      }
+    },
+    "Woche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week"
+          }
+        }
+      }
+    },
+    "Wofür bist du dankbar?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What are you grateful for?"
+          }
+        }
+      }
+    },
+    "Woraus es besteht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What it is made of"
+          }
+        }
+      }
+    },
+    "Zeigt, was du eingetragen hast": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows what you wrote"
+          }
+        }
+      }
+    },
+    "Zeigt, wie der Wert entsteht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows how the value is worked out"
+          }
+        }
+      }
+    },
+    "Zeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        }
+      }
+    },
+    "Zeitpunkt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        }
+      }
+    },
+    "Zeitraum": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Period"
+          }
+        }
+      }
+    },
+    "Zieh dein Wesen dorthin, wo du gerade bist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag your creature to where you are right now."
+          }
+        }
+      }
+    },
+    "Ziel %@ bis %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target %@ to %@"
+          }
+        }
+      }
+    },
+    "Zone %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone %lld"
+          }
+        }
+      }
+    },
+    "Zu deinem Schnitt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versus your average"
+          }
+        }
+      }
+    },
+    "Zuletzt %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last used %@"
+          }
+        }
+      }
+    },
+    "Zum Tag davor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versus the day before"
+          }
+        }
+      }
+    },
+    "Zum Zeitraum davor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versus the period before"
+          }
+        }
+      }
+    },
+    "Zurück zur Standardadresse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the default address"
+          }
+        }
+      }
+    },
+    "bis %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "up to %@"
+          }
+        }
+      }
+    },
+    "bpm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bpm"
+          }
+        }
+      }
+    },
+    "gelb": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yellow"
+          }
+        }
+      }
+    },
+    "geschlafen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "asleep"
+          }
+        }
+      }
+    },
+    "gestern um %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yesterday at %@"
+          }
+        }
+      }
+    },
+    "grün": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "green"
+          }
+        }
+      }
+    },
+    "heute um %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "today at %@"
+          }
+        }
+      }
+    },
+    "keine Daten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no data"
+          }
+        }
+      }
+    },
+    "keine Messung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no reading"
+          }
+        }
+      }
+    },
+    "noch keine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "none yet"
+          }
+        }
+      }
+    },
+    "noch keiner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "none yet"
+          }
+        }
+      }
+    },
+    "rot": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "red"
+          }
+        }
+      }
+    },
+    "ruhig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "calm"
+          }
+        }
+      }
+    },
+    "statt %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "instead of %@"
+          }
+        }
+      }
+    },
+    "unter Strom": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wired"
+          }
+        }
+      }
+    },
+    "von %lld Nächten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %lld nights"
+          }
+        }
+      }
+    },
+    "von 21": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of 21"
+          }
+        }
+      }
+    },
+    "von 3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of 3"
+          }
+        }
+      }
+    },
+    "wach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alert"
+          }
+        }
+      }
+    },
+    "Öffnet den Eintrag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the entry"
+          }
+        }
+      }
+    },
+    "Öffnet den Kalender": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the calendar"
+          }
+        }
+      }
+    },
+    "Öffnet einen neuen Eintrag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens a new entry"
+          }
+        }
+      }
+    },
+    "Ø %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "avg %@"
+          }
+        }
+      }
+    },
+    "Ø %@ %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avg %@%%"
+          }
+        }
+      }
+    },
+    "Ø %lld %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avg %lld%%"
+          }
+        }
+      }
+    },
+    "Über VibeHealth": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About VibeHealth"
+          }
+        }
+      }
+    },
+    "Über dem Ziel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Above target"
+          }
+        }
+      }
+    },
+    "Übertragung abgebrochen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transfer interrupted"
+          }
+        }
+      }
+    },
+    "Übertragung stoppen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop transfer"
+          }
+        }
+      }
+    },
+    "Überträgt gerade": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transferring"
+          }
+        }
+      }
+    },
+    "Überträgt …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transferring …"
+          }
+        }
+      }
+    },
+    "Üblich sind %@ bis %@%@. Die helle Fläche zeigt deine letzten 30 Tage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your usual range is %@ to %@%@. The light area shows your last 30 days."
+          }
+        }
+      }
+    },
+    "Üblich sind %@ bis %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usual is %@ to %@."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

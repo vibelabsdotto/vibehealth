@@ -18,6 +18,9 @@ nonisolated struct Rating: Equatable, Sendable {
         }
     }
 
+    /// For large type, where grey would look switched off.
+    var figureTint: Color { tint == .muted ? .ink : tint }
+
     var words: String {
         if let name { return name }
         return switch verdict {
@@ -54,6 +57,14 @@ nonisolated extension Metric {
         case .down: isAbove ? .worse : .better
         case .calm: isAbove ? .unusuallyHigh : .unusuallyLow
         case .open: isAbove ? .higher : .lower
+        }
+    }
+
+    /// As precise as it is shown, so that no difference appears between two equal numbers.
+    func shown(_ value: Double) -> Double {
+        switch self {
+        case .respiration, .strain, .stress, .skin: (value * 10).rounded() / 10
+        default: value.rounded()
         }
     }
 
@@ -102,10 +113,10 @@ struct ComparisonCard: View {
         if let value = model.value(metric, key), let rating = model.rating(metric, key) {
             Card {
                 HStack(alignment: .top, spacing: 16) {
-                    side("Zu deinem Schnitt", value - rating.average, base: rating.average, tint: rating.tint)
+                    side("Zu deinem Schnitt", metric.shown(value) - metric.shown(rating.average), base: rating.average, tint: rating.figureTint)
                     if let yesterday = rating.yesterday {
                         Rectangle().fill(Color.hairline).frame(width: 1)
-                        side("Zum Tag davor", value - yesterday, base: yesterday, tint: tint(value - yesterday))
+                        side("Zum Tag davor", metric.shown(value) - metric.shown(yesterday), base: yesterday, tint: tint(metric.shown(value) - metric.shown(yesterday), average: rating.average))
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -127,8 +138,9 @@ struct ComparisonCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func tint(_ difference: Double) -> Color {
-        guard metric.difference(difference) != "±0" else { return .muted }
+    /// A small step from one day to the next is neither good nor bad.
+    private func tint(_ difference: Double, average: Double) -> Color {
+        guard abs(difference) >= 0.05 * abs(average) else { return .ink }
         return switch metric.goal {
         case .up: Color(hex: difference > 0 ? 0x2CE66B : 0xFF8A3D)
         case .down: Color(hex: difference < 0 ? 0x2CE66B : 0xFF8A3D)

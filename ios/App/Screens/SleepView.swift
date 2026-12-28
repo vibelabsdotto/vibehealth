@@ -10,7 +10,8 @@ struct SleepView: View {
         DetailPage(title: "Schlaf") {
             if let night = day.night {
                 Figure(value: day.sleepPerformance.map { Words.number($0) } ?? Words.clock(night.minutesAsleep), unit: day.sleepPerformance == nil ? "h" : "%",
-                       line: day.sleepNeed.map { String(localized: "\(Words.duration(night.minutesAsleep)) geschlafen, \(Words.duration($0.total)) gebraucht") } ?? String(localized: "geschlafen"))
+                       line: day.sleepNeed.map { String(localized: "\(Words.duration(night.minutesAsleep)) geschlafen, \(Words.duration($0.total)) gebraucht") } ?? String(localized: "geschlafen"),
+                       rating: model.rating(day.sleepPerformance == nil ? .sleep : .performance, key))
             } else {
                 Figure(line: String(localized: "Für diese Nacht gibt es keine Schlafdaten."))
             }
