@@ -47,7 +47,7 @@ struct RateChart: View {
         .frame(height: height)
         .sensoryFeedback(.selection, trigger: selected.flatMap { day.curve.rate(at: $0) }) { $0 != nil && $1 != nil }
         .accessibilityLabel("Puls über den Tag")
-        .accessibilityValue(day.curve.range.map { "\($0.lowerBound) – \($0.upperBound) bpm" } ?? "")
+        .accessibilityValue(day.pulseRange.map { "\($0.lowerBound) – \($0.upperBound) bpm" } ?? "")
     }
 
     private var pieces: [Piece] {

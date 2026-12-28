@@ -160,12 +160,14 @@ nonisolated struct SampleWorld: Sendable {
     }
 
     func moods(days count: Int, until end: Date) -> [Mood] {
-        let notes = [
-            "Langer Spaziergang am See, Kopf ist frei.", "Zu viele Termine hintereinander.", "",
-            "Mit Freunden gekocht. Spät geworden, war es wert.", "", "Release ist draußen!", "Unruhig, keine Ahnung warum.", "",
-            "Gut trainiert, danach richtig müde.", "Endlich mal ausgeschlafen.", "", "Kaffee um 17 Uhr war keine gute Idee.",
+        // What was written fits the mood.
+        let light: [LocalizedStringResource] = [
+            "Langer Spaziergang am See, Kopf ist frei.", "", "Mit Freunden gekocht. Spät geworden, war es wert.", "", "Release ist draußen!", "Endlich mal ausgeschlafen.", "",
         ]
-        let thanks = [
+        let heavy: [LocalizedStringResource] = [
+            "Zu viele Termine hintereinander.", "", "Unruhig, keine Ahnung warum.", "Gut trainiert, danach richtig müde.", "", "Kaffee um 17 Uhr war keine gute Idee.", "",
+        ]
+        let thanks: [LocalizedStringResource] = [
             "Kaffee in Ruhe, bevor der Tag losging", "Ein langes Gespräch mit meiner Schwester", "Sonne auf dem Balkon", "Dass das Knie wieder mitmacht",
             "Das Team, das einfach liefert", "Frische Bettwäsche", "Ein freier Abend ohne Handy", "Gutes Essen mit Freunden", "Der Weg am Fluss", "Ausschlafen",
         ]
@@ -177,10 +179,11 @@ nonisolated struct SampleWorld: Sendable {
             guard date < end else { return nil }
             let plan = plan(key)
             let body = (log(plan.hrv / 64)) * 1.4
-            return Mood(date: date, lightness: min(max(0.58 + body + 0.17 * random.normal(), 0.04), 0.96),
+            let lightness = min(max(0.58 + body + 0.17 * random.normal(), 0.04), 0.96), notes = lightness > 0.5 ? light : heavy
+            return Mood(date: date, lightness: lightness,
                         tension: min(max(0.4 - body * 0.6 + 0.2 * random.normal(), 0.04), 0.96),
-                        note: notes[(offset * 5 + 2) % notes.count],
-                        gratitude: (0..<Int(random.next() % 4)).map { thanks[(offset * 3 + $0 * 7) % thanks.count] }, updated: date)
+                        note: String(localized: notes[(offset * 3 + 2) % notes.count]),
+                        gratitude: (0..<Int(random.next() % 4)).map { String(localized: thanks[(offset * 3 + $0 * 7) % thanks.count]) }, updated: date)
         }
     }
 

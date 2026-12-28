@@ -49,11 +49,11 @@ struct StrainView: View {
     }
 
     private func line(_ day: Day, _ target: ClosedRange<Double>?) -> String {
-        guard let strain = day.strain?.rounded() else { return String(localized: "Dafür fehlt noch Puls.") }
-        let word = Words.strain(day.strain!)
+        guard let strain = day.shownStrain else { return String(localized: "Dafür fehlt noch Puls.") }
+        let word = Words.strain(strain)
         guard let target else { return word }
         if strain > target.upperBound { return String(localized: "\(word), mehr als deine Erholung hergibt") }
-        return strain < target.lowerBound ? String(localized: "\(word), bis zum Ziel fehlen \(Words.number(target.lowerBound - strain, digits: 0))") : String(localized: "\(word), genau im Ziel")
+        return strain < target.lowerBound ? String(localized: "\(word), noch \(Words.number(target.lowerBound - strain, digits: 1)) bis zum Ziel") : String(localized: "\(word), genau im Ziel")
     }
 
     private func zones(_ day: Day) -> some View {
@@ -93,7 +93,7 @@ struct ChartTitle: View {
             if let selected {
                 Text("\(selected.formatted(date: .omitted, time: .shortened)), \(day.curve.rate(at: selected).map { "\($0) bpm" } ?? String(localized: "keine Daten"))")
                     .font(.subheadline.weight(.medium)).monospacedDigit()
-            } else if let range = day.curve.range {
+            } else if let range = day.pulseRange {
                 Text("\(range.lowerBound) – \(range.upperBound) bpm").font(.subheadline).monospacedDigit().foregroundStyle(Color.muted)
             }
         }

@@ -14,6 +14,8 @@ nonisolated struct Creature: Equatable, Sendable {
     var mood: (lightness: Double, tension: Double)?
     var gratitude = 0
     var seed: UInt64
+    /// Days since the reference date. Five shapes and six ornaments make thirty days without a repetition.
+    private var number: Int
 
     static func == (lhs: Creature, rhs: Creature) -> Bool { lhs.values(turn: .zero, assembly: 1) == rhs.values(turn: .zero, assembly: 1) }
 
@@ -27,6 +29,7 @@ nonisolated struct Creature: Equatable, Sendable {
         }
         gratitude = min(moods.reduce(0) { $0 + $1.gratitude.count }, 3)
         // The date alone decides about shape and ornament, so every day keeps its own.
+        number = Int((day.key.date.timeIntervalSinceReferenceDate / 86400).rounded())
         seed = day.key.description.utf8.reduce(14_695_981_039_346_656_037) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
     }
 
@@ -44,11 +47,12 @@ nonisolated struct Creature: Equatable, Sendable {
         let rim = Self.mix(stressed < 0.5 ? (0.24, 0.65, 1) : (0.21, 0.87, 0.55), stressed < 0.5 ? (0.21, 0.87, 0.55) : (1, 0.57, 0.19), stressed < 0.5 ? stressed * 2 : stressed * 2 - 1)
         let belly = Self.mix((0.42, 0.24, 0.96), (0.36, 0.72, 1), slept)
         let harmonics = [0.055, 0.04, 0.02, 0.05].map { $0 * generator.next(in: -1...1) }
-        let feature = Double(Int(generator.next(in: 0...5.999)))
+        // A curl on a pear looks like something else, so it gets arms.
+        let shape = number * 2 % 5, feature = shape == 2 && number * 5 % 6 == 3 ? 5 : number * 5 % 6
         return [body.0, body.1, body.2, rim.0, rim.1, rim.2, belly.0, belly.1, belly.2,
                 stressed, min(max((strain ?? 8) / 21, 0), 1), min(max((0.82 - slept) / 0.45, 0), 1),
                 mood?.lightness ?? 0.5, mood?.tension ?? 0.3, mood == nil ? 0 : 1, Double(gratitude),
-                turn.x, turn.y] + harmonics + [feature, generator.next(in: 0...6.28), assembly]
+                turn.x, turn.y] + harmonics + [Double(feature), generator.next(in: 0...6.28), assembly, Double(shape)]
     }
 
     private static func colour(_ score: Int?) -> (Double, Double, Double) {

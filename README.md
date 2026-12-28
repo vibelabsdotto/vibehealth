@@ -2,14 +2,14 @@
 
 Your WHOOP 4.0 without the WHOOP app. A native iPhone app talks to the strap directly over Bluetooth and turns its raw data into recovery, sleep, strain, stress and every biomarker. A small server of your own keeps a copy, and an MCP endpoint lets your AI read it.
 
-![Today, sleep, stress and journal](docs/app.png)
+![Today in both looks, sleep stages, the journal with a vibe for every day, one vibe up close](docs/app.png)
 
 *All pictures show sample data.*
 
 - **No subscription, no WHOOP cloud.** Everything is worked out on the iPhone.
 - **Two looks.** *Horizon* draws your pulse as a skyline under the light of your recovery, *Level* fills the screen as far as you are recovered. Switch in the settings.
 - **Better or worse than usual.** Every value is measured against your own last 30 days.
-- **Your vibe.** You drag a pearl to how you feel and write down three things you are grateful for. When you save, the day flows into it and it becomes a small being of its own: recovery is its colour, stress its skin, sleep its eyes, your mood its face. No two days look alike. The journal can be switched off, then it appears nowhere.
+- **Your vibe.** You drag a pearl to how you feel and write down three things you are grateful for. When you save, the day flows into it and it becomes a small being of its own: recovery is its colour, stress its skin, sleep its eyes, your mood its face. It opens them, looks at where you let the pearl go, and then at you. No two days look alike. The journal can be switched off, then it appears nowhere.
 - **German and English.**
 
 ## What it measures
@@ -80,9 +80,10 @@ A single container with SQLite, no other services.
 
 ```sh
 docker build -t vibehealth server
+SETUP_CODE=$(openssl rand -hex 16) && echo $SETUP_CODE   # you type this into the app once
 docker run -d -p 3000:3000 -v vibehealth:/data \
   -e PUBLIC_URL=https://health.example.com \
-  -e SETUP_CODE=$(openssl rand -hex 16) \
+  -e SETUP_CODE=$SETUP_CODE \
   vibehealth
 ```
 

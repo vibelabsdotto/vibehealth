@@ -167,6 +167,13 @@ nonisolated struct Curve: Codable, Sendable, Equatable {
     }
 }
 
+nonisolated extension Day {
+    /// Lowest to highest pulse of the day. The curve is made of averages, so its top lies below the highest single value.
+    var pulseRange: ClosedRange<Int>? { curve.range.map { $0.lowerBound...max($0.upperBound, peakRate ?? 0) } }
+    /// Strain as it stands on the screen. Comparisons use this, or 12.7 would already count as 13.
+    var shownStrain: Double? { strain.map { ($0 * 10).rounded() / 10 } }
+}
+
 nonisolated struct Mood: Codable, Sendable, Equatable, Identifiable {
     var id = UUID()
     var date = Date.now

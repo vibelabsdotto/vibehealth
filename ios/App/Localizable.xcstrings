@@ -91,12 +91,22 @@
         }
       }
     },
-    "%@ und %@": {
+    "%@ und ruhig": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ and %@"
+            "value": "%@ and calm"
+          }
+        }
+      }
+    },
+    "%@ und unter Strom": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and wired"
           }
         }
       }
@@ -121,6 +131,16 @@
         }
       }
     },
+    "%@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
+          }
+        }
+      }
+    },
     "%@, %@, Ø %lld bpm": {
       "localizations": {
         "en": {
@@ -137,26 +157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, sample data"
-          }
-        }
-      }
-    },
-    "%@, aus %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, made of %@"
-          }
-        }
-      }
-    },
-    "%@, bis zum Ziel fehlen %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, %@ to go to your target"
           }
         }
       }
@@ -187,6 +187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, more than your recovery allows"
+          }
+        }
+      }
+    },
+    "%@, noch %@ bis zum Ziel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %@ to go to your target"
           }
         }
       }
@@ -404,6 +414,16 @@
         }
       }
     },
+    "Aktivität zuordnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name this activity"
+          }
+        }
+      }
+    },
     "Aktivitäten": {
       "localizations": {
         "en": {
@@ -430,6 +450,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "All"
+          }
+        }
+      }
+    },
+    "Alle Einträge, von 0 schwer bis 100 leicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All entries, from 0 heavy to 100 light"
           }
         }
       }
@@ -620,6 +650,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eyes and belly"
+          }
+        }
+      }
+    },
+    "Aus deinem Tag entsteht dein Vibe.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your day becomes your vibe."
+          }
+        }
+      }
+    },
+    "Ausschlafen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleeping in"
           }
         }
       }
@@ -944,6 +994,16 @@
         }
       }
     },
+    "Das Team, das einfach liefert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The team that simply delivers"
+          }
+        }
+      }
+    },
     "Das ist dein Herz.": {
       "localizations": {
         "en": {
@@ -980,6 +1040,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This one is mine"
+          }
+        }
+      }
+    },
+    "Dass das Knie wieder mitmacht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That my knee plays along again"
           }
         }
       }
@@ -1174,16 +1244,6 @@
         }
       }
     },
-    "Dein Vibe entsteht aus deinem Tag und dem, was du einträgst.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your vibe is made of your day and what you write."
-          }
-        }
-      }
-    },
     "Dein Vibe von heute": {
       "localizations": {
         "en": {
@@ -1340,6 +1400,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "You will find the setup code in your server's settings."
+          }
+        }
+      }
+    },
+    "Der Weg am Fluss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The path along the river"
           }
         }
       }
@@ -1564,6 +1634,26 @@
         }
       }
     },
+    "Ein freier Abend ohne Handy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A free evening without my phone"
+          }
+        }
+      }
+    },
+    "Ein langes Gespräch mit meiner Schwester": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A long talk with my sister"
+          }
+        }
+      }
+    },
     "Ein offenes Projekt unter MIT-Lizenz. Das Wissen über das Band stammt aus den Projekten NOOP und my-whoop. VibeHealth gehört nicht zu WHOOP und ist kein Medizinprodukt.": {
       "localizations": {
         "en": {
@@ -1640,6 +1730,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entries"
+          }
+        }
+      }
+    },
+    "Endlich mal ausgeschlafen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finally slept in."
           }
         }
       }
@@ -1800,6 +1900,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "Frische Bettwäsche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fresh sheets"
           }
         }
       }
@@ -2114,6 +2224,26 @@
         }
       }
     },
+    "Gut trainiert, danach richtig müde.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good workout, properly tired afterwards."
+          }
+        }
+      }
+    },
+    "Gutes Essen mit Freunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good food with friends"
+          }
+        }
+      }
+    },
     "HRV": {
       "localizations": {
         "en": {
@@ -2274,16 +2404,6 @@
         }
       }
     },
-    "Im Schnitt, von 0 schwer bis 100 leicht": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On average, from 0 heavy to 100 light"
-          }
-        }
-      }
-    },
     "Im Ziel": {
       "localizations": {
         "en": {
@@ -2434,6 +2554,26 @@
         }
       }
     },
+    "Kaffee in Ruhe, bevor der Tag losging": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A quiet coffee before the day began"
+          }
+        }
+      }
+    },
+    "Kaffee um 17 Uhr war keine gute Idee.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coffee at 5 pm was not a good idea."
+          }
+        }
+      }
+    },
     "Kalender": {
       "localizations": {
         "en": {
@@ -2540,6 +2680,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Body details missing"
+          }
+        }
+      }
+    },
+    "Langer Spaziergang am See, Kopf ist frei.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long walk by the lake, clear head."
           }
         }
       }
@@ -2710,6 +2860,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sign in with code"
+          }
+        }
+      }
+    },
+    "Mit Freunden gekocht. Spät geworden, war es wert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cooked with friends. Got late, worth it."
           }
         }
       }
@@ -3254,6 +3414,16 @@
         }
       }
     },
+    "Release ist draußen!": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The release is out!"
+          }
+        }
+      }
+    },
     "Ruhepuls": {
       "localizations": {
         "en": {
@@ -3614,6 +3784,16 @@
         }
       }
     },
+    "Sonne auf dem Balkon": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sun on the balcony"
+          }
+        }
+      }
+    },
     "Spanne": {
       "localizations": {
         "en": {
@@ -3790,6 +3970,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "At %@"
+          }
+        }
+      }
+    },
+    "Unruhig, keine Ahnung warum.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restless, no idea why."
           }
         }
       }
@@ -4114,16 +4304,6 @@
         }
       }
     },
-    "Was war das?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What was this?"
-          }
-        }
-      }
-    },
     "Weiblich": {
       "localizations": {
         "en": {
@@ -4354,6 +4534,16 @@
         }
       }
     },
+    "Zu viele Termine hintereinander.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many meetings back to back."
+          }
+        }
+      }
+    },
     "Zuletzt %@": {
       "localizations": {
         "en": {
@@ -4554,26 +4744,6 @@
         }
       }
     },
-    "ruhig": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "calm"
-          }
-        }
-      }
-    },
-    "unter Strom": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "wired"
-          }
-        }
-      }
-    },
     "von %lld Nächten": {
       "localizations": {
         "en": {
@@ -4600,16 +4770,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "of 3"
-          }
-        }
-      }
-    },
-    "wach": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "alert"
           }
         }
       }

@@ -9,12 +9,12 @@ extension Mood {
         case ..<0.8: String(localized: "Gut")
         default: String(localized: "Leicht")
         }
-        let tense: String = switch tension {
-        case ..<0.34: String(localized: "ruhig")
-        case ..<0.67: String(localized: "wach")
-        default: String(localized: "unter Strom")
+        // In the middle there is nothing to add.
+        return switch tension {
+        case ..<0.34: String(localized: "\(light) und ruhig")
+        case ..<0.67: light
+        default: String(localized: "\(light) und unter Strom")
         }
-        return String(localized: "\(light) und \(tense)")
     }
 }
 
@@ -50,7 +50,7 @@ struct CreatureCard: View {
                             if let thing = moods.flatMap(\.gratitude).first { Gratitude(text: thing).lineLimit(2).padding(.top, 3) }
                         } else {
                             Text(isToday ? "Wie geht's dir?" : "Wie ging's dir?").font(.headline)
-                            Text("Dein Vibe entsteht aus deinem Tag und dem, was du einträgst.").font(.subheadline).foregroundStyle(Color.muted)
+                            Text("Aus deinem Tag entsteht dein Vibe.").font(.subheadline).foregroundStyle(Color.muted)
                             Text("Eintragen").font(.subheadline.weight(.semibold)).foregroundStyle(Color.paper)
                                 .padding(.horizontal, 16).frame(minHeight: 36).background(Color.ink, in: .capsule).padding(.top, 8)
                         }
@@ -115,7 +115,7 @@ struct CreatureSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Layout.gap) {
                     creature.frame(maxWidth: .infinity)
-                    Text(moods.last?.words ?? String(localized: "Noch kein Vibe")).font(.title.weight(.bold)).frame(maxWidth: .infinity).padding(.top, -14).padding(.bottom, 10)
+                    Text(moods.last?.words ?? String(localized: "Noch kein Vibe")).font(.title.weight(.bold)).frame(maxWidth: .infinity).padding(.top, -30).padding(.bottom, 12)
                     ForEach(moods) { mood in Button { edited = mood } label: { EntryCard(mood: mood, isOnly: moods.count == 1) }.buttonStyle(.quiet) }
                     if moods.isEmpty { Button("Wie ging's dir?") { edited = .new(on: key, model: model) }.buttonStyle(.prominent).padding(.vertical, 6) }
                     SectionTitle("Woraus er besteht")
@@ -203,8 +203,8 @@ struct Ingredient: Identifiable {
     static func all(_ day: Day, moods: [Mood]) -> [Ingredient] {
         let thanks = moods.reduce(0) { $0 + $1.gratitude.count }
         var parts: [Ingredient] = []
-        if let score = day.score { parts.append(Ingredient(trait: "Farbe", source: String(localized: "Erholung"), value: "\(score) %", tint: Level(score).tint)) }
-        if let sleep = day.sleepPerformance { parts.append(Ingredient(trait: "Augen und Bauch", source: String(localized: "Schlaf"), value: "\(Words.number(sleep)) %", tint: Stage.light.tint)) }
+        if let score = day.score { parts.append(Ingredient(trait: "Farbe", source: String(localized: "Erholung"), value: Metric.recovery.full(Double(score)), tint: Level(score).tint)) }
+        if let sleep = day.sleepPerformance { parts.append(Ingredient(trait: "Augen und Bauch", source: String(localized: "Schlaf"), value: Metric.performance.full(sleep), tint: Stage.light.tint)) }
         if let stress = day.stress { parts.append(Ingredient(trait: "Haut", source: String(localized: "Stress"), value: Words.number(stress, digits: 1), tint: Stress.Zone(stress).tint)) }
         if let strain = day.strain { parts.append(Ingredient(trait: "Haltung", source: String(localized: "Belastung"), value: Words.number(strain, digits: 1), tint: .ink)) }
         if let mood = moods.last { parts.append(Ingredient(trait: "Gesicht", source: String(localized: "Stimmung"), value: mood.words, tint: Color(hex: 0xFF9EA8))) }
@@ -246,14 +246,11 @@ struct JournalEditor: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if isFinished { CreatureMoment(model: model, key: DayKey(mood.date), origin: pearl) { dismiss() }.transition(.opacity) } else { form }
-            }
-            .background(Color.paper)
+        NavigationStack { form.background(Color.paper) }
+            // Lies above the form, so the pearl stays exactly where it was let go.
+            .overlay { if isFinished { CreatureMoment(model: model, mood: mood, origin: pearl) { dismiss() }.transition(.identity) } }
             .foregroundStyle(Color.ink)
-        }
-        .tint(Color.ink)
+            .tint(Color.ink)
         .presentationDetents([.large])
         .interactiveDismissDisabled(isNew && !isFinished && (!mood.note.isEmpty || !filled.isEmpty))
         .onAppear { for (index, thing) in mood.gratitude.prefix(3).enumerated() { thanks[index] = thing } }
@@ -322,41 +319,45 @@ struct JournalEditor: View {
         mood.note = mood.note.trimmingCharacters(in: .whitespacesAndNewlines)
         mood.gratitude = filled
         model.save(mood)
-        if isNew { withAnimation(.easeInOut(duration: 0.18)) { isFinished = true } } else { dismiss() }
+        if isNew { isFinished = true } else { dismiss() }
     }
 
     private var pad: some View {
         VStack(spacing: 6) {
             Direction(name: "Leicht", symbol: "arrow.up")
-                GeometryReader { proxy in
-                    let size = proxy.size
-                    ZStack(alignment: .topLeading) {
-                        DotField(x: mood.tension, y: mood.lightness, tint: Level(model.day(DayKey(mood.date)).score).tint)
-                        // What it will become stays a surprise until the end.
-                        Pearl(creature: model.creature(DayKey(mood.date)))
-                            .frame(width: 104, height: 104).scaleEffect(isTouching ? 1.18 : 1).animation(.spring(duration: 0.3, bounce: 0.4), value: isTouching)
-                            .contentShape(Circle())
-                            .onGeometryChange(for: CGPoint.self) { CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) } action: { pearl = $0 }
-                            // Only the pearl itself is dragged. A finger next to it scrolls the page.
-                            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("pad")).onChanged { drag in
-                                focus = nil
-                                if isTouching { move(to: drag.location, in: size) } else { withAnimation(.snappy(duration: 0.22)) { move(to: drag.location, in: size) }; isTouching = true }
-                            }.onEnded { _ in isTouching = false })
-                            .position(x: 62 + mood.tension * (size.width - 124), y: 62 + (1 - mood.lightness) * (size.height - 124))
+            GeometryReader { proxy in
+                let size = proxy.size
+                ZStack(alignment: .topLeading) {
+                    DotField(x: mood.tension, y: mood.lightness, tint: Level(model.day(DayKey(mood.date)).score).tint, pull: isFinished ? 1 : 0)
+                        .animation(.easeIn(duration: 0.22), value: isFinished)
+                    HStack {
+                        Direction(name: "Ruhig", symbol: "arrow.left").padding(.trailing, 8).padding(.vertical, 6).background(Color.card).background(Color.paper)
+                        Spacer()
+                        Direction(name: "Unter Strom", symbol: "arrow.right", isAfter: true).padding(.leading, 8).padding(.vertical, 6).background(Color.card).background(Color.paper)
                     }
-                    .coordinateSpace(.named("pad"))
-                    .contentShape(Rectangle())
-                    .onTapGesture { spot in
-                        focus = nil
-                        withAnimation(.spring(duration: 0.4, bounce: 0.25)) { move(to: spot, in: size) }
-                    }
+                    .frame(maxHeight: .infinity)
+                    // What it will become stays a surprise until the end.
+                    Pearl(creature: model.creature(DayKey(mood.date)))
+                        .frame(width: 104, height: 104).scaleEffect(isTouching ? 1.18 : 1).animation(.spring(duration: 0.3, bounce: 0.4), value: isTouching)
+                        .opacity(isFinished ? 0 : 1)
+                        .contentShape(Circle())
+                        .onGeometryChange(for: CGPoint.self) { CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) } action: { if !isFinished { pearl = $0 } }
+                        // Only the pearl itself is dragged. A finger next to it scrolls the page.
+                        .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("pad")).onChanged { drag in
+                            focus = nil
+                            if isTouching { move(to: drag.location, in: size) } else { withAnimation(.snappy(duration: 0.22)) { move(to: drag.location, in: size) }; isTouching = true }
+                        }.onEnded { _ in isTouching = false })
+                        .position(x: 62 + mood.tension * (size.width - 124), y: 62 + (1 - mood.lightness) * (size.height - 124))
                 }
-                .aspectRatio(1, contentMode: .fit)
-            HStack {
-                Direction(name: "Ruhig", symbol: "arrow.left").frame(maxWidth: .infinity, alignment: .leading)
-                Direction(name: "Schwer", symbol: "arrow.down")
-                Direction(name: "Unter Strom", symbol: "arrow.right", isAfter: true).frame(maxWidth: .infinity, alignment: .trailing)
+                .coordinateSpace(.named("pad"))
+                .contentShape(Rectangle())
+                .onTapGesture { spot in
+                    focus = nil
+                    withAnimation(.spring(duration: 0.4, bounce: 0.25)) { move(to: spot, in: size) }
+                }
             }
+            .aspectRatio(1, contentMode: .fit)
+            Direction(name: "Schwer", symbol: "arrow.down")
         }
         .padding(14)
         .background(Color.card, in: .rect(cornerRadius: Layout.radius))
@@ -366,7 +367,6 @@ struct JournalEditor: View {
         .accessibilityValue(mood.words)
         .accessibilityAdjustableAction { mood.lightness = min(max(mood.lightness + ($0 == .increment ? 0.2 : -0.2), 0), 1) }
     }
-
 
     private func move(to spot: CGPoint, in size: CGSize) {
         mood.tension = min(max((spot.x - 62) / (size.width - 124), 0), 1)
@@ -389,14 +389,16 @@ private struct Direction: View {
     }
 }
 
-/// Dots that swell around the creature. Up is light, right is wired.
+/// Dots that swell around the pearl. Up is light, right is wired.
 struct DotField: View, Animatable {
     var x: Double
     var y: Double
     var tint = Color.ink
-    var animatableData: AnimatablePair<Double, Double> {
-        get { AnimatablePair(x, y) }
-        set { x = newValue.first; y = newValue.second }
+    /// 1 when the dots lean towards the pearl.
+    var pull = 0.0
+    var animatableData: AnimatablePair<AnimatablePair<Double, Double>, Double> {
+        get { AnimatablePair(AnimatablePair(x, y), pull) }
+        set { x = newValue.first.first; y = newValue.first.second; pull = newValue.second }
     }
 
     var body: some View {
@@ -405,8 +407,10 @@ struct DotField: View, Animatable {
             let spot = CGPoint(x: 62 + x * (size.width - 124), y: 62 + (1 - y) * (size.height - 124))
             for row in 0..<rows {
                 for column in 0..<count {
-                    let center = CGPoint(x: (CGFloat(column) + 0.5) * step, y: (CGFloat(row) + 0.5) * step)
+                    var center = CGPoint(x: (CGFloat(column) + 0.5) * step, y: (CGFloat(row) + 0.5) * step)
                     let distance = hypot(center.x - spot.x, center.y - spot.y) / step, near = exp(-distance * distance / 14)
+                    let lean = pull * 10 / max(distance * step, 10)
+                    center = CGPoint(x: center.x + (spot.x - center.x) * lean, y: center.y + (spot.y - center.y) * lean)
                     let radius = step * (0.07 + 0.15 * near)
                     context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)),
                                  with: .color(near > 0.02 ? tint.mix(with: .white, by: 1 - near).opacity(0.2 + 0.5 * near) : .white.opacity(0.2)))
@@ -416,56 +420,71 @@ struct DotField: View, Animatable {
     }
 }
 
-/// Everything the day left behind flows together.
+/// Everything the day left behind flows together. Then it looks where you let it go, and at you.
 private struct CreatureMoment: View {
     let model: AppModel
-    let key: DayKey
+    var mood: Mood
+    /// Where the pearl was let go on the screen.
     var origin: CGPoint
     var done: () -> Void
     @State private var assembly = 0.0
-    @State private var isWhole = false
     /// 1 where the pearl was let go, 0 in the middle.
     @State private var distance = 1.0
-    @State private var center: CGPoint?
+    @State private var isDark = false
+    @State private var isWhole = false
+    @State private var isNamed = false
+    @State private var isSkipped = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let moods = model.moods(on: key), parts = Ingredient.all(model.day(key), moods: moods)
-        VStack(spacing: 0) {
-            Spacer(minLength: 12)
-            CreatureView(creature: model.creature(key), assembly: assembly).frame(width: Pearl.stage, height: Pearl.stage)
-                .onGeometryChange(for: CGPoint.self) { CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) } action: { if center == nil { center = $0 } }
-                .offset(x: distance * (origin.x - (center?.x ?? origin.x)), y: distance * (origin.y - (center?.y ?? origin.y)))
-                .opacity(center == nil ? 0 : 1)
-            VStack(spacing: 8) {
+        let key = DayKey(mood.date)
+        GeometryReader { proxy in
+            let frame = proxy.frame(in: .global), center = CGPoint(x: frame.width / 2, y: frame.height * 0.40)
+            let away = CGPoint(x: origin.x - frame.minX - center.x, y: origin.y - frame.minY - center.y), length = max(hypot(away.x, away.y), 1)
+            Color.paper.opacity(isDark ? 1 : 0).ignoresSafeArea()
+            CreatureView(creature: model.creature(key), turn: assembly == 0 ? CGPoint(x: away.x / length, y: -away.y / length) : .zero, assembly: isSkipped ? 1 : assembly)
+                .id(isSkipped).transition(.opacity)
+                .frame(width: Pearl.stage, height: Pearl.stage)
+                .position(x: center.x + away.x * distance, y: center.y + away.y * distance)
+            VStack(spacing: 6) {
                 Text("Das ist dein Vibe.").font(.title.weight(.bold))
-                Text("\(key.date.formatted(.dateTime.weekday(.wide))), aus \(parts.map(\.source).formatted(.list(type: .and)))").font(.subheadline).foregroundStyle(Color.muted)
+                Text("\(key.date.formatted(.dateTime.weekday(.wide))) · \(mood.words)").font(.subheadline).foregroundStyle(Color.muted)
             }
-            .multilineTextAlignment(.center).padding(.top, 4).opacity(isWhole ? 1 : 0).offset(y: isWhole ? 0 : 6)
-            Spacer(minLength: 12)
-            Button("Fertig", action: done).buttonStyle(.prominent)
+            .multilineTextAlignment(.center).frame(width: frame.width).opacity(isNamed ? 1 : 0).offset(y: center.y + 142 + (isNamed ? 0 : 6))
+            VStack {
+                Spacer()
+                Button("Fertig", action: done).buttonStyle(.prominent).opacity(isWhole ? 1 : 0).disabled(!isWhole)
+            }
+            .padding(.horizontal, 24).padding(.bottom, 12)
         }
-        .padding(.horizontal, 24).padding(.bottom, 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task { await play(length: moods.count > 1 ? 1.5 : 2.4) }
+        .ignoresSafeArea(.keyboard)
+        .contentShape(Rectangle())
+        // Whoever is in a hurry sees it at once.
+        .onTapGesture { if !isWhole { withAnimation(.easeOut(duration: 0.2)) { (isSkipped, isNamed, isWhole, distance) = (true, true, true, 0) } } }
+        .accessibilityAction { done() }
+        .task { await play(length: model.moods(on: key).count > 1 ? 1.1 : 2.1) }
     }
 
-    /// The first time of a day it takes its time, afterwards it is quick.
+    /// The first time of a day it takes its time, afterwards it is quick. The shares are those of the shader, see `whole` and `wake`.
     private func play(length: Double) async {
+        withAnimation(.easeOut(duration: 0.18)) { isDark = true }
         guard !reduceMotion else {
-            (assembly, distance, isWhole) = (1, 0, true)
+            withAnimation(.easeOut(duration: 0.2)) { (assembly, distance, isNamed, isWhole) = (1, 0, true, true) }
             return
         }
-        try? await Task.sleep(for: .milliseconds(60))
-        withAnimation(.spring(duration: 0.6, bounce: 0.22)) { distance = 0 }
-        try? await Task.sleep(for: .milliseconds(200))
+        withAnimation(.timingCurve(0.22, 0.75, 0.25, 1, duration: 0.5)) { distance = 0 }
+        try? await Task.sleep(for: .milliseconds(180))
         withAnimation(.linear(duration: length)) { assembly = 1 }
-        // The droplets have merged, then it opens its eyes, see `landed` and `shown` in the shader.
-        try? await Task.sleep(for: .seconds(0.62 * length))
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        try? await Task.sleep(for: .seconds(0.12 * length))
-        withAnimation(.easeOut(duration: 0.3)) { isWhole = true }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        try? await Task.sleep(for: .seconds(0.56 * length))
+        guard !isSkipped else { return }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.65)
+        try? await Task.sleep(for: .seconds(0.18 * length))
+        guard !isSkipped else { return }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.2)
+        try? await Task.sleep(for: .seconds(0.14 * length))
+        withAnimation(.easeOut(duration: 0.3)) { isNamed = true }
+        try? await Task.sleep(for: .milliseconds(180))
+        withAnimation(.easeOut(duration: 0.22)) { isWhole = true }
     }
 }
 
@@ -592,7 +611,7 @@ struct JournalView: View {
         if groups.count > 1 {
             Card {
                 Text("Stimmung nach Erholung").font(.headline)
-                Text("Im Schnitt, von 0 schwer bis 100 leicht").font(.footnote).foregroundStyle(Color.muted).padding(.top, 2).padding(.bottom, 6)
+                Text("Alle Einträge, von 0 schwer bis 100 leicht").font(.footnote).foregroundStyle(Color.muted).padding(.top, 2).padding(.bottom, 6)
                 Rows {
                     ForEach(groups, id: \.level) { group in
                         let mean = group.values.reduce(0, +) / Double(group.values.count)

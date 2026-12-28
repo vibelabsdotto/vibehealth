@@ -41,7 +41,7 @@ struct TodayView: View {
             .ignoresSafeArea(edges: .top)
             .background(Color.paper)
             .onScrollGeometryChange(for: Double.self) { [start = look == .horizon ? HorizonHero<EmptyView>.fadeStart(model.line(key)) : LevelHero.fadeStart(score: day.score, height: heroHeight)] in
-                min(max(($0.contentOffset.y + $0.contentInsets.top - start) / 45, 0), 1)
+                min(max(($0.contentOffset.y + $0.contentInsets.top - start) / 36, 0), 1)
             } action: { _, amount in
                 fade.amount = amount
                 if (amount > 0.5) != isTitleShown { withAnimation(.easeOut(duration: 0.2)) { isTitleShown = amount > 0.5 } }
@@ -128,7 +128,7 @@ struct TodayView: View {
             return (date.formatted(date: .omitted, time: .shortened), day.curve.rate(at: date).map { "\($0) bpm" } ?? String(localized: "Keine Messung"))
         case let .recovery(first, days):
             let shown = first.advanced(by: Int((min(x / 0.93, 1) * Double(days - 1)).rounded()))
-            return (shown.date.formatted(.dateTime.weekday(.wide).day().month()), model.day(shown).score.map { "\($0) %" } ?? String(localized: "Keine Messung"))
+            return (shown.date.formatted(.dateTime.weekday(.wide).day().month()), model.day(shown).score.map { Metric.recovery.full(Double($0)) } ?? String(localized: "Keine Messung"))
         }
     }
 
@@ -220,7 +220,7 @@ struct TodayView: View {
 
     /// Strain is measured against its target, not against other days.
     private func strainRating(_ day: Day, _ target: ClosedRange<Double>?) -> Rating? {
-        guard let strain = day.strain?.rounded(), let target else { return nil }
+        guard let strain = day.shownStrain, let target else { return nil }
         let words: Rating.Verdict = target.contains(strain) ? .better : strain > target.upperBound ? .worse : .lower
         return Rating(verdict: words, average: target.lowerBound, isAbove: strain > target.upperBound, yesterday: nil, name: target.contains(strain) ? String(localized: "Im Ziel")
             : strain > target.upperBound ? String(localized: "Über dem Ziel") : isCurrent ? String(localized: "Noch Luft") : String(localized: "Unter dem Ziel"))
@@ -272,7 +272,7 @@ struct TodayView: View {
             .padding(.vertical, -6).padding(.bottom, look == .level ? 8 : 0)
             Rows {
                 if isCurrent, let heartbeat = model.heartbeat {
-                    Button { navigator.path = [.heart] } label: { PulseRow(rate: heartbeat.rate, beat: model.lastHeartbeat, range: day.curve.range) }
+                    Button { navigator.path = [.heart] } label: { PulseRow(rate: heartbeat.rate, beat: model.lastHeartbeat, range: day.pulseRange) }
                         .buttonStyle(.quiet).matchedTransitionSource(id: Navigator.Detail.heart, in: space)
                 }
                 ForEach([Metric.hrv, .resting, .respiration, .skin, .spo2, .energy, .steps].filter { model.value($0, key) != nil }) { metric in
@@ -552,7 +552,7 @@ struct ActivityRow: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(activity.name.map(Words.sport) ?? String(localized: "Was war das?")).font(.body)
+                    Text(activity.name.map(Words.sport) ?? String(localized: "Aktivität zuordnen")).font(.body)
                     if hint { Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Color.muted) }
                 }
                 Text("\(activity.start.formatted(date: .omitted, time: .shortened)), \(Words.duration(activity.end.timeIntervalSince(activity.start) / 60)), Ø \(activity.averageRate) bpm")

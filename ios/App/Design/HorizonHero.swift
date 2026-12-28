@@ -166,11 +166,12 @@ struct HorizonHero<Title: View>: View {
     static var height: CGFloat { 472 }
     static func point(_ x: Double, _ height: Double, width: CGFloat) -> CGPoint { CGPoint(x: width * x, y: 440 - 114 * height) }
 
-    /// How far to scroll until the ground covers a quarter of the number, which itself moves at a fifth of the speed.
+    /// How far to scroll until the line comes close to the number, which itself moves at a fifth of the speed.
     static func fadeStart(_ line: DayLine) -> CGFloat {
-        let below = line.heights.prefix(DayLine.count * 3 / 4)
-        return (440 - 114 * below.reduce(0, +) / Double(max(below.count, 1)) - 276) / 0.8
+        let below = line.heights.prefix(DayLine.count * 3 / 5).max() ?? 0
+        return max((440 - 114 * below - numberBottom - 16) / 0.8 - 36, 4)
     }
+    private static var numberBottom: Double { 308 }
 
     var body: some View {
         let still = reduceMotion

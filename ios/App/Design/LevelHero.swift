@@ -156,7 +156,7 @@ struct DayBars: View {
                 Group {
                     if let scrub {
                         Text("\(start.addingTimeInterval(Double(scrub) * step).formatted(date: .omitted, time: .shortened)), \(rates[scrub].map { "\($0) bpm" } ?? String(localized: "keine Messung"))").foregroundStyle(Color.ink)
-                    } else if let range = day.curve.range {
+                    } else if let range = day.pulseRange {
                         Text("\(range.lowerBound) – \(range.upperBound) bpm").foregroundStyle(Color.muted)
                     }
                 }
@@ -189,6 +189,6 @@ struct DayBars: View {
         .sensoryFeedback(.selection, trigger: scrub) { $0 != nil && $1 != nil }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Dein Tag")
-        .accessibilityValue(day.curve.range.map { "\($0.lowerBound) bis \($0.upperBound) bpm" } ?? "")
+        .accessibilityValue(day.pulseRange.map { "\($0.lowerBound) bis \($0.upperBound) bpm" } ?? "")
     }
 }

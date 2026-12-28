@@ -100,7 +100,7 @@ struct MonthGrid: View {
         }
         .buttonStyle(.quiet)
         .disabled(isFuture)
-        .accessibilityLabel("\(key.date.formatted(date: .long, time: .omitted))\(day.score.map { ", \($0) %" } ?? "")")
+        .accessibilityLabel("\(key.date.formatted(date: .long, time: .omitted))\(day.score.map { ", " + Metric.recovery.full(Double($0)) } ?? "")")
     }
 
     private static func strength(_ score: Int) -> Double {
