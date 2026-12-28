@@ -12,6 +12,7 @@ struct TodayView: View {
     @State private var rise = 1.0
     @State private var isTextShown = true
     @State private var position = ScrollPosition()
+    @State private var fade = Fade()
     @State private var screenHeight: CGFloat = 852
     @State private var isPairing = false
     @AppStorage(Look.key) private var look = Look.horizon
@@ -39,8 +40,11 @@ struct TodayView: View {
             .onChange(of: key) { position.scrollTo(edge: .top) }
             .ignoresSafeArea(edges: .top)
             .background(Color.paper)
-            .onScrollGeometryChange(for: Bool.self) { [threshold = look == .horizon ? 320 : heroHeight - 240] in $0.contentOffset.y + $0.contentInsets.top > threshold } action: { _, isPast in
-                withAnimation(.easeOut(duration: 0.2)) { isTitleShown = isPast }
+            .onScrollGeometryChange(for: Double.self) { [start = look == .horizon ? HorizonHero<EmptyView>.fadeStart(model.line(key)) : LevelHero.fadeStart(score: day.score, height: heroHeight)] in
+                min(max(($0.contentOffset.y + $0.contentInsets.top - start) / 45, 0), 1)
+            } action: { _, amount in
+                fade.amount = amount
+                if (amount > 0.5) != isTitleShown { withAnimation(.easeOut(duration: 0.2)) { isTitleShown = amount > 0.5 } }
             }
             .scrollEdgeEffectHidden(!isTitleShown, for: .top)
             .toolbar { toolbar(day, level) }
@@ -61,15 +65,17 @@ struct TodayView: View {
         }
         .environment(\.level, level)
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: { screenHeight = $0 }
-        .animation(.spring(duration: 0.7, bounce: 0.12), value: key)
+        .animation(.spring(duration: 0.45, bounce: 0.08), value: key)
         .sheet(isPresented: $isCalendarOpen) { CalendarView(model: model, selected: key) { change(to: $0) } }
         .sheet(isPresented: $isSettingsOpen) { SettingsView(model: model, host: host) }
         .sheet(isPresented: $isPairing) { PairingView(model: model) }
         .task(id: revealToken(day)) { await playReveal(day) }
+        .onChange(of: look) { model.publishSnapshot() }
     }
 
     private func change(to next: DayKey) { navigator.day = next == model.currentKey ? nil : next }
-    private var heroHeight: CGFloat { min(max(screenHeight - 226, 500), 720) }
+    /// Leaves room for sleep, strain and the week above the tab bar.
+    private var heroHeight: CGFloat { min(max(screenHeight - 312, 470), 660) }
     private func sentence(_ day: Day) -> String { isCurrent ? Words.today(day, hasStrap: model.strapName != nil) : Words.past(day) }
     private func nights(_ day: Day) -> Int? { day.score != nil || day.night == nil ? nil : min(day.baselineNights + 1, Recovery.nightsNeeded) }
 
@@ -78,7 +84,7 @@ struct TodayView: View {
     private func horizon(_ day: Day, _ level: Level) -> some View {
         let line = model.line(key)
         return VStack(alignment: .leading, spacing: 0) {
-            HorizonHero(line: line, level: level, score: day.score, nights: nights(day), rise: rise, beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown,
+            HorizonHero(line: line, level: level, score: day.score, nights: nights(day), rise: rise, beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, fade: fade,
                         read: { read(line, day, at: $0) }) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Erholung").font(.headline).foregroundStyle(Color.ink.opacity(0.85))
@@ -89,7 +95,7 @@ struct TodayView: View {
             .modifier(HeroButton(day: day, level: level, text: sentence(day), space: space) { navigator.path = [.recovery] })
             VStack(alignment: .leading, spacing: Layout.gap) {
                 Text(sentence(day)).font(.title3.weight(.medium)).fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4).padding(.top, 14).padding(.bottom, 10).opacity(isTextShown ? 1 : 0)
+                    .padding(.horizontal, 4).padding(.top, 8).padding(.bottom, 6).opacity(isTextShown ? 1 : 0)
                 if isCurrent { StatusLine(model: model) }
                 if day.isEmpty { empty } else {
                     HStack(spacing: Layout.gap) {
@@ -98,7 +104,7 @@ struct TodayView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                WeekStrip(model: model, selected: key) { change(to: $0) }.padding(.vertical, 10)
+                WeekStrip(model: model, selected: key) { change(to: $0) }.padding(.top, 2).padding(.bottom, 10)
                 if !day.isEmpty {
                     biomarkers(day)
                     activities(day)
@@ -128,7 +134,7 @@ struct TodayView: View {
     private func filled(_ day: Day, _ level: Level) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             LevelHero(level: level, score: day.score, nights: nights(day), text: sentence(day), rise: rise, isTextShown: isTextShown,
-                      beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, height: heroHeight)
+                      beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, height: heroHeight, fade: fade)
                 .modifier(HeroButton(day: day, level: level, text: sentence(day), space: space) { navigator.path = [.recovery] })
                 .visualEffect { [reduceMotion] content, proxy in
                     let y = proxy.frame(in: .scrollView).minY
@@ -144,7 +150,7 @@ struct TodayView: View {
                         strainTile(day)
                     }
                 }
-                WeekStrip(model: model, selected: key) { change(to: $0) }.padding(.horizontal, -6)
+                WeekStrip(model: model, selected: key) { change(to: $0) }.padding(.horizontal, -6).padding(.top, -14)
                 if day.curve.tellsADay {
                     Button { navigator.path = [.heart] } label: { DayBars(day: day) }.buttonStyle(.quiet)
                 }
@@ -300,9 +306,9 @@ struct TodayView: View {
         rise = 0
         isTextShown = false
         try? await Task.sleep(for: .milliseconds(120))
-        withAnimation(.spring(duration: 1.25, bounce: 0.08)) { rise = 1 }
-        withAnimation(.easeOut(duration: 0.4).delay(0.55)) { isTextShown = true }
-        try? await Task.sleep(for: .milliseconds(900))
+        withAnimation(.spring(duration: 0.85, bounce: 0.06)) { rise = 1 }
+        withAnimation(.easeOut(duration: 0.3).delay(0.15)) { isTextShown = true }
+        try? await Task.sleep(for: .milliseconds(650))
         UIImpactFeedbackGenerator(style: .soft).impactOccurred()
     }
 
@@ -382,13 +388,12 @@ struct PosterLine<Mark: View>: View {
     var line: String
     var value: String?
     var unit: String?
-    var tint = Color.ink
     @ViewBuilder var mark: Mark
 
     var body: some View {
         HStack(spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value ?? "–").font(.system(size: 38, weight: .bold).monospacedDigit()).tracking(-1).foregroundStyle(tint).contentTransition(.numericText())
+                Text(value ?? "–").font(.system(size: 38, weight: .bold).monospacedDigit()).tracking(-1).contentTransition(.numericText())
                 if let unit { Text(unit).font(.subheadline.weight(.medium)).foregroundStyle(Color.muted) }
                 mark.padding(.leading, 4)
             }
@@ -450,17 +455,12 @@ struct MetricRow: View {
         let value = model.value(metric, key)
         Button(action: action) {
             if look == .level {
-                PosterLine(title: metric.title, line: status(value), value: value.map(metric.text), unit: metric.unit, tint: isUnusual(value) ? level.tint : .ink) { EmptyView() }
+                PosterLine(title: metric.title, line: status(value), value: value.map(metric.text), unit: metric.unit) { EmptyView() }
                     .contentShape(Rectangle())
             } else { row(value) }
         }
         .buttonStyle(.quiet)
         .accessibilityElement(children: .combine)
-    }
-
-    private func isUnusual(_ value: Double?) -> Bool {
-        guard let value, let usual = model.usual(metric, before: key) else { return false }
-        return !usual.contains(value)
     }
 
     private func row(_ value: Double?) -> some View {

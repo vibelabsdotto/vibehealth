@@ -103,21 +103,23 @@ import SwiftUI
         refresh(since: (first ?? .today).date)
     }
 
-    private func refresh(since date: Date) {
+    private func refresh(since date: Date, until last: Date? = nil) {
         let previous = rebuild
         rebuild = Task {
             await previous?.value
             let known = Array(days.values)
-            guard let changed = try? await analyst.rebuild(since: date, known: known, body: body) else { return }
+            guard let changed = try? await analyst.rebuild(since: date, until: last, known: known, body: body) else { return }
             merge(changed)
         }
     }
 
     private func merge(_ changed: [Day]) {
         for day in changed where days[day.key] != day { days[day.key] = day }
-        Snapshot.publish(day(currentKey), isSample: source == .sample)
+        publishSnapshot()
         server.push()
     }
+
+    func publishSnapshot() { Snapshot.publish(day(currentKey), line: line(currentKey), isSample: source == .sample) }
 
     // MARK: Strap
 
@@ -174,7 +176,7 @@ import SwiftUI
             // The landscape grows while history arrives.
             if isFirst || Date.now.timeIntervalSince(lastRefresh) > 2.5 {
                 lastRefresh = .now
-                refresh(since: max(from, reached.addingTimeInterval(-86400)))
+                refresh(since: max(from, reached.addingTimeInterval(-86400)), until: reached)
             }
         case .synced:
             let from = receiving?.from ?? DayKey.today.date
@@ -183,7 +185,11 @@ import SwiftUI
             lastSync = .now
             defaults.set(lastSync, forKey: "lastSync")
             refresh(since: from)
-            Task { try? await store.dropExpiredSamples() }
+            // Old nights are worked out before their seconds are thrown away.
+            Task { [rebuild] in
+                await rebuild?.value
+                try? await store.dropExpiredSamples()
+            }
         case let .syncFailed(reason):
             receiving = nil
             syncProblem = reason
@@ -202,6 +208,8 @@ import SwiftUI
     var receivingProgress: Double? {
         guard let receiving else { return nil }
         let total = Date.now.timeIntervalSince(receiving.from)
+        // A strap that lay in a drawer has a hole in its memory. Its share would stand still and then jump.
+        guard total < 21 * 86400 else { return nil }
         return total > 0 ? min(max(receiving.reached.timeIntervalSince(receiving.from) / total, 0), 1) : 1
     }
 

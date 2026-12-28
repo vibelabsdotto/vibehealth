@@ -23,6 +23,8 @@ nonisolated enum DayBuilder {
     /// Fills in the night. Once per-second data has expired, whatever was derived from it stays.
     static func addNight(to day: inout Day, samples: [Sample]) {
         guard let night = SleepAnalysis.night(in: samples) else { return }
+        // While history arrives, or when the strap went on late, only part of a night is known.
+        if day.origin == .whoop, !night.outweighs(day.night) { return }
         let first = samples.firstIndex { $0.time >= Int(night.start.timeIntervalSince1970) } ?? 0
         let last = samples.firstIndex { $0.time >= Int(night.end.timeIntervalSince1970) } ?? samples.count
         let asleep = samples[first..<last]
@@ -125,6 +127,11 @@ nonisolated enum DayBuilder {
 
 extension Int {
     nonisolated func floorDivided(by divisor: Int) -> Int { Int((Double(self) / Double(divisor)).rounded(.down)) }
+}
+
+extension Night {
+    /// Whether this night from the strap replaces what the WHOOP account says about the same one.
+    nonisolated func outweighs(_ account: Night?) -> Bool { account.map { minutesAsleep >= 0.8 * $0.minutesAsleep } ?? true }
 }
 
 extension Day {

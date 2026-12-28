@@ -112,32 +112,6 @@ nonisolated struct Heights: VectorArithmetic {
     var magnitudeSquared: Double { values.reduce(0) { $0 + $1 * $1 } }
 }
 
-extension Path {
-    /// Fritsch–Carlson interpolation. Never overshoots, so no peak is higher than what was measured.
-    nonisolated static func monotone(_ points: [CGPoint]) -> Path {
-        var path = Path()
-        guard let first = points.first else { return path }
-        path.move(to: first)
-        guard points.count > 2 else {
-            points.dropFirst().forEach { path.addLine(to: $0) }
-            return path
-        }
-        let slopes = zip(points, points.dropFirst()).map { ($1.y - $0.y) / max($1.x - $0.x, .ulpOfOne) }
-        var tangents = [slopes[0]]
-        for index in 1..<slopes.count {
-            let left = slopes[index - 1], right = slopes[index]
-            tangents.append(left * right <= 0 ? 0 : 2 * left * right / (left + right))
-        }
-        tangents.append(slopes[slopes.count - 1])
-        for index in 0..<slopes.count {
-            let from = points[index], to = points[index + 1], third = (to.x - from.x) / 3
-            path.addCurve(to: to, control1: CGPoint(x: from.x + third, y: from.y + tangents[index] * third),
-                          control2: CGPoint(x: to.x - third, y: to.y - tangents[index + 1] * third))
-        }
-        return path
-    }
-}
-
 /// Black ground with a white edge.
 private struct Ground: View, Animatable {
     var heights: Heights
@@ -180,14 +154,21 @@ struct HorizonHero<Title: View>: View {
     var rise: Double
     var beat: Date?
     var isMoving: Bool
+    var fade: Fade
     var read: (Double) -> (when: String, what: String)
     @ViewBuilder var title: Title
     @State private var scrub: Double?
     @State private var width: CGFloat = 393
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static var height: CGFloat { 488 }
-    static func point(_ x: Double, _ height: Double, width: CGFloat) -> CGPoint { CGPoint(x: width * x, y: 454 - 120 * height) }
+    static var height: CGFloat { 472 }
+    static func point(_ x: Double, _ height: Double, width: CGFloat) -> CGPoint { CGPoint(x: width * x, y: 440 - 114 * height) }
+
+    /// How far to scroll until the ground covers a quarter of the number, which itself moves at a fifth of the speed.
+    static func fadeStart(_ line: DayLine) -> CGFloat {
+        let below = line.heights.prefix(DayLine.count * 3 / 4)
+        return (440 - 114 * below.reduce(0, +) / Double(max(below.count, 1)) - 276) / 0.8
+    }
 
     var body: some View {
         let still = reduceMotion
@@ -246,6 +227,7 @@ struct HorizonHero<Title: View>: View {
     private var number: some View {
         ScoreNumber(score: score, nights: nights, rise: rise, size: 176)
             .padding(.top, 14)
+            .modifier(Fading(fade: fade))
             .opacity(scrub == nil ? 1 : 0.3)
             .animation(.easeOut(duration: 0.2), value: scrub == nil)
     }
@@ -263,8 +245,8 @@ struct ScoreNumber: View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             // The wide space keeps the tight tracking from cutting into the last digit. The negative padding takes it back.
             if let score {
-                Text("\(Int((Double(score) * rise).rounded()))\u{2005}").font(.number(size)).tracking(-size * 0.052).padding(.trailing, -size * 0.17)
-                    .contentTransition(.numericText(value: Double(score) * rise))
+                Text("\(score)\u{2005}").font(.number(size)).tracking(-size * 0.052).padding(.trailing, -size * 0.17)
+                    .contentTransition(.numericText(value: Double(score)))
                 Text("%").font(.number(size * 0.3)).opacity(0.82).padding(.leading, 4)
             } else if let nights {
                 Text("\(nights)\u{2005}").font(.number(size)).tracking(-size * 0.052).padding(.trailing, -size * 0.17)
@@ -275,5 +257,17 @@ struct ScoreNumber: View {
         // The digits themselves are what counts, not the room above and below them.
         .frame(height: size * 0.73, alignment: .center)
         .dynamicTypeSize(.large)
+        // Readable at once. Only the light and the line rise.
+        .scaleEffect(0.96 + 0.04 * min(rise, 1), anchor: .bottomLeading)
+        .opacity(rise > 0 ? 1 : 0)
+        .animation(.easeOut(duration: 0.28), value: rise > 0)
     }
+}
+
+/// How much of the number is gone while it is scrolled away. Read only where it is applied, so scrolling redraws nothing else.
+@Observable final class Fade { var amount = 0.0 }
+
+struct Fading: ViewModifier {
+    var fade: Fade
+    func body(content: Content) -> some View { content.opacity(1 - fade.amount) }
 }

@@ -99,9 +99,9 @@ nonisolated enum Load {
     /// The scale was fitted against activities with a known WHOOP strain and lands about one point away from it on average.
     static func strain(_ impulse: Double) -> Double { min(21 * log(1 + impulse / 4) / log(151), 21) }
 
-    /// The strain that suits a recovery.
+    /// The strain that suits a recovery, in whole numbers.
     static func target(_ recovery: Int) -> ClosedRange<Double> {
-        let low = 4 + 0.1 * Double(recovery)
+        let low = (4 + 0.1 * Double(recovery)).rounded()
         return low...(low + 4)
     }
 

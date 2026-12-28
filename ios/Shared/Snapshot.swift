@@ -10,6 +10,10 @@ nonisolated struct Snapshot: Codable, Sendable, Equatable {
     var minutesAsleep: Double?
     var strain: Double?
     var isSample: Bool
+    /// The line of the day as on the horizon, from 0 to 1. `nil` where nothing was measured.
+    var line: [Double?]?
+    /// Which of the two looks the app is in.
+    var look: String?
 
     private static var query: [String: Any] { [
         kSecClass as String: kSecClassGenericPassword,

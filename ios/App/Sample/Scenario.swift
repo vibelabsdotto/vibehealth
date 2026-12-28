@@ -20,6 +20,7 @@ enum Scenario: String {
         case .shared: behavior.isShared = true
         case .notFound: behavior.discovery = nil
         case .refused: behavior.refuses = true
+        case .syncFailed: behavior.breaksOff = true
         case .receiving: behavior.backlog = 3 * 86400; behavior.pace = 0.05; days = 0
         default: break
         }

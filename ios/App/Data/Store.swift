@@ -154,13 +154,13 @@ nonisolated final class Store: Sendable {
         }
     }
 
-    /// Days from the server fill holes. What this iPhone measured itself stays.
+    /// Days from the server fill holes. What this iPhone measured itself stays, unless it is only a piece of a day the WHOOP account knows in full.
     func merge(days: [Day]) async throws {
         try await database.write { db in
             for day in days {
                 let local = try Data.fetchOne(db, sql: "SELECT body FROM day WHERE key = ?", arguments: [day.key.description])
                     .flatMap { try? Coding.decoder.decode(Day.self, from: $0) }
-                if let local, !local.isEmpty, local.origin == .strap { continue }
+                if let local, !local.isEmpty, local.origin == .strap, day.origin == .strap || local.night?.outweighs(day.night) == true { continue }
                 try db.execute(sql: "INSERT OR REPLACE INTO day (key, body, sent) VALUES (?, ?, 1)",
                                arguments: [day.key.description, try Coding.encoder.encode(day)])
             }

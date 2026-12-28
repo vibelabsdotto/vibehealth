@@ -1,40 +1,6 @@
 import CoreMotion
 import SwiftUI
 
-extension Color {
-    /// Text on a filled surface.
-    nonisolated static let onFill = Color(hex: 0x07100A)
-    nonisolated static let sheet = Color(hex: 0x0D0D0D)
-}
-
-extension Level {
-    var fill: LinearGradient {
-        let tint = self == .dialedIn ? Color(hex: 0x27CF66) : tint
-        return LinearGradient(colors: [tint, tint.mix(with: light[1], by: 0.45)], startPoint: .top, endPoint: .bottom)
-    }
-}
-
-/// A liquid surface. `slope` keeps it level when the phone is tilted.
-nonisolated struct Wave: Shape {
-    var surface: CGFloat
-    var swell: CGFloat
-    var time: Double
-    var slope: CGFloat
-    var animatableData: CGFloat { get { surface } set { surface = newValue } }
-
-    func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-            for x in stride(from: rect.minX, through: rect.maxX + 6, by: 6) {
-                let wave = sin(x * 0.0165 + time * 0.9) * swell + sin(x * 0.031 - time * 1.25) * swell * 0.45
-                path.addLine(to: CGPoint(x: x, y: surface + wave - (x - rect.midX) * slope))
-            }
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-            path.closeSubpath()
-        }
-    }
-}
-
 /// How the phone is held, for the surface only.
 @Observable final class Tilt {
     private(set) var slope: CGFloat = 0
@@ -67,6 +33,7 @@ struct LevelHero: View {
     var beat: Date?
     var isMoving: Bool
     var height: CGFloat
+    var fade: Fade
     @State private var tilt = Tilt()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -82,11 +49,11 @@ struct LevelHero: View {
         let surface = Self.top + (height - Self.top) * (1 - share * rise)
         ZStack(alignment: .topLeading) {
             Color.black
-            words.foregroundStyle(Color.ink)
+            words.foregroundStyle(Color.ink).modifier(Fading(fade: fade))
             TimelineView(.animation(minimumInterval: 1 / 40, paused: !isActive)) { context in
                 ZStack(alignment: .topLeading) {
-                    level.fill
-                    words.foregroundStyle(Color.onFill)
+                    level.fill(from: surface / (height + 40))
+                    words.foregroundStyle(Color.onFill).modifier(Fading(fade: fade))
                 }
                 .clipShape(Wave(surface: surface, swell: reduceMotion ? 0 : 4.5 + tilt.stir + 3 * pulse(context.date),
                                 time: context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 100_000), slope: tilt.slope))
@@ -97,11 +64,19 @@ struct LevelHero: View {
         .onDisappear { tilt.stop() }
     }
 
+    private static let digits: CGFloat = 200 * 0.73
+
+    private static func numberTop(_ share: Double, height: CGFloat) -> CGFloat {
+        let surface = top + (height - top) * (1 - share)
+        return share >= 0.67 ? surface + 98 : min(max(surface - digits / 2, top + 156), height - 30 - digits)
+    }
+
+    /// How far to scroll until the sheet covers a quarter of the number.
+    static func fadeStart(score: Int?, height: CGFloat) -> CGFloat { height - numberTop(Double(score ?? 0) / 100, height: height) - digits * 0.75 }
+
     /// Green days stand below the surface as a whole. On the others the number floats in it.
     private var words: some View {
-        let digits: CGFloat = 200 * 0.73, surface = Self.top + (height - Self.top) * (1 - share)
-        let isBelow = share >= 0.67
-        let number = isBelow ? surface + 98 : min(max(surface - digits / 2, Self.top + 156), height - 30 - digits)
+        let isBelow = share >= 0.67, number = Self.numberTop(share, height: height)
         return ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -112,7 +87,7 @@ struct LevelHero: View {
             }
             .frame(height: number - 16, alignment: .bottomLeading)
             ScoreNumber(score: score, nights: nights, rise: rise, size: 200).offset(x: -5, y: number)
-            if isBelow { sentence.offset(y: number + digits + 14) }
+            if isBelow { sentence.offset(y: number + Self.digits + 14) }
         }
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, alignment: .topLeading)

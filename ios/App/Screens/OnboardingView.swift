@@ -12,10 +12,13 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: 0)
             if step == .pairing, model.phase == .connected, let beat = model.heartbeat {
-                Text(String(beat.rate)).font(.number(132)).tracking(-7).monospacedDigit().contentTransition(.numericText(value: Double(beat.rate)))
-                    .animation(.snappy, value: beat.rate)
-                    .padding(.vertical, -14).padding(.bottom, 12)
-                    .accessibilityLabel("Puls \(beat.rate)")
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(String(beat.rate)).font(.number(132)).tracking(-7).monospacedDigit().contentTransition(.numericText(value: Double(beat.rate)))
+                        .animation(.snappy, value: beat.rate)
+                    Text("bpm").font(.title.weight(.bold)).foregroundStyle(Color.ink.opacity(0.8))
+                }
+                .padding(.vertical, -14).padding(.bottom, 12)
+                .accessibilityElement(children: .combine)
                     .transition(.blurReplace)
             }
             Group {
@@ -50,7 +53,7 @@ struct OnboardingView: View {
     private var ground: Double {
         switch step {
         case .welcome: 0.50
-        case .pairing: hasPulse ? 0.40 : 0.50
+        case .pairing: hasPulse ? 0.385 : 0.50
         case .mood: 0.17
         case .server: 0.42
         }
@@ -181,7 +184,7 @@ struct PairingSteps: View {
 
     @ViewBuilder private var connected: some View {
         if let beat = model.heartbeat {
-            Text("Das ist dein Puls, gerade jetzt.").font(.title.weight(.bold))
+            Text("Das ist dein Puls.").font(.title.weight(.bold))
             if !isInOnboarding {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(String(beat.rate)).font(.number(76)).tracking(-3).monospacedDigit()
@@ -196,7 +199,13 @@ struct PairingSteps: View {
         } else {
             message("Verbunden.", "Leg dein Band an, dann siehst du hier deinen Puls.")
         }
-        Color.clear.frame(height: 12)
+        HStack {
+            Text(model.strapName ?? "WHOOP 4.0").font(.body.weight(.medium)).lineLimit(1)
+            Spacer(minLength: 12)
+            Button("Vibrieren lassen", systemImage: "iphone.radiowaves.left.and.right", action: model.buzz).labelStyle(.titleOnly)
+                .font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 40).background(Color.white.opacity(0.14), in: .capsule).contentShape(Capsule())
+        }
+        .padding(.vertical, 6)
         Button("Das ist meins", action: done).buttonStyle(.prominent)
         Button("Anderes Band suchen") { model.forgetStrap(); model.search() }.font(.headline).frame(maxWidth: .infinity, minHeight: 50)
     }

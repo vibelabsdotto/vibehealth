@@ -63,6 +63,42 @@ import Testing
         #expect(good > base && base > bad && bad < 34)
     }
 
+    /// Days from the WHOOP account and a strap that knows only a piece of one of them.
+    @Test func strapAndAccountShareADay() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = try Store(path: folder.appending(path: "test.sqlite").path), analyst = Analyst(store: store)
+        let today = DayKey(Date(timeIntervalSince1970: 1_790_000_000)), now = today.date.addingTimeInterval(20 * 3600)
+        let account = world.history(days: 12, until: now).days.map { day in
+            var day = day
+            day.origin = .whoop
+            day.curve = Curve(start: day.curve.start, values: [])
+            return day
+        }
+        let day = try #require(account.last { $0.key == today })
+
+        // Two hours in the afternoon, as if the strap came off afterwards.
+        try await store.save(samples: world.samples(from: today.date.addingTimeInterval(14 * 3600), to: today.date.addingTimeInterval(16 * 3600)), unknown: [])
+        try await store.save(days: analyst.rebuild(since: today.date, known: [], body: .init(), now: now))
+        #expect(try await store.days().first { $0.key == today }?.origin == .strap)
+        try await store.merge(days: account)
+        var stored = try await store.days()
+        let merged = try #require(stored.first { $0.key == today })
+        #expect(merged.origin == .whoop && abs(merged.night!.minutesAsleep - day.night!.minutesAsleep) < 1)
+        let rebuilt = try #require(try await analyst.rebuild(since: today.date, known: stored, body: .init(), now: now).last { $0.key == today })
+        #expect(rebuilt.origin == .whoop && rebuilt.score == day.score && !rebuilt.curve.isEmpty)
+
+        // Half a night does not replace a whole one, a whole one does and has a score at once.
+        let night = try #require(day.night)
+        try await store.save(samples: world.samples(from: night.start.addingTimeInterval(-1800), to: night.start.addingTimeInterval(3 * 3600)), unknown: [])
+        stored = try await store.days()
+        #expect(try await analyst.rebuild(since: today.date, known: stored, body: .init(), now: now).last { $0.key == today }?.origin == .whoop)
+        try await store.save(samples: world.samples(from: night.start.addingTimeInterval(3 * 3600), to: night.end.addingTimeInterval(3600)), unknown: [])
+        let whole = try #require(try await analyst.rebuild(since: today.date, known: stored, body: .init(), now: now).last { $0.key == today })
+        #expect(whole.origin == .strap && whole.score != nil)
+    }
+
     @Test func strainScale() {
         #expect(Load.strain(0) == 0)
         #expect(Load.strain(100_000) <= 21)

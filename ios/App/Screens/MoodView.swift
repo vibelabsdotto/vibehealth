@@ -26,7 +26,8 @@ struct DotField: View {
     var y: Double
     var columns = 13
     var rows = 11
-    var tint = Color.ink
+    /// A handle on the exact spot, for the field that can be dragged.
+    var hasHandle = false
 
     var body: some View {
         Canvas { context, size in
@@ -39,8 +40,14 @@ struct DotField: View {
                     let near = exp(-distance * distance / 3.2)
                     let radius = unit * (0.075 + 0.34 * near)
                     context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)),
-                                 with: .color(tint.opacity(0.22 + 0.78 * near)))
+                                 with: .color(.ink.opacity(hasHandle ? 0.2 + 0.28 * near : 0.22 + 0.78 * near)))
                 }
+            }
+            if hasHandle {
+                let circle = { (radius: CGFloat) in Path(ellipseIn: CGRect(x: spot.x - radius, y: spot.y - radius, width: 2 * radius, height: 2 * radius)) }
+                context.fill(circle(17), with: .color(Color(hex: 0x161616)))
+                context.stroke(circle(15), with: .color(.ink), lineWidth: 2)
+                context.fill(circle(9), with: .color(.ink))
             }
         }
     }
@@ -202,7 +209,7 @@ private struct DotFieldMotion: View, Animatable {
         get { AnimatablePair(x, y) }
         set { x = newValue.first; y = newValue.second }
     }
-    var body: some View { DotField(x: x, y: y) }
+    var body: some View { DotField(x: x, y: y, hasHandle: true) }
 }
 
 // MARK: Tab

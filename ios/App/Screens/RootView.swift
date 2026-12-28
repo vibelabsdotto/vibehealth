@@ -14,12 +14,28 @@ struct RootView: View {
                 }
             } else if let failure = host.failure {
                 ContentUnavailableView("Deine Daten lassen sich nicht öffnen.", systemImage: "externaldrive.badge.exclamationmark", description: Text(failure))
+            } else {
+                Opening().transition(.opacity)
             }
         }
         .foregroundStyle(Color.ink)
         .animation(.easeInOut(duration: 0.4), value: host.model?.hasFinishedSetup)
         // The light needs the dark. There is no bright version of this app.
         .preferredColorScheme(.dark)
+    }
+}
+
+/// The line of the day, still at rest. Only shows when opening the data takes noticeably long.
+private struct Opening: View {
+    @State private var isShown = false
+    var body: some View {
+        OpeningHorizon(stage: .searching, ground: 0.52)
+            .opacity(isShown ? 1 : 0)
+            .task {
+                try? await Task.sleep(for: .milliseconds(180))
+                withAnimation(.easeOut(duration: 0.25)) { isShown = true }
+            }
+            .accessibilityElement().accessibilityLabel("Deine Daten werden geöffnet")
     }
 }
 

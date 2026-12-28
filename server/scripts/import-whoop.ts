@@ -7,9 +7,9 @@
 import { Database } from "bun:sqlite";
 import { type Day, daySchema } from "../src/schema.ts";
 
-const [file, server] = process.argv.slice(2);
+const [file, server, only] = process.argv.slice(2);
 const code = process.env.SETUP_CODE;
-if (!file || !server || !code) throw new Error("Usage: SETUP_CODE=… bun scripts/import-whoop.ts <whoop.db> <server>");
+if (!file || !server || !code) throw new Error("Usage: SETUP_CODE=… bun scripts/import-whoop.ts <whoop.db> <server> [YYYY-MM-DD]");
 
 const seconds = (text: string) => Date.parse(text) / 1000;
 /** Local calendar day, `offset` like +02:00. */
@@ -79,7 +79,7 @@ const call = async (method: string, path: string, body: unknown, token = "") => 
 };
 
 const { token } = (await call("POST", "/api/session/code", { code, device: "WHOOP-Import" })) as { token: string };
-const all = [...days.values()];
+const all = [...days.values()].filter((day) => !only || day.key === only);
 for (let index = 0; index < all.length; index += 200) await call("POST", "/api/sync", { days: all.slice(index, index + 200), minutes: [], moods: [] }, token);
 await call("DELETE", "/api/session", undefined, token);
 console.log(`${all.length} days sent.`);

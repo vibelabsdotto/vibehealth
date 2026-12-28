@@ -36,9 +36,9 @@ struct Aura: View {
         var body: some View {
             let bright = colors[0], full = colors[1], deep = colors[2]
             MeshGradient(width: 4, height: 5, points: points, colors: [
-                full, full.mix(with: deep, by: 0.25), full.mix(with: bright, by: 0.18), full,
-                full.mix(with: deep, by: 0.35), full, full.mix(with: bright, by: 0.42), full.mix(with: deep, by: 0.2),
-                deep, full.mix(with: deep, by: 0.55), full.mix(with: deep, by: 0.45), deep,
+                full.mix(with: deep, by: 0.72), full.mix(with: deep, by: 0.6), full.mix(with: deep, by: 0.45), full.mix(with: deep, by: 0.4),
+                full.mix(with: deep, by: 0.5), full.mix(with: deep, by: 0.12), full, full.mix(with: bright, by: 0.3),
+                deep, full.mix(with: deep, by: 0.4), full.mix(with: bright, by: 0.3), full.mix(with: deep, by: 0.2),
                 .black, deep.mix(with: .black, by: 0.45), deep.mix(with: .black, by: 0.3), deep.mix(with: .black, by: 0.6),
                 .black, .black, .black, .black,
             ])

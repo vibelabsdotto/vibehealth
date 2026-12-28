@@ -92,7 +92,7 @@ private struct LookPreview: View {
                     let surface = size.height * (0.08 + 0.7 * (1 - Double(score) / 100))
                     number(.ink).offset(x: 11, y: size.height * 0.24)
                     ZStack(alignment: .topLeading) {
-                        level.fill
+                        level.fill()
                         number(.onFill).offset(x: 11, y: size.height * 0.24)
                     }
                     .clipShape(Wave(surface: surface, swell: 3, time: 0.6, slope: 0))

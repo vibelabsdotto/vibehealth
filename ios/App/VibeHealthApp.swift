@@ -32,8 +32,9 @@ struct VibeHealthApp: App {
         guard model == nil else { return }
         #if DEBUG
         if let scenario = Scenario.fromArguments {
-            model = await scenario.makeModel()
-            await model?.start()
+            let next = await scenario.makeModel()
+            await next?.start()
+            withAnimation(.easeInOut(duration: 0.35)) { model = next }
             return
         }
         #endif

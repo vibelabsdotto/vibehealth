@@ -96,9 +96,13 @@ struct SettingsView: View {
                 if let battery = model.battery, model.phase == .connected {
                     LabeledContent("Akku", value: model.isCharging ? String(localized: "\(Int(battery)) %, lädt") : "\(Int(battery)) %")
                 }
-                LabeledContent("Letzte Übertragung", value: model.lastSync.map(StatusLine.moment) ?? String(localized: "noch keine"))
+                if let receiving = model.receiving {
+                    LabeledContent("Überträgt, angekommen bis", value: StatusLine.moment(receiving.reached)).monospacedDigit()
+                } else {
+                    LabeledContent("Letzte Übertragung", value: model.lastSync.map(StatusLine.moment) ?? String(localized: "noch keine"))
+                }
                 if model.phase == .connected {
-                    Button(model.receiving == nil ? "Jetzt übertragen" : "Überträgt gerade …", action: model.sync).disabled(model.receiving != nil)
+                    if model.receiving == nil { Button("Jetzt übertragen", action: model.sync) }
                     Button("Band vibrieren lassen", action: model.buzz)
                 }
                 if model.source == .strap { Button("Band trennen", role: .destructive, action: model.forgetStrap) }

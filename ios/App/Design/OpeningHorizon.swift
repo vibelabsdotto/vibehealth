@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The horizon before there is a day: a promise at first, flat while searching, and then your own heartbeat running along it.
+/// The horizon before there is a day: a promise at first, flat while searching, and then your own pulse running along it.
 struct OpeningHorizon: View {
     enum Stage { case promise, searching, live, quiet }
     var stage: Stage
@@ -65,6 +65,12 @@ struct OpeningHorizon: View {
             }
         }
 
+        /// One beat as an optical sensor sees it: a steep rise, a peak, and a smaller second wave. `age` runs back from the front of the wave.
+        private func pulse(_ age: Double) -> Double {
+            let bump = { (middle: Double, width: Double, height: Double) in height * exp(-pow((age - middle) / width, 2) / 2) }
+            return bump(0.05, age < 0.05 ? 0.014 : 0.034, 66) + bump(0.15, 0.036, 24)
+        }
+
         private func lift(_ x: Double) -> Double {
             let bump = { (middle: Double, width: Double, height: Double) in height * exp(-pow((x - middle) / width, 2) / 2) }
             var y = day * (30 / (1 + exp(-(x - 0.26) / 0.022)) + bump(0.31, 0.032, 22) + bump(0.47, 0.045, 14) + bump(0.72, 0.052, 104))
@@ -78,7 +84,7 @@ struct OpeningHorizon: View {
                 for beat in beats {
                     let place = now.timeIntervalSince(beat) * 0.42 - 0.05
                     guard place < 1.2 else { continue }
-                    y += bump(place - 0.075, 0.020, 12) + bump(place, 0.010, 78) - bump(place + 0.030, 0.010, 20) + bump(place + 0.100, 0.026, 18)
+                    y += pulse(place - x)
                 }
             default: break
             }

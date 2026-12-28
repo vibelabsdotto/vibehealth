@@ -13,6 +13,8 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
         var backlog: TimeInterval = 10 * 3600
         /// Pause after each chunk, to make the transfer watchable.
         var pace: Double = 0.02
+        /// Goes silent in the middle of the transfer.
+        var breaksOff = false
     }
 
     static let id = UUID(uuidString: "00000000-0000-4000-8000-000000000040")!
@@ -110,6 +112,7 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
     }
 
     private func sendChunk() {
+        if behavior.breaksOff, cursor > 0 { return }
         guard cursor < stored.count else { return marker(.complete) }
         let batch = stored[cursor..<min(cursor + 600, stored.count)]
         chunk = batch.count

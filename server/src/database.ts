@@ -5,6 +5,18 @@ import type { Day, Minute, Mood } from "./schema.ts";
 
 export type Store = ReturnType<typeof openStore>;
 
+const asleep = ({ night }: Day) => !night ? 0
+  : night.totals ? night.totals[1]! + night.totals[2]! + night.totals[3]!
+  : night.spans.reduce((sum, span) => sum + (span.stage ? (span.end - span.start) / 60 : 0), 0);
+
+/** What the strap recorded counts more than the values of the WHOOP account, unless it only saw part of the day. */
+const replaces = (next: Day, old: Day) => {
+  if (next.origin === old.origin) return true;
+  const [strap, account] = next.origin === "strap" ? [next, old] : [old, next];
+  const isWhole = !!strap.night && asleep(strap) >= 0.8 * asleep(account);
+  return isWhole === (next.origin === "strap");
+};
+
 /** One server, one person. Every row belongs to the owner of this instance. */
 export function openStore(path: string) {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
@@ -57,8 +69,7 @@ export function openStore(path: string) {
       const putDay = db.query("INSERT INTO day VALUES (?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET body = excluded.body, revision = excluded.revision, device = excluded.device");
       for (const day of days) {
         const old = known.get(day.key);
-        // Daily values from a WHOOP account never replace what the strap itself recorded.
-        if (old && day.origin === "whoop" && readDay(old).origin === "strap") continue;
+        if (old && !replaces(day, readDay(old))) continue;
         putDay.run(day.key, JSON.stringify(day), revision, device);
       }
       const putMinute = db.query("INSERT INTO minute VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (time) DO UPDATE SET rate = excluded.rate, low = excluded.low, high = excluded.high, revision = excluded.revision, device = excluded.device");
