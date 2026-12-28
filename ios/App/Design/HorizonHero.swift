@@ -35,10 +35,9 @@ struct DayLine: Equatable {
         }
         let measured = sums.map { $0.count > 0 ? $0.total / Double($0.count) : nil }
         known = measured.map { $0 != nil }
-        let line = Self.calm(Self.bridged(measured), reach: 1)
+        let line = Self.calm(Skyline.bridged(measured), reach: 1)
         levels = zip(line, known).map { $1 ? $0 : nil }
-        // The scale is the same every day, so a calm day looks calm.
-        heights = line.map(Self.height(of:))
+        heights = line.map(Skyline.height(of:))
         sports = day.activities.compactMap { activity in
             let x = (activity.start.timeIntervalSince(start) + activity.end.timeIntervalSince(activity.start) / 2) / 86400
             return x > 0.03 && x < until && level(at: x) == nil ? x : nil
@@ -50,8 +49,6 @@ struct DayLine: Equatable {
         guard !levels.isEmpty else { return nil }
         return levels[min(max(Int((x * Double(Self.count - 1)).rounded()), 0), Self.count - 1)]
     }
-
-    nonisolated static func height(of level: Double) -> Double { min(0.06 + level / 2.7, 1) }
 
     /// `scores` ends with the day on screen.
     init(scores: [Double?], first: DayKey) {
@@ -76,17 +73,6 @@ struct DayLine: Equatable {
             if let value { last = value }
             return last ?? fallback
         }
-    }
-
-    /// Straight from one side of a gap to the other. Sport is no stress, and must not leave a peak without a line.
-    private static func bridged(_ values: [Double?]) -> [Double] {
-        let measured = values.indices.filter { values[$0] != nil }
-        guard let first = measured.first, let last = measured.last else { return values.map { _ in 0 } }
-        var result = values.indices.map { values[$0] ?? ($0 < first ? values[first]! : values[last]!) }
-        for (from, to) in zip(measured, measured.dropFirst()) where to - from > 1 {
-            for index in from + 1..<to { result[index] = values[from]! + (values[to]! - values[from]!) * Double(index - from) / Double(to - from) }
-        }
-        return result
     }
 
     /// Two passes of a short mean: calm enough to look at, close enough to recognise the day.
@@ -148,7 +134,6 @@ nonisolated struct Heights: VectorArithmetic {
     var magnitudeSquared: Double { values.reduce(0) { $0 + $1 * $1 } }
 }
 
-/// Black ground with a white edge. Stress glows underneath it in its colours.
 private struct Ground: View, Animatable {
     var heights: Heights
     var known: [Bool]
@@ -161,41 +146,11 @@ private struct Ground: View, Animatable {
 
     var body: some View {
         Canvas { context, size in
-            let points = heights.values.enumerated().map { HorizonHero<EmptyView>.point(Double($0) / Double(max(heights.values.count - 1, 1)), $1 * growth, in: size) }
-            guard points.count == known.count else { return }
-            var body = Path.monotone(points)
-            body.addLine(to: CGPoint(x: size.width, y: size.height))
-            body.addLine(to: CGPoint(x: 0, y: size.height))
-            context.fill(body, with: .color(.black))
-            let top = HorizonHero<EmptyView>.point(0, 1, in: size), bottom = HorizonHero<EmptyView>.point(0, 0, in: size)
-            func shading(_ stops: [(level: Double, color: Color)]) -> GraphicsContext.Shading {
-                .linearGradient(Gradient(stops: stops.map { .init(color: $0.color, location: DayLine.height(of: $0.level)) }), startPoint: bottom, endPoint: top)
-            }
-            let pieces = Self.pieces(known).map { Path.monotone(Array(points[$0])) }
-            if isStress {
-                let low = Stress.Zone.low.tint, medium = Stress.Zone.medium.tint, high = Stress.Zone.high.tint
-                context.drawLayer { layer in
-                    layer.clip(to: body)
-                    layer.addFilter(.blur(radius: 12))
-                    layer.opacity = 0.78
-                    for piece in pieces { layer.stroke(piece, with: shading([(0, low), (0.8, low), (1.2, medium), (1.6, medium), (2, high)]), style: StrokeStyle(lineWidth: 34, lineJoin: .round)) }
-                }
-            }
-            // What was measured gets a full line. Gaps are only hinted at.
-            let style = StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
-            if let first = known.firstIndex(of: true), let last = known.lastIndex(of: true), last > first {
-                context.stroke(.monotone(Array(points[first...last])), with: .color(.ink.opacity(0.28)), style: style)
-            }
-            for piece in pieces { context.stroke(piece, with: isStress ? shading([(1.85, .ink), (2.05, Stress.Zone.high.tint)]) : .color(.ink), style: style) }
+            func place(_ x: Double, _ height: Double) -> CGPoint { HorizonHero<EmptyView>.point(x, height, in: size) }
+            Skyline.draw(heights.values.enumerated().map { place(Double($0) / Double(max(heights.values.count - 1, 1)), $1 * growth) }, known: known, isStress: isStress,
+                         ground: place(0, 0).y, peak: place(0, 1).y, scale: 1, in: context, size: size)
         }
         .accessibilityHidden(true)
-    }
-
-    /// Where values follow each other without a gap.
-    private static func pieces(_ known: [Bool]) -> [ClosedRange<Int>] {
-        known.indices.filter { known[$0] }.reduce(into: []) { pieces, index in
-            if let last = pieces.last, last.upperBound == index - 1 { pieces[pieces.count - 1] = last.lowerBound...index } else { pieces.append(index...index) }
-        }
     }
 }
 
@@ -224,7 +179,7 @@ struct HorizonHero<Title: View>: View {
 
     /// Tall enough that sleep and strain end where the tab bar begins.
     static func height(on screen: CGFloat) -> CGFloat { 472 + min(max(screen - 818, 0), 70) }
-    static func point(_ x: Double, _ height: Double, in size: CGSize) -> CGPoint { CGPoint(x: size.width * x, y: size.height - 32 - 114 * height) }
+    nonisolated static func point(_ x: Double, _ height: Double, in size: CGSize) -> CGPoint { CGPoint(x: size.width * x, y: size.height - 32 - 114 * height) }
 
     /// How far to scroll until the line comes close to the number, which itself moves at a fifth of the speed.
     static func fadeStart(_ line: DayLine, height: CGFloat) -> CGFloat {

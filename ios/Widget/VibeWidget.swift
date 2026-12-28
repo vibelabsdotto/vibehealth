@@ -21,8 +21,10 @@ struct VibeProvider: TimelineProvider {
     private static let preview = Snapshot(day: .now, score: 86, sleep: 94, minutesAsleep: 462, strain: 8.4, isSample: true,
                                           line: (0..<49).map { index in
                                               let x = Double(index) / 48
-                                              return x > 0.86 ? nil : 0.1 + 0.16 / (1 + exp(-(x - 0.3) / 0.02)) + 0.14 * exp(-pow((x - 0.34) / 0.035, 2)) + 0.66 * exp(-pow((x - 0.7) / 0.05, 2))
-                                          })
+                                              guard x <= 0.86 else { return nil }
+                                              let stress = 0.2 + 1.0 / (1 + exp(-(x - 0.3) / 0.02)) + 1.1 * exp(-pow((x - 0.36) / 0.03, 2)) + 0.5 * exp(-pow((x - 0.54) / 0.03, 2)) + 0.8 * exp(-pow((x - 0.7) / 0.05, 2))
+                                              return Skyline.height(of: stress)
+                                          }, isStress: true)
 
     func placeholder(in context: Context) -> VibeEntry { VibeEntry(date: .now, snapshot: Self.preview) }
     func getSnapshot(in context: Context, completion: @escaping (VibeEntry) -> Void) {
@@ -123,7 +125,7 @@ struct VibeWidgetView: View {
     /// The light of the day, cut off by its stress.
     private func horizon(_ size: CGSize) -> some View {
         let light = level.light, line = entry.current?.line ?? [], last = line.last { $0 != nil } ?? nil
-        let filled = line.reduce(into: [Double]()) { result, value in result.append(value ?? result.last ?? 0) }
+        let filled = Skyline.bridged(line)
         let isMeasured = line.contains { $0 != nil }
         let end = line.lastIndex { $0 != nil } ?? 0
         return ZStack {
@@ -139,20 +141,12 @@ struct VibeWidgetView: View {
                     let after = Double(max(index - end, 0)) / 6, height = value * max(1 - after * after, 0)
                     return CGPoint(x: size.width * Double(index) / Double(max(filled.count - 1, 1)), y: base - rise * height)
                 }
-                var ground = isMeasured ? Path.monotone(points) : Path { $0.move(to: CGPoint(x: 0, y: base)); $0.addLine(to: CGPoint(x: size.width, y: base)) }
-                ground.addLine(to: CGPoint(x: size.width, y: size.height))
-                ground.addLine(to: CGPoint(x: 0, y: size.height))
-                context.fill(ground, with: .color(.black))
-                var start: Int?
-                for index in 0...line.count {
-                    let isKnown = index < line.count && line[index] != nil
-                    if isKnown, start == nil { start = index }
-                    if !isKnown, let first = start {
-                        context.stroke(.monotone(Array(points[first..<index])), with: .color(.ink), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                        start = nil
-                    }
+                if isMeasured {
+                    Skyline.draw(points, known: line.map { $0 != nil }, isStress: entry.current?.isStress == true, ground: base, peak: base - rise, scale: rise / 114, in: context, size: size)
+                } else {
+                    context.fill(Path(CGRect(x: 0, y: base, width: size.width, height: size.height - base)), with: .color(.black))
                 }
-                if last != nil { context.fill(Path(ellipseIn: CGRect(x: points[end].x - 4, y: points[end].y - 4, width: 8, height: 8)), with: .color(level.tint)) }
+                if let last { context.fill(Path(ellipseIn: CGRect(x: points[end].x - 4, y: points[end].y - 4, width: 8, height: 8)), with: .color(entry.current?.isStress == true ? Skyline.tint(at: last) : level.tint)) }
             }
         }
     }

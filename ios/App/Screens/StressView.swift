@@ -10,7 +10,7 @@ extension Stress.Zone {
     }
 
     /// Blue is calm, green is awake, orange is under pressure.
-    var tint: Color { [Color(hex: 0x3EA6FF), Color(hex: 0x35DD8B), Color(hex: 0xFF9130)][rawValue] }
+    var tint: Color { [Skyline.low, Skyline.medium, Skyline.high][rawValue] }
 }
 
 /// Stress now, over the day, and how the hours were split.

@@ -12,6 +12,8 @@ nonisolated struct Snapshot: Codable, Sendable, Equatable {
     var isSample: Bool
     /// The line of the day as on the horizon, from 0 to 1. `nil` where nothing was measured.
     var line: [Double?]?
+    /// Whether the line shows stress and not the recovery of the last days.
+    var isStress: Bool?
 
     private static var query: [String: Any] { [
         kSecClass as String: kSecClassGenericPassword,
