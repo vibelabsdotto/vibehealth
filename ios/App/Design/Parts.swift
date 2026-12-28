@@ -139,7 +139,7 @@ struct Spark: View {
             path.addLines(points)
             context.stroke(path, with: .color(.white.opacity(0.42)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
             if values.last != nil, values.last! != nil, let last = points.last {
-                context.fill(Path(ellipseIn: CGRect(x: last.x - 3.5, y: last.y - 3.5, width: 7, height: 7)), with: .color(tint))
+                context.fill(Path(ellipseIn: CGRect(x: last.x - 3, y: last.y - 3, width: 6, height: 6)), with: .color(tint))
             }
         }
         .accessibilityHidden(true)

@@ -30,7 +30,7 @@ namespace {
 
     float ease(float x) { x = saturate(x); return x * x * (3 - 2 * x); }
     /// When droplet `i` has arrived, 0 to 1.
-    float landed(float assembly, int i) { return ease((assembly - 0.08 - 0.08 * float(i)) / 0.42); }
+    float landed(float assembly, int i) { return ease((assembly - 0.02 - 0.07 * float(i)) / 0.36); }
 
     float smax(float a, float b, float k) {
         float h = saturate(0.5 + 0.5 * (a - b) / k);
@@ -75,16 +75,16 @@ namespace {
         float lift = stretch.y * r;
         int feature = int(l.feature + 0.5);
         // Ears, tuft and feet come last.
-        float grow = l.assembly >= 1 ? 1 : ease((l.assembly - 0.5) / 0.3);
+        float grow = l.assembly >= 1 ? 1 : ease((l.assembly - 0.42) / 0.3);
         float sway = 0.03 * sin(time * 1.1 + l.phase) * r;
         if (feature == 1) {
             h = smax(h, part(p, float2(-0.56 * r, lift * 0.84 + sway), 0.30 * r * grow + 0.001, r), 0.10);
             h = smax(h, part(p, float2(0.56 * r, lift * 0.84 - sway), 0.30 * r * grow + 0.001, r), 0.10);
         } else if (feature == 2) {
-            for (int i = 0; i < 4; i++) h = smax(h, part(p, float2(sway * float(i) * 0.7, lift * (0.92 + 0.115 * float(i))), (0.135 - 0.018 * float(i)) * r, r), 0.10);
-            h = smax(h, part(p, float2(sway * 3.2, lift * 1.42), 0.165 * r * grow + 0.001, r), 0.10);
+            for (int i = 0; i < 4; i++) h = smax(h, part(p, float2(sway * float(i) * 0.7, lift * (0.92 + 0.085 * float(i))), (0.135 - 0.018 * float(i)) * r, r), 0.10);
+            h = smax(h, part(p, float2(sway * 3.2, lift * 1.31), 0.15 * r * grow + 0.001, r), 0.10);
         } else if (feature == 3) {
-            for (int i = 0; i < 5; i++) h = smax(h, part(p, float2((0.05 * float(i * i) * 0.35 + sway * float(i) * 0.4), lift * (0.86 + 0.10 * float(i))), (0.34 - 0.062 * float(i)) * r, r), 0.10);
+            for (int i = 0; i < 5; i++) h = smax(h, part(p, float2((0.05 * float(i * i) * 0.35 + sway * float(i) * 0.4), lift * (0.86 + 0.075 * float(i))), (0.33 - 0.062 * float(i)) * r, r), 0.10);
         } else if (feature == 4) {
             for (int i = -1; i < 2; i++) h = smax(h, part(p, float2(0.42 * r * float(i), lift * (1.0 - 0.13 * abs(float(i))) + sway * float(i)), 0.21 * r * grow + 0.001, r), 0.10);
         } else if (feature == 5) {
@@ -92,9 +92,9 @@ namespace {
             h = smax(h, part(p, float2(0.98 * r, -0.05 * lift - sway), 0.24 * r * grow + 0.001, r), 0.10);
         }
         if (l.stature > 0.45) {
-            float out = saturate((l.stature - 0.45) * 5);
-            h = smax(h, part(p, float2(-0.36 * r, -0.90 * lift), 0.24 * r * grow * out + 0.001, r), 0.10);
-            h = smax(h, part(p, float2(0.36 * r, -0.90 * lift), 0.24 * r * grow * out + 0.001, r), 0.10);
+            float out = saturate((l.stature - 0.45) * 16);
+            h = smax(h, part(p, float2(-0.33 * r, -0.87 * lift), 0.205 * r * grow * out + 0.001, r), 0.10);
+            h = smax(h, part(p, float2(0.33 * r, -0.87 * lift), 0.205 * r * grow * out + 0.001, r), 0.10);
         }
         if (l.assembly < 1) {
             for (int i = 0; i < 5; i++) {
@@ -139,7 +139,8 @@ namespace {
 
     // Colours arrive with their droplets.
     float3 grey = float3(0.72, 0.73, 0.76);
-    float3 body = mix(grey, l.body, landed(l.assembly, 0));
+    float3 skin = mix(l.body, float3(dot(l.body, float3(0.3, 0.59, 0.11))), 0.12);
+    float3 body = mix(grey, skin, landed(l.assembly, 0));
     float3 belly = mix(body, l.belly, landed(l.assembly, 1));
     float3 rim = mix(float3(1), l.rim, landed(l.assembly, 2));
     if (l.assembly < 1) {
@@ -155,8 +156,8 @@ namespace {
 
     // Light it throws on the ground.
     float2 ground = (p - float2(0, -0.70 * size)) / float2(0.62 * size, 0.11);
-    float spill = exp(-dot(ground, ground) * 1.6) * 0.34;
-    float halo = exp(-max(length(p) - 0.45 * size, 0.0) * 6.0) * 0.16;
+    float spill = exp(-dot(ground, ground) * 1.6) * 0.14;
+    float halo = exp(-max(length(p) - 0.45 * size, 0.0) * 6.0) * 0.06;
     float3 outside = body * (spill + halo);
 
     if (alpha > 0) {
@@ -180,15 +181,15 @@ namespace {
         // Softbox above left, a small window right.
         float3 mirror = reflect(float3(0, 0, -1), n);
         float2 box = float2(mirror.x + 0.42, mirror.y - 0.74);
-        float shine = 1 - smoothstep(0.72, 1.0, length(box / float2(0.36, 0.17)));
-        result = mix(result, float3(1), shine * 0.86);
+        float shine = 1 - smoothstep(0.25, 1.0, length(box / float2(0.44, 0.23)));
+        result = mix(result, float3(1), shine * 0.46);
         float2 window = float2(mirror.x - 0.62, mirror.y - 0.60);
-        result = mix(result, float3(1), (1 - smoothstep(0.6, 1.0, length(window / float2(0.13, 0.10)))) * 0.55);
+        result = mix(result, float3(1), (1 - smoothstep(0.6, 1.0, length(window / float2(0.15, 0.12)))) * 0.20);
         float2 bounce = float2(mirror.x - 0.1, mirror.y + 0.90);
-        result += (1 - smoothstep(0.2, 1.0, length(bounce / float2(0.55, 0.13)))) * 0.16;
+        result += (1 - smoothstep(0.0, 1.0, length(bounce / float2(0.75, 0.24)))) * 0.09;
 
         // Face. It looks around a little and follows the finger.
-        float shown = ease((l.assembly - 0.84) / 0.16);
+        float shown = ease((l.assembly - 0.62) / 0.16);
         float2 gaze = l.turn * 0.10 + 0.016 * float2(sin(time * 0.6 + l.phase), cos(time * 0.43 + l.phase));
         gaze += l.tension * l.tension * 0.008 * float2(sin(time * 21), cos(time * 17)) * l.awake;
         float2 f = (p - float2(0, 0.055 * size) - gaze) / r;
@@ -199,19 +200,19 @@ namespace {
         float blinkTime = fract(time * 0.21 + l.phase);
         float blink = 1 - smoothstep(0.0, 0.012, blinkTime) * (1 - smoothstep(0.022, 0.036, blinkTime));
         float open = mix(1.0, 0.32, l.sleepy) * blink * (1 + 0.28 * l.tension);
-        float2 eye = float2(abs(f.x) - 0.285, f.y - 0.05);
+        float2 eye = float2(abs(f.x) - 0.25, f.y - 0.05);
         float distance;
         float joy = smoothstep(0.46, 0.54, smoothstep(0.76, 0.93, l.lightness) * (1 - l.tension * 0.45)) * l.awake;
         if (l.awake < 0.5) {
             distance = arc(eye - float2(0, 0.0), 0.095, -0.045, 0.022);
         } else {
-            float radius = 0.068 + 0.030 * l.tension;
-            float round = capsule(eye, max(0.105 * open - 0.02, 0.0), radius * mix(0.55, 1.0, saturate(open * 1.6)));
-            float laughing = arc(eye - float2(0, -0.02), 0.095, 0.085, 0.030);
+            float radius = 0.061 + 0.027 * l.tension;
+            float round = capsule(eye, max(0.095 * open - 0.018, 0.0), radius * mix(0.55, 1.0, saturate(open * 1.6)));
+            float laughing = arc(eye - float2(0, -0.02), 0.085, 0.076, 0.027);
             distance = mix(round, laughing, joy);
             // Tired lids and worried brows cut the eye from above.
             float worry = saturate((0.42 - l.lightness) * 2.4);
-            float lid = f.y - (0.05 + 0.16 * open - 0.05 * worry - worry * 0.42 * (abs(f.x) - 0.285) * 1.0);
+            float lid = f.y - (0.05 + 0.16 * open - 0.05 * worry - worry * 0.42 * (abs(f.x) - 0.25));
             distance = max(distance, mix(-1.0, lid, saturate(worry + l.sleepy)));
         }
         float ink = (1 - smoothstep(-soft, soft, distance)) * shown;
@@ -222,14 +223,14 @@ namespace {
             // Mouth: up when light, down when heavy, unsteady when wired.
             float mood = (l.lightness - 0.45) * 2;
             float2 m = f - float2(0, -0.215 - 0.03 * mood);
-            m.y += 0.016 * l.tension * sin(m.x * 46 + time * 2);
-            float width = 0.10 + 0.075 * abs(mood);
-            float mouth = arc(m, width, -0.115 * mood, 0.019);
-            if (mood > 0.72) mouth = min(mouth, max(length(m / float2(width, 0.125)) * 0.1 - 0.1, m.y));
+            m.y += 0.013 * smoothstep(0.55, 1.0, l.tension) * (1 - smoothstep(0.55, 0.72, mood)) * sin(m.x * 46 + time * 2);
+            float width = 0.085 + 0.045 * abs(mood);
+            float mouth = arc(m, width, -0.085 * mood, 0.018);
+            if (mood > 0.72) mouth = min(mouth, max(length(m / float2(width, 0.092)) * 0.1 - 0.1, m.y));
             result = mix(result, dark, (1 - smoothstep(-soft, soft, mouth)) * shown);
             // Cheeks on good days.
             float2 cheek = (float2(abs(f.x) - 0.47, f.y + 0.13)) / float2(0.13, 0.08);
-            result = mix(result, float3(1, 0.62, 0.66), exp(-dot(cheek, cheek) * 1.4) * 0.42 * saturate(mood * 1.3) * shown);
+            result = mix(result, float3(1, 0.62, 0.66), exp(-dot(cheek, cheek) * 1.4) * 0.10 * saturate(mood * 1.3) * shown);
         }
     }
 
@@ -238,15 +239,15 @@ namespace {
 
     // One light for each thing you are grateful for. They pass behind and in front.
     for (int i = 0; i < 3; i++) {
-        float there = saturate(l.lights - float(i)) * ease((l.assembly - 0.8) / 0.2);
+        float there = saturate(l.lights - float(i)) * ease((l.assembly - 0.72) / 0.28);
         if (there <= 0) continue;
         float turn = time * 0.45 + 2.0944 * float(i) + l.phase;
         float2 spot = float2(cos(turn) * 0.86, sin(turn) * 0.44 - 0.02 + 0.06 * cos(turn + float(i)));
         float front = -sin(turn);
         float scale = 0.8 + 0.25 * front;
         float away = length(p - spot);
-        float core = 1 - smoothstep(0.034 * scale - pixel, 0.034 * scale + pixel, away);
-        float glow = exp(-away * away / (0.0085 * scale)) * 0.55;
+        float core = 1 - smoothstep(0.026 * scale - pixel, 0.026 * scale + pixel, away);
+        float glow = exp(-away * away / (0.0045 * scale)) * 0.42;
         float visible = front > 0 ? 1 : 1 - alpha;
         float amount = saturate(core + glow) * there * visible;
         light = light * (1 - core * there * visible) + float3(1, 0.93, 0.74) * amount;

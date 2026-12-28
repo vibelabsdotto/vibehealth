@@ -41,9 +41,8 @@ struct SleepView: View {
                 Spacer()
                 if let selected, let stage = night.spans.first(where: { selected >= $0.start && selected < $0.end })?.stage {
                     Text(stage.name).font(.subheadline.weight(.medium))
-                } else {
-                    Text("\(night.start.formatted(date: .omitted, time: .shortened)) – \(night.end.formatted(date: .omitted, time: .shortened))")
-                        .font(.subheadline).monospacedDigit().foregroundStyle(Color.muted)
+                } else if night.spans.isEmpty {
+                    Text(night.times).font(.subheadline).monospacedDigit().foregroundStyle(Color.muted)
                 }
             }
             if !night.spans.isEmpty { NightGraph(night: night, selected: $selected).padding(.top, 14).padding(.bottom, 12) }

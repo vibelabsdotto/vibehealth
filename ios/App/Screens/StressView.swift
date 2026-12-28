@@ -136,11 +136,11 @@ struct StressCurve: View {
         }
     }
 
-    /// Mean of 25 minutes around each point. The single five minutes only flicker.
+    /// Mean of 15 minutes around each point. The single five minutes only flicker.
     private var smooth: [(date: Date, level: Double?)] {
         levels.indices.map { index in
             guard levels[index].level != nil else { return (levels[index].date, nil) }
-            let around = levels[max(index - 2, 0)...min(index + 2, levels.count - 1)].compactMap(\.level)
+            let around = levels[max(index - 1, 0)...min(index + 1, levels.count - 1)].compactMap(\.level)
             return (levels[index].date, Statistics.mean(around))
         }
     }
@@ -153,7 +153,7 @@ struct StressCurve: View {
         }
         let low = Stress.Zone.low.tint, medium = Stress.Zone.medium.tint, high = Stress.Zone.high.tint
         let colours = { (opacity: Double) in
-            Gradient(stops: [.init(color: high.opacity(opacity), location: 0.12), .init(color: medium.opacity(opacity), location: 0.5), .init(color: low.opacity(opacity), location: 0.84)])
+            Gradient(stops: [(high, 2.06), (medium, 1.94), (medium, 1.06), (low, 0.94)].map { .init(color: $0.0.opacity(opacity), location: place(start, $0.1).y / size.height) })
         }
         let top = CGPoint(x: 0, y: 0), bottom = CGPoint(x: 0, y: size.height)
         var pieces: [[CGPoint]] = [[]]
@@ -161,12 +161,6 @@ struct StressCurve: View {
             if let level = point.level { pieces[pieces.count - 1].append(place(point.date, level)) } else if pieces.last?.isEmpty == false { pieces.append([]) }
         }
         pieces.removeAll(where: \.isEmpty)
-        for (piece, next) in zip(pieces, pieces.dropFirst()) {
-            var bridge = Path()
-            bridge.move(to: piece.last!)
-            bridge.addLine(to: next.first!)
-            context.stroke(bridge, with: .color(.white.opacity(0.22)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [0.5, 5]))
-        }
         for piece in pieces {
             guard piece.count > 1 else {
                 context.fill(Path(ellipseIn: CGRect(x: piece[0].x - 1.5, y: piece[0].y - 1.5, width: 3, height: 3)), with: .linearGradient(colours(1), startPoint: top, endPoint: bottom))

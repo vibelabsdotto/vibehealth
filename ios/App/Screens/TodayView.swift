@@ -85,10 +85,10 @@ struct TodayView: View {
     private func horizon(_ day: Day, _ level: Level) -> some View {
         let line = model.line(key)
         return VStack(alignment: .leading, spacing: 0) {
-            HorizonHero(line: line, level: level, score: day.score, nights: nights(day), rise: rise, beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, fade: fade,
+            HorizonHero(line: line, level: level, score: day.score, nights: nights(day), rise: rise, rate: isCurrent ? model.heartbeat?.rate : nil, beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, fade: fade,
                         read: { read(line, day, at: $0) }) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Erholung").font(.headline).foregroundStyle(Color.ink.opacity(0.85))
+                    HeroTitle(isOpen: !day.isEmpty).foregroundStyle(Color.ink.opacity(0.85))
                     Text(level.name).font(.title.weight(.bold)).opacity(isTextShown ? 1 : 0)
                 }
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
@@ -106,12 +106,10 @@ struct TodayView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
+                if model.isMoodEnabled, !day.isEmpty || isCurrent { CreatureCard(model: model, key: key) }
                 if !day.isEmpty {
                     night(day)
                     stress(day)
-                }
-                if model.isMoodEnabled, !day.isEmpty || isCurrent { CreatureCard(model: model, key: key) }
-                if !day.isEmpty {
                     biomarkers(day)
                     activities(day)
                 }
@@ -138,7 +136,7 @@ struct TodayView: View {
 
     private func filled(_ day: Day, _ level: Level) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            LevelHero(level: level, score: day.score, nights: nights(day), text: sentence(day), rise: rise, isTextShown: isTextShown,
+            LevelHero(level: level, score: day.score, nights: nights(day), text: sentence(day), rating: model.rating(.recovery, key), yesterday: isCurrent ? "Gestern" : "Davor", rise: rise, isTextShown: isTextShown,
                       beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, height: heroHeight, fade: fade)
                 .modifier(HeroButton(day: day, level: level, text: sentence(day), space: space) { navigator.path = [.recovery] })
                 .visualEffect { [reduceMotion] content, proxy in
@@ -148,21 +146,23 @@ struct TodayView: View {
                 .background(alignment: .top) { Color.black.frame(height: 600).offset(y: -600) }
             VStack(alignment: .leading, spacing: 30) {
                 if isCurrent { StatusLine(model: model) }
-                if typeSize.isAccessibilitySize { Text(sentence(day)).font(.title3.weight(.medium)) }
-                recoveryRating
+                if typeSize.isAccessibilitySize {
+                    Text(sentence(day)).font(.title3.weight(.medium))
+                    recoveryRating
+                }
                 if day.isEmpty { empty } else {
                     HStack(alignment: .top, spacing: 20) {
                         sleepTile(day)
                         strainTile(day)
                     }
                 }
+                if model.isMoodEnabled, !day.isEmpty || isCurrent { CreatureCard(model: model, key: key) }
                 if day.curve.tellsADay {
                     Button { navigator.path = [.heart] } label: { DayBars(day: day) }.buttonStyle(.quiet)
                 }
-                night(day)
-                stress(day)
-                if model.isMoodEnabled, !day.isEmpty || isCurrent { CreatureCard(model: model, key: key) }
                 if !day.isEmpty {
+                    night(day)
+                    stress(day)
                     biomarkers(day)
                     activities(day)
                 }
@@ -231,7 +231,7 @@ struct TodayView: View {
             Block {
                 Text(title).font(.cardTitle).foregroundStyle(Color.muted)
                 Amount(value: value, unit: unit, font: .system(size: look == .horizon ? 38 : 46, weight: .bold).monospacedDigit()).padding(.top, 2)
-                Meter(value: meter * rise, target: target, tint: Level(model.day(key).score).tint).padding(.top, 6)
+                Meter(value: meter * rise, target: target, tint: Color(hex: 0xD4D4D8)).padding(.top, 6)
                 if let rating { RatingLabel(rating: rating, metric: .performance, hasAverage: false).padding(.top, 10) }
                 Text(line).font(.footnote).foregroundStyle(Color.muted).lineLimit(2).multilineTextAlignment(.leading).padding(.top, rating == nil ? 9 : 3)
                 Spacer(minLength: 0)
@@ -263,10 +263,12 @@ struct TodayView: View {
             HStack {
                 Text("Biomarker").font(.headline)
                 Spacer()
-                Button("Alle") { navigator.tab = .biomarkers }.font(.subheadline.weight(.medium)).foregroundStyle(Color.muted)
-                    .frame(minWidth: 44, minHeight: 32, alignment: .trailing).contentShape(Rectangle())
+                Button { navigator.tab = .biomarkers } label: {
+                    Text("Alle").font(.subheadline.weight(.medium)).foregroundStyle(Color.muted).frame(minWidth: 64, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
+                }
+                .buttonStyle(.quiet)
             }
-            .padding(.bottom, look == .level ? 8 : 0)
+            .padding(.vertical, -6).padding(.bottom, look == .level ? 8 : 0)
             Rows {
                 if isCurrent, let heartbeat = model.heartbeat {
                     Button { navigator.path = [.heart] } label: { PulseRow(rate: heartbeat.rate, beat: model.lastHeartbeat, range: day.curve.range) }
@@ -373,6 +375,17 @@ extension EnvironmentValues {
     @Entry var look = Look.horizon
 }
 
+/// Says that there is more behind the number.
+struct HeroTitle: View {
+    var isOpen: Bool
+    var body: some View {
+        HStack(spacing: 5) {
+            Text("Erholung").font(.headline)
+            if isOpen { Image(systemName: "chevron.right").font(.caption.weight(.bold)).opacity(0.7) }
+        }
+    }
+}
+
 /// A card on the horizon, a plain section on the sheet.
 struct Block<Content: View>: View {
     @ViewBuilder var content: Content
@@ -476,7 +489,6 @@ struct MetricRow: View {
     var metric: Metric
     var key: DayKey
     var action: () -> Void
-    @Environment(\.level) private var level
     @Environment(\.look) private var look
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -502,7 +514,7 @@ struct MetricRow: View {
                 }
                 Spacer(minLength: 6)
                 if value != nil, !typeSize.isAccessibilitySize {
-                    Spark(values: model.values(metric, through: key, count: 14), tint: level.tint).frame(width: 64, height: 26)
+                    Spark(values: model.values(metric, through: key, count: 14), tint: rating?.dotTint ?? Color(hex: 0xC7C7CC)).frame(width: 64, height: 26)
                 }
                 Amount(value: value.map(metric.text), unit: metric.unit, font: .rowNumber).frame(minWidth: 72, alignment: .trailing).layoutPriority(1)
             }

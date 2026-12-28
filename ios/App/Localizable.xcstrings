@@ -51,6 +51,26 @@
         }
       }
     },
+    "%@ %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@%%"
+          }
+        }
+      }
+    },
+    "%@ %@ %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@%%"
+          }
+        }
+      }
+    },
     "%@ geschlafen, %@ gebraucht": {
       "localizations": {
         "en": {
@@ -230,16 +250,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "/min"
-          }
-        }
-      }
-    },
-    "0 ist schwer, 100 ist leicht.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "0 is heavy, 100 is light."
           }
         }
       }
@@ -604,6 +614,16 @@
         }
       }
     },
+    "Aus %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made of %@"
+          }
+        }
+      }
+    },
     "Band": {
       "localizations": {
         "en": {
@@ -650,6 +670,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Make the strap buzz"
+          }
+        }
+      }
+    },
+    "Bearbeiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
           }
         }
       }
@@ -884,16 +914,6 @@
         }
       }
     },
-    "Dankbar für: %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grateful for: %@"
-          }
-        }
-      }
-    },
     "Dankbarkeit": {
       "localizations": {
         "en": {
@@ -984,6 +1004,16 @@
         }
       }
     },
+    "Davor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before"
+          }
+        }
+      }
+    },
     "Davor %@ %%": {
       "localizations": {
         "en": {
@@ -1064,16 +1094,6 @@
         }
       }
     },
-    "Dein Körper hat ihm Farbe und Form gegeben. Ein Gesicht bekommt es von dir.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your body gave it colour and shape. Its face comes from you."
-          }
-        }
-      }
-    },
     "Dein Puls zieht die Linie.": {
       "localizations": {
         "en": {
@@ -1150,6 +1170,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your WHOOP strap, your data. Recovery, sleep, strain and every biomarker, straight from the strap to your iPhone."
+          }
+        }
+      }
+    },
+    "Dein Wesen schläft noch. Mit deinem Eintrag wacht es auf.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your creature is still asleep. Your entry wakes it up."
           }
         }
       }
@@ -1594,6 +1624,16 @@
         }
       }
     },
+    "Eintragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write"
+          }
+        }
+      }
+    },
     "Einträge": {
       "localizations": {
         "en": {
@@ -1660,6 +1700,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recovery still open. %@"
+          }
+        }
+      }
+    },
+    "Erholung, %lld Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery, %lld days"
           }
         }
       }
@@ -1904,16 +1954,6 @@
         }
       }
     },
-    "Gelbe Tage": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yellow days"
-          }
-        }
-      }
-    },
     "Gemessen": {
       "localizations": {
         "en": {
@@ -1994,6 +2034,16 @@
         }
       }
     },
+    "Gestern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday"
+          }
+        }
+      }
+    },
     "Gestern %@ %%": {
       "localizations": {
         "en": {
@@ -2060,16 +2110,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Height"
-          }
-        }
-      }
-    },
-    "Grüne Tage": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Green days"
           }
         }
       }
@@ -2240,6 +2280,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Average over the day"
+          }
+        }
+      }
+    },
+    "Im Schnitt, von 0 schwer bis 100 leicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On average, from 0 heavy to 100 light"
           }
         }
       }
@@ -3094,12 +3144,32 @@
         }
       }
     },
+    "Pkt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pts"
+          }
+        }
+      }
+    },
     "Puls": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Heart rate"
+          }
+        }
+      }
+    },
+    "Puls %lld bpm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate %lld bpm"
           }
         }
       }
@@ -3180,16 +3250,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cycling"
-          }
-        }
-      }
-    },
-    "Rote Tage": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Red days"
           }
         }
       }
@@ -4344,12 +4404,32 @@
         }
       }
     },
+    "davor %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "before %@"
+          }
+        }
+      }
+    },
     "gelb": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "yellow"
+          }
+        }
+      }
+    },
+    "gelbe Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "yellow days"
           }
         }
       }
@@ -4380,6 +4460,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "green"
+          }
+        }
+      }
+    },
+    "grüne Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "green days"
           }
         }
       }
@@ -4444,22 +4534,22 @@
         }
       }
     },
+    "rote Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "red days"
+          }
+        }
+      }
+    },
     "ruhig": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "calm"
-          }
-        }
-      }
-    },
-    "statt %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "instead of %@"
           }
         }
       }

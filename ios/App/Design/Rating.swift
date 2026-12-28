@@ -20,6 +20,8 @@ nonisolated struct Rating: Equatable, Sendable {
 
     /// For large type, where grey would look switched off.
     var figureTint: Color { tint == .muted ? .ink : tint }
+    /// For a dot at the end of a line.
+    var dotTint: Color { tint == .muted ? Color(hex: 0xC7C7CC) : tint }
 
     var words: String {
         if let name { return name }
@@ -68,6 +70,18 @@ nonisolated extension Metric {
         }
     }
 
+    /// With its unit, for running text.
+    func full(_ value: Double) -> String {
+        switch unit {
+        case "%": String(localized: "\(text(value)) %")
+        case let unit?: "\(text(value)) \(unit)"
+        case nil: text(value)
+        }
+    }
+
+    /// Two percentages are points apart.
+    var step: String? { unit == "%" ? String(localized: "Pkt.") : unit }
+
     /// The distance in the unit of the metric, always with its sign.
     func difference(_ value: Double) -> String {
         let shown = text(abs(value)).replacingOccurrences(of: "+", with: "")
@@ -94,7 +108,7 @@ struct RatingLabel: View {
             Image(systemName: rating.symbol).font(.system(size: 8, weight: .heavy)).frame(width: 10)
             // The average gives way before the words are cut.
             ViewThatFits(in: .horizontal) {
-                if hasAverage { Text("\(rating.words) \(Text("Ø \(metric.text(rating.average))").foregroundStyle(Color.muted).fontWeight(.regular))") }
+                if hasAverage { Text("\(rating.words) \(Text("Ø \(metric.unit == "h" ? metric.full(rating.average) : metric.text(rating.average))").foregroundStyle(Color.muted).fontWeight(.regular))") }
                 Text(rating.words)
             }
         }
@@ -113,10 +127,10 @@ struct ComparisonCard: View {
         if let value = model.value(metric, key), let rating = model.rating(metric, key) {
             Card {
                 HStack(alignment: .top, spacing: 16) {
-                    side("Zu deinem Schnitt", metric.shown(value) - metric.shown(rating.average), base: rating.average, tint: rating.figureTint)
+                    side("Zu deinem Schnitt", metric.shown(value) - metric.shown(rating.average), base: String(localized: "Ø \(metric.full(rating.average))"), tint: rating.figureTint)
                     if let yesterday = rating.yesterday {
                         Rectangle().fill(Color.hairline).frame(width: 1)
-                        side("Zum Tag davor", metric.shown(value) - metric.shown(yesterday), base: yesterday, tint: tint(metric.shown(value) - metric.shown(yesterday), average: rating.average))
+                        side("Zum Tag davor", metric.shown(value) - metric.shown(yesterday), base: String(localized: "davor \(metric.full(yesterday))"), tint: tint(metric.shown(value) - metric.shown(yesterday), average: rating.average))
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -124,15 +138,15 @@ struct ComparisonCard: View {
         }
     }
 
-    private func side(_ title: LocalizedStringKey, _ difference: Double, base: Double, tint: Color) -> some View {
+    private func side(_ title: LocalizedStringKey, _ difference: Double, base: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).font(.cardTitle).foregroundStyle(Color.muted)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(metric.difference(difference)).font(.cardNumber)
-                if let unit = metric.unit { Text(unit).font(.subheadline.weight(.medium)) }
+                if let unit = metric.step { Text(unit).font(.subheadline.weight(.medium)) }
             }
             .foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.7)
-            Text("statt \(metric.text(base))").font(.footnote).monospacedDigit().foregroundStyle(Color.muted)
+            Text(base).font(.footnote).monospacedDigit().foregroundStyle(Color.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)

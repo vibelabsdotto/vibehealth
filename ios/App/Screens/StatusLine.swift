@@ -128,18 +128,18 @@ struct OldMemorySheet: View {
             Text("Auf deinem Band liegen alte Daten").font(.title2.weight(.bold))
             Text(model.oldMemory.map { String(localized: "Sie stammen vom \(StatusLine.month($0)). Das Band gibt Altes immer zuerst her, das dauert Stunden. So lange kommt nichts Neues an.") } ?? "")
                 .foregroundStyle(Color.muted).padding(.top, 8)
+            Text("Verworfenes ist auf dem Band weg. Frühere Tage holst du besser aus deinem WHOOP-Konto, dort sind sie schon ausgewertet.")
+                .padding(.top, 12)
+            Button { openURL(URL(string: "https://github.com/vibelabsdotto/vibehealth#whoop-history")!) } label: {
+                Text("So geht das").font(.subheadline.weight(.semibold)).underline().frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.quiet)
             VStack(spacing: 10) {
                 Button("Verwerfen und neu starten") { decide(fetch: false) }.buttonStyle(.prominent)
                 Button { decide(fetch: true) } label: { Text("Trotzdem übertragen").font(.headline).frame(maxWidth: .infinity, minHeight: 50).contentShape(Rectangle()) }
                     .buttonStyle(.quiet)
             }
-            .padding(.top, 26)
-            Text("Verworfenes ist auf dem Band weg. Frühere Tage holst du besser aus deinem WHOOP-Konto, dort sind sie schon ausgewertet.")
-                .font(.footnote).foregroundStyle(Color.muted).padding(.top, 14)
-            Button { openURL(URL(string: "https://github.com/vibelabsdotto/vibehealth#whoop-history")!) } label: {
-                Text("So geht das").font(.footnote.weight(.semibold)).underline().frame(minHeight: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.quiet)
+            .padding(.top, 14)
         }
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 24).padding(.top, 34).padding(.bottom, 8)

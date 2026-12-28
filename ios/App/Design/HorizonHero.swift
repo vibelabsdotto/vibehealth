@@ -152,6 +152,8 @@ struct HorizonHero<Title: View>: View {
     var score: Int?
     var nights: Int?
     var rise: Double
+    /// The pulse of this moment.
+    var rate: Int?
     var beat: Date?
     var isMoving: Bool
     var fade: Fade
@@ -187,7 +189,10 @@ struct HorizonHero<Title: View>: View {
                 return content.offset(y: still ? 0 : y > 0 ? -y * 0.7 : -y * 0.8)
             }
             Ground(heights: Heights(values: line.heights), known: line.known, growth: rise)
-            if !line.isEmpty { dot }
+            if !line.isEmpty {
+                dot
+                caption
+            }
             ForEach(line.marks, id: \.x) { mark in
                 Text(mark.text).font(.label).monospacedDigit().foregroundStyle(Color.faint).fixedSize().position(x: width * mark.x, y: Self.height - 14)
             }
@@ -198,6 +203,22 @@ struct HorizonHero<Title: View>: View {
         .contentShape(Rectangle())
         .gesture(HorizontalPan(isEnabled: !line.isEmpty) { x in scrub = min(max(x / width, 0), line.until) } onEnd: { withAnimation(.easeOut(duration: 0.2)) { scrub = nil } })
         .sensoryFeedback(.selection, trigger: scrub.map { Int($0 * 72) }) { $0 != nil && $1 != nil }
+    }
+
+    /// Names the line, just above its quiet start.
+    private var caption: some View {
+        let peak = line.heights.prefix(DayLine.count * 3 / 10).max() ?? 0
+        return Text(name).font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(Color.ink.opacity(0.85))
+            .dynamicTypeSize(...DynamicTypeSize.xLarge).fixedSize()
+            .offset(x: 20, y: Self.point(0, peak, width: width).y - 27).opacity(rise > 0.98 && scrub == nil ? 1 : 0)
+            .allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    private var name: String {
+        switch line.source {
+        case .pulse: rate.map { String(localized: "Puls \($0) bpm") } ?? String(localized: "Puls")
+        case let .recovery(_, days): String(localized: "Erholung, \(days) Tage")
+        }
     }
 
     private var dot: some View {

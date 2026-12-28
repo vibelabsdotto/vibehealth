@@ -120,6 +120,10 @@ struct StageBar: View {
     }
 }
 
+extension Night {
+    var times: String { "\(start.formatted(date: .omitted, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))" }
+}
+
 /// The night on the day's page: its course, then share and length of every stage.
 struct NightSummary: View {
     var night: Night
@@ -129,8 +133,8 @@ struct NightSummary: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("Deine Nacht").font(.headline)
                 Spacer()
-                Text("\(night.start.formatted(date: .omitted, time: .shortened)) – \(night.end.formatted(date: .omitted, time: .shortened))")
-                    .font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(Color.muted)
+                // The graph carries its own times.
+                if night.spans.isEmpty { Text(night.times).font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(Color.muted) }
             }
             if night.spans.isEmpty { StageBar(night: night, height: 22) } else { NightGraph(night: night, selected: .constant(nil), height: 104, hasNames: false).allowsHitTesting(false) }
             if night.hasStages {

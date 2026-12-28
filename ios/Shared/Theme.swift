@@ -55,7 +55,7 @@ extension Color {
     nonisolated static let paper = Color.black
     nonisolated static let ink = Color(hex: 0xF5F5F5)
     nonisolated static let muted = Color(hex: 0xA3A3A3)
-    nonisolated static let faint = Color(hex: 0x6B6B6B)
+    nonisolated static let faint = Color(hex: 0x87878C)
     nonisolated static let card = Color.white.opacity(0.085)
     nonisolated static let track = Color.white.opacity(0.14)
     nonisolated static let hairline = Color.white.opacity(0.10)

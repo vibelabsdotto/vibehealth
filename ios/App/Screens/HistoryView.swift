@@ -21,8 +21,8 @@ struct HistoryView: View {
                         .scrollIndicators(.hidden)
                         .padding(.horizontal, -Layout.margin)
                         .padding(.vertical, 6)
-                        Card { TrendChart(model: model, metric: metric, end: today, period: period, height: 210) }
                         Picker("Zeitraum", selection: $period) { ForEach(Period.allCases) { Text($0.title).tag($0) } }.pickerStyle(.segmented)
+                        Card { TrendChart(model: model, metric: metric, end: today, period: period, height: 210) }
                         summary(today)
                         calendar(today)
                     } else {
@@ -68,7 +68,7 @@ struct HistoryView: View {
                 Rows {
                     // A comparison needs enough on both sides to mean anything.
                     if let past = Statistics.mean(earlier), earlier.count * 2 >= period.rawValue, values.count * 2 >= period.rawValue {
-                        FactRow(title: "Zum Zeitraum davor", value: change(mean - past), unit: metric == .sleep ? "min" : metric.unit)
+                        FactRow(title: "Zum Zeitraum davor", value: change(mean - past), unit: metric == .sleep ? "min" : metric.step)
                     }
                     FactRow(title: "Spanne", value: "\(metric.text(values.min()!)) – \(metric.text(values.max()!))", unit: metric.unit)
                     FactRow(title: "Tage mit Daten", value: String(localized: "\(values.count) von \(period.rawValue)"))

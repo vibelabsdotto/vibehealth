@@ -9,7 +9,7 @@ struct StrainView: View {
     var body: some View {
         let day = model.day(key), target = day.score.map(Load.target)
         DetailPage(title: "Belastung") {
-            Figure(value: day.strain.map { Words.number($0, digits: 1) }, line: line(day, target))
+            Figure(value: day.strain.map { Words.number($0, digits: 1) }, unit: String(localized: "von 21"), line: line(day, target))
         } content: {
             if let strain = day.strain {
                 Card {

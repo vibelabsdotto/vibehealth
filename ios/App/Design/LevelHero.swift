@@ -28,6 +28,8 @@ struct LevelHero: View {
     var score: Int?
     var nights: Int?
     var text: String
+    var rating: Rating?
+    var yesterday: LocalizedStringKey
     var rise: Double
     var isTextShown: Bool
     var beat: Date?
@@ -79,22 +81,42 @@ struct LevelHero: View {
 
     /// Green days stand below the surface as a whole. On the others the number floats in it.
     private var words: some View {
-        let isBelow = share >= 0.67, number = Self.numberTop(share, height: height)
+        let isBelow = share >= 0.67, number = Self.numberTop(share, height: height), hasRoom = height - number - Self.digits > 60
         return ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Erholung").font(.headline).opacity(0.8)
+                    HeroTitle(isOpen: score != nil).opacity(0.8)
                     Text(level.name).font(.title.weight(.bold)).opacity(isTextShown ? 1 : 0)
                 }
                 if !isBelow { sentence }
+                if !hasRoom { comparison }
             }
             .frame(height: number - 16, alignment: .bottomLeading)
             ScoreNumber(score: score, nights: nights, rise: rise, size: 200).offset(x: -5, y: number)
-            if isBelow { sentence.offset(y: number + Self.digits + 14) }
+            VStack(alignment: .leading, spacing: 8) {
+                if isBelow { sentence }
+                if hasRoom { comparison }
+            }
+            .offset(y: number + Self.digits + 16)
         }
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    /// In the colour of its surroundings, because green on yellow cannot be read.
+    @ViewBuilder private var comparison: some View {
+        if let rating, !typeSize.isAccessibilitySize {
+            HStack(spacing: 8) {
+                HStack(spacing: 5) {
+                    Image(systemName: rating.symbol).font(.system(size: 8, weight: .heavy))
+                    Text(rating.words).fontWeight(.semibold)
+                }
+                Text("Ø \(Words.number(rating.average)) %").opacity(0.75)
+                if let before = rating.yesterday { Text("\(Text(yesterday)) \(Words.number(before)) %").opacity(0.75) }
+            }
+            .font(.footnote.weight(.medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8).opacity(isTextShown ? 1 : 0)
+        }
     }
 
     @ViewBuilder private var sentence: some View {
