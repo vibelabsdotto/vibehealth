@@ -49,12 +49,11 @@ struct StrainView: View {
     }
 
     private func line(_ day: Day, _ target: ClosedRange<Double>?) -> String {
-        // Counts with what is on screen, so that the difference adds up.
-        guard let strain = day.strain.map({ ($0 * 10).rounded() / 10 }) else { return String(localized: "Dafür fehlt noch Puls.") }
-        let word = Words.strain(strain)
+        guard let strain = day.strain?.rounded() else { return String(localized: "Dafür fehlt noch Puls.") }
+        let word = Words.strain(day.strain!)
         guard let target else { return word }
         if strain > target.upperBound { return String(localized: "\(word), mehr als deine Erholung hergibt") }
-        return strain < target.lowerBound ? String(localized: "\(word), bis zum Ziel fehlen \(Words.number(target.lowerBound - strain, digits: 1))") : String(localized: "\(word), genau im Ziel")
+        return strain < target.lowerBound ? String(localized: "\(word), bis zum Ziel fehlen \(Words.number(target.lowerBound - strain, digits: 0))") : String(localized: "\(word), genau im Ziel")
     }
 
     private func zones(_ day: Day) -> some View {

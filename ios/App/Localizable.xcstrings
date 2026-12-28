@@ -141,6 +141,16 @@
         }
       }
     },
+    "%@, aus %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, made of %@"
+          }
+        }
+      }
+    },
     "%@, bis zum Ziel fehlen %@": {
       "localizations": {
         "en": {
@@ -614,16 +624,6 @@
         }
       }
     },
-    "Aus %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Made of %@"
-          }
-        }
-      }
-    },
     "Band": {
       "localizations": {
         "en": {
@@ -944,16 +944,6 @@
         }
       }
     },
-    "Das ist dein %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This is your %@."
-          }
-        }
-      }
-    },
     "Das ist dein Herz.": {
       "localizations": {
         "en": {
@@ -974,22 +964,22 @@
         }
       }
     },
+    "Das ist dein Vibe.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is your vibe."
+          }
+        }
+      }
+    },
     "Das ist meins": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This one is mine"
-          }
-        }
-      }
-    },
-    "Das von heute wecken": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wake today's"
           }
         }
       }
@@ -1094,12 +1084,12 @@
         }
       }
     },
-    "Dein Körper gibt ihm Farbe und Form. Deine Stimmung und drei Dinge, für die du dankbar bist, wecken es auf. Ändern kannst du es jederzeit.": {
+    "Dein Körper gibt ihm Farbe und Form, deine Stimmung das Gesicht. Dazu drei Dinge, für die du dankbar bist. Ändern kannst du es jederzeit.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your body gives it colour and shape. Your mood and three things you are grateful for wake it up. You can change this any time."
+            "value": "Your body gives it colour and shape, your mood its face. Add three things you are grateful for. You can change this any time."
           }
         }
       }
@@ -1174,42 +1164,42 @@
         }
       }
     },
+    "Dein Vibe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your vibe"
+          }
+        }
+      }
+    },
+    "Dein Vibe entsteht aus deinem Tag und dem, was du einträgst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your vibe is made of your day and what you write."
+          }
+        }
+      }
+    },
+    "Dein Vibe von heute": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your vibe today"
+          }
+        }
+      }
+    },
     "Dein WHOOP-Band, deine Daten. Erholung, Schlaf, Belastung und alle Biomarker, direkt vom Band auf dein iPhone.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your WHOOP strap, your data. Recovery, sleep, strain and every biomarker, straight from the strap to your iPhone."
-          }
-        }
-      }
-    },
-    "Dein Wesen schläft noch. Mit deinem Eintrag wacht es auf.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your creature is still asleep. Your entry wakes it up."
-          }
-        }
-      }
-    },
-    "Dein Wesen von diesem Tag": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your creature of this day"
-          }
-        }
-      }
-    },
-    "Dein Wesen von heute": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your creature of today"
           }
         }
       }
@@ -1724,7 +1714,7 @@
         }
       }
     },
-    "Erholung, Schlaf, Stress und Belastung geben ihm Farbe und Form. Deine Stimmung gibt ihm ein Gesicht, und für alles, wofür du dankbar bist, bekommt es ein Licht.": {
+    "Erholung, Schlaf, Stress und Belastung geben ihm Farbe und Form. Deine Stimmung gibt ihm ein Gesicht, und für alles, wofür du dankbar bist, bekommt er ein Licht.": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -1760,16 +1750,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "It is bound to another app. Close the WHOOP app completely and try again."
-          }
-        }
-      }
-    },
-    "Es schläft noch": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Still asleep"
           }
         }
       }
@@ -2374,12 +2354,12 @@
         }
       }
     },
-    "Jeder Tag wird ein Wesen": {
+    "Jeder Tag hat seinen Vibe": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every day becomes a creature"
+            "value": "Every day has its vibe"
           }
         }
       }
@@ -2960,6 +2940,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No history yet"
+          }
+        }
+      }
+    },
+    "Noch kein Vibe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No vibe yet"
           }
         }
       }
@@ -3674,12 +3664,12 @@
         }
       }
     },
-    "Stimmung, Dankbarkeit und Notizen, dazu jeden Tag ein eigenes Wesen. Niemand erinnert dich daran.": {
+    "Stimmung, Dankbarkeit und Notizen, dazu jeden Tag dein eigener Vibe. Niemand erinnert dich daran.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mood, gratitude and notes, plus a creature of its own for every day. Nobody will remind you."
+            "value": "Mood, gratitude and notes, plus your own vibe for every day. Nobody will remind you."
           }
         }
       }
@@ -3950,6 +3940,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What you discard is gone from the strap. Earlier days are better fetched from your WHOOP account, where they are already analysed."
+          }
+        }
+      }
+    },
+    "Vibe von heute erstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create today's vibe"
           }
         }
       }
@@ -4254,7 +4254,7 @@
         }
       }
     },
-    "Woraus es besteht": {
+    "Woraus er besteht": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -4314,12 +4314,12 @@
         }
       }
     },
-    "Zieh dein Wesen dorthin, wo du gerade bist.": {
+    "Zieh die Perle dorthin, wo du gerade bist.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag your creature to where you are right now."
+            "value": "Drag the pearl to where you are right now."
           }
         }
       }

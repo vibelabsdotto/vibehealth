@@ -94,7 +94,9 @@ extension AppModel {
     func rating(_ metric: Metric, _ key: DayKey) -> Rating? {
         guard let value = value(metric, key), let usual = usual(metric, before: key),
               let average = Statistics.mean((1...30).compactMap { self.value(metric, key.advanced(by: -$0)) }) else { return nil }
-        return Rating(verdict: metric.verdict(value, usual: usual), average: average, isAbove: value > average, yesterday: self.value(metric, key.advanced(by: -1)))
+        // A steady value leaves its narrow range by a hair. Under 3 % nobody would notice.
+        let isClose = abs(metric.shown(value) - metric.shown(average)) < 0.03 * abs(average)
+        return Rating(verdict: isClose ? .usual : metric.verdict(value, usual: usual), average: average, isAbove: value > average, yesterday: self.value(metric, key.advanced(by: -1)))
     }
 }
 

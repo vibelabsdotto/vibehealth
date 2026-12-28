@@ -9,7 +9,7 @@ Your WHOOP 4.0 without the WHOOP app. A native iPhone app talks to the strap dir
 - **No subscription, no WHOOP cloud.** Everything is worked out on the iPhone.
 - **Two looks.** *Horizon* draws your pulse as a skyline under the light of your recovery, *Level* fills the screen as far as you are recovered. Switch in the settings.
 - **Better or worse than usual.** Every value is measured against your own last 30 days.
-- **A journal that gives something back.** Mood, three things you are grateful for and a free note wake up a creature that is made of that day: recovery is its colour, stress its skin, sleep its eyes, your mood its face. It can be switched off, then it appears nowhere.
+- **Your vibe.** You drag a pearl to how you feel and write down three things you are grateful for. When you save, the day flows into it and it becomes a small being of its own: recovery is its colour, stress its skin, sleep its eyes, your mood its face. No two days look alike. The journal can be switched off, then it appears nowhere.
 - **German and English.**
 
 ## What it measures

@@ -42,21 +42,25 @@ namespace {
     float part(float2 p, float2 center, float radius, float r) { return ball(p, center, radius) * (radius * radius) / (r * r); }
 
     float2 droplet(int i, float assembly) {
-        float angle = 1.57 + 1.2566 * float(i) + 0.35;
-        return float2(cos(angle), sin(angle)) * 0.86 * (1 - landed(assembly, i));
+        // They spiral in.
+        float k = landed(assembly, i), angle = 1.92 + 1.2566 * float(i) + 1.7 * k;
+        return float2(cos(angle), sin(angle)) * 0.86 * (1 - k);
     }
 
     /// Above zero inside. Its root is the thickness towards the eye.
     float field(float2 p, thread const Look &l, float time, float size) {
+        // It starts as a plain pearl that gives nothing away.
+        float shape = l.assembly >= 1 ? 1 : ease((l.assembly - 0.34) / 0.34);
         float sag = (0.5 - l.lightness) * l.awake;
         // Light days stand upright, heavy ones melt a little.
         float2 stretch = float2(1.06 - 0.10 * l.stature + 0.10 * max(sag, 0.0), 0.90 + 0.14 * l.stature - 0.16 * max(sag, 0.0) + 0.05 * max(-sag, 0.0));
+        stretch = mix(float2(1), stretch, shape);
         float breath = 0.012 * sin(time * 1.5 + l.phase);
         stretch += float2(-breath, breath);
         float2 q = p / (bodyRadius * size * stretch);
         q.y += 0.04;
         // A flat foot makes it sit instead of float.
-        q.y = q.y < 0 ? q.y * 1.12 : q.y;
+        q.y = q.y < 0 ? q.y * mix(1.0, 1.12, shape) : q.y;
         float angle = atan2(q.y, q.x);
         float radius = 1
             + l.harmonics.x * cos(2 * angle + l.phase)
@@ -68,38 +72,42 @@ namespace {
         radius += 0.045 * ruffle * sin(13 * angle + time * (1.0 + 3 * ruffle));
         // Only the outline is uneven. Towards the middle the body is round, or it would show creases like a balloon.
         float reach = length(q);
-        radius = mix(1.0, radius, smoothstep(0.55, 1.0, reach));
+        radius = mix(1.0, radius, smoothstep(0.55, 1.0, reach) * shape);
         float h = 1 - reach * reach / (radius * radius);
 
         float r = bodyRadius * size;
         float lift = stretch.y * r;
         int feature = int(l.feature + 0.5);
         // Ears, tuft and feet come last.
-        float grow = l.assembly >= 1 ? 1 : ease((l.assembly - 0.42) / 0.3);
+        float grow = l.assembly >= 1 ? 1 : ease((l.assembly - 0.46) / 0.26);
+        // Even a part without size would leave a bump, so the seam grows along.
+        float seam = 0.10 * grow + 0.0001;
         float sway = 0.03 * sin(time * 1.1 + l.phase) * r;
+        if (grow <= 0) feature = 0;
         if (feature == 1) {
-            h = smax(h, part(p, float2(-0.56 * r, lift * 0.84 + sway), 0.30 * r * grow + 0.001, r), 0.10);
-            h = smax(h, part(p, float2(0.56 * r, lift * 0.84 - sway), 0.30 * r * grow + 0.001, r), 0.10);
+            h = smax(h, part(p, float2(-0.56 * r, lift * 0.84 + sway), 0.30 * r * grow + 0.001, r), seam);
+            h = smax(h, part(p, float2(0.56 * r, lift * 0.84 - sway), 0.30 * r * grow + 0.001, r), seam);
         } else if (feature == 2) {
-            for (int i = 0; i < 4; i++) h = smax(h, part(p, float2(sway * float(i) * 0.7, lift * (0.92 + 0.085 * float(i))), (0.135 - 0.018 * float(i)) * r, r), 0.10);
-            h = smax(h, part(p, float2(sway * 3.2, lift * 1.31), 0.15 * r * grow + 0.001, r), 0.10);
+            for (int i = 0; i < 4; i++) h = smax(h, part(p, float2(sway * float(i) * 0.7, lift * (0.92 + 0.085 * float(i) * grow)), (0.135 - 0.018 * float(i)) * r * grow + 0.001, r), seam);
+            h = smax(h, part(p, float2(sway * 3.2, lift * (0.92 + 0.39 * grow)), 0.15 * r * grow + 0.001, r), seam);
         } else if (feature == 3) {
-            for (int i = 0; i < 5; i++) h = smax(h, part(p, float2((0.05 * float(i * i) * 0.35 + sway * float(i) * 0.4), lift * (0.86 + 0.075 * float(i))), (0.33 - 0.062 * float(i)) * r, r), 0.10);
+            for (int i = 0; i < 5; i++) h = smax(h, part(p, float2((0.05 * float(i * i) * 0.35 + sway * float(i) * 0.4), lift * (0.86 + 0.075 * float(i) * grow)), (0.33 - 0.062 * float(i)) * r * grow + 0.001, r), seam);
         } else if (feature == 4) {
-            for (int i = -1; i < 2; i++) h = smax(h, part(p, float2(0.42 * r * float(i), lift * (1.0 - 0.13 * abs(float(i))) + sway * float(i)), 0.21 * r * grow + 0.001, r), 0.10);
+            for (int i = -1; i < 2; i++) h = smax(h, part(p, float2(0.42 * r * float(i), lift * (1.0 - 0.13 * abs(float(i))) + sway * float(i)), 0.21 * r * grow + 0.001, r), seam);
         } else if (feature == 5) {
-            h = smax(h, part(p, float2(-0.98 * r, -0.05 * lift + sway), 0.24 * r * grow + 0.001, r), 0.10);
-            h = smax(h, part(p, float2(0.98 * r, -0.05 * lift - sway), 0.24 * r * grow + 0.001, r), 0.10);
+            h = smax(h, part(p, float2(-0.98 * r, -0.05 * lift + sway), 0.24 * r * grow + 0.001, r), seam);
+            h = smax(h, part(p, float2(0.98 * r, -0.05 * lift - sway), 0.24 * r * grow + 0.001, r), seam);
         }
-        if (l.stature > 0.45) {
+        if (l.stature > 0.45 && grow > 0) {
             float out = saturate((l.stature - 0.45) * 16);
-            h = smax(h, part(p, float2(-0.33 * r, -0.87 * lift), 0.205 * r * grow * out + 0.001, r), 0.10);
-            h = smax(h, part(p, float2(0.33 * r, -0.87 * lift), 0.205 * r * grow * out + 0.001, r), 0.10);
+            h = smax(h, part(p, float2(-0.33 * r, -0.87 * lift), 0.205 * r * grow * out + 0.001, r), seam);
+            h = smax(h, part(p, float2(0.33 * r, -0.87 * lift), 0.205 * r * grow * out + 0.001, r), seam);
         }
         if (l.assembly < 1) {
             for (int i = 0; i < 5; i++) {
                 float k = landed(l.assembly, i);
-                if (k < 0.999) h = smax(h, part(p, droplet(i, l.assembly), 0.15 * ease(l.assembly * 6 - 0.2 * float(i)) + 0.001, r), 0.10);
+                float out = ease(l.assembly * 6 - 0.2 * float(i));
+                if (k < 0.999 && out > 0) h = smax(h, part(p, droplet(i, l.assembly), 0.15 * out + 0.001, r), 0.10 * out);
             }
         }
         return h;
@@ -130,7 +138,10 @@ namespace {
 
     float grown = 0;
     for (int i = 0; i < 5; i++) grown += landed(l.assembly, i) / 5;
-    float size = l.assembly >= 1 ? 1 : 0.16 + 0.84 * grown + 0.05 * sin(grown * 20) * (1 - grown);
+    float size = l.assembly >= 1 ? 1 : 0.33 + 0.67 * grown + 0.05 * sin(grown * 20) * (1 - grown);
+    // Once everything has merged it springs into shape.
+    float after = l.assembly - 0.64;
+    if (after > 0 && l.assembly < 1) size *= 1 + 0.075 * sin(after * 34) * exp(-after * 13);
 
     float h = field(p, l, time, size);
     float e = 0.004;
@@ -159,6 +170,10 @@ namespace {
     float spill = exp(-dot(ground, ground) * 1.6) * 0.14;
     float halo = exp(-max(length(p) - 0.45 * size, 0.0) * 6.0) * 0.06;
     float3 outside = body * (spill + halo);
+    if (l.assembly < 1 && after > -0.03) {
+        float wave = saturate((after + 0.03) / 0.26), away = (length(p) - 0.42 - 0.62 * ease(wave)) / (0.012 + 0.05 * wave);
+        outside += mix(body, float3(1), 0.35) * exp(-away * away) * 0.55 * (1 - wave) * (1 - wave);
+    }
 
     if (alpha > 0) {
         float depth = sqrt(max(h, 0.0));

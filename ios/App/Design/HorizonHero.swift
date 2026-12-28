@@ -226,6 +226,8 @@ struct HorizonHero<Title: View>: View {
         return Text(name).font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(Color.ink.opacity(0.85))
             .dynamicTypeSize(...DynamicTypeSize.xLarge).fixedSize()
             .offset(x: 20, y: Self.point(0, peak, width: width).y - 27).opacity(rise > 0.98 && scrub == nil ? 1 : 0)
+            // Gone before the number sinks into it.
+            .visualEffect { content, proxy in content.opacity(1 - max(0, min(-proxy.frame(in: .scrollView).minY / 26, 1))) }
             .allowsHitTesting(false).accessibilityHidden(true)
     }
 

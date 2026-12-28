@@ -36,10 +36,13 @@ struct CreatureCard: View {
         Block {
             Button { if moods.isEmpty { write() } else { isOpen = true } } label: {
                 HStack(spacing: 10) {
-                    CreatureView(creature: model.creature(key)).frame(width: 124, height: 124).padding(.vertical, -8).padding(.leading, -12)
+                    Group {
+                        if moods.isEmpty { Pearl(creature: model.creature(key)) } else { CreatureView(creature: model.creature(key)) }
+                    }
+                    .frame(width: 124, height: 124).padding(.vertical, -8).padding(.leading, -12)
                     VStack(alignment: .leading, spacing: 3) {
                         if let last = moods.last {
-                            Text(isToday ? "Dein Wesen von heute" : "Dein Wesen von diesem Tag").font(.footnote.weight(.medium)).foregroundStyle(Color.muted)
+                            Text(isToday ? "Dein Vibe von heute" : "Dein Vibe").font(.footnote.weight(.medium)).foregroundStyle(Color.muted)
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(last.words).font(.headline)
                                 Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.muted)
@@ -47,7 +50,7 @@ struct CreatureCard: View {
                             if let thing = moods.flatMap(\.gratitude).first { Gratitude(text: thing).lineLimit(2).padding(.top, 3) }
                         } else {
                             Text(isToday ? "Wie geht's dir?" : "Wie ging's dir?").font(.headline)
-                            Text("Dein Wesen schläft noch. Mit deinem Eintrag wacht es auf.").font(.subheadline).foregroundStyle(Color.muted)
+                            Text("Dein Vibe entsteht aus deinem Tag und dem, was du einträgst.").font(.subheadline).foregroundStyle(Color.muted)
                             Text("Eintragen").font(.subheadline.weight(.semibold)).foregroundStyle(Color.paper)
                                 .padding(.horizontal, 16).frame(minHeight: 36).background(Color.ink, in: .capsule).padding(.top, 8)
                         }
@@ -112,10 +115,10 @@ struct CreatureSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Layout.gap) {
                     creature.frame(maxWidth: .infinity)
-                    Text(moods.last?.words ?? String(localized: "Es schläft noch")).font(.title.weight(.bold)).frame(maxWidth: .infinity).padding(.top, -14).padding(.bottom, 10)
+                    Text(moods.last?.words ?? String(localized: "Noch kein Vibe")).font(.title.weight(.bold)).frame(maxWidth: .infinity).padding(.top, -14).padding(.bottom, 10)
                     ForEach(moods) { mood in Button { edited = mood } label: { EntryCard(mood: mood, isOnly: moods.count == 1) }.buttonStyle(.quiet) }
                     if moods.isEmpty { Button("Wie ging's dir?") { edited = .new(on: key, model: model) }.buttonStyle(.prominent).padding(.vertical, 6) }
-                    SectionTitle("Woraus es besteht")
+                    SectionTitle("Woraus er besteht")
                     Card { Rows { ForEach(Ingredient.all(day, moods: moods)) { IngredientRow(ingredient: $0) } } }
                 }
                 .padding(.horizontal, Layout.margin).padding(.bottom, 32)
@@ -134,7 +137,10 @@ struct CreatureSheet: View {
 
     /// Looks at the finger and hops when tapped.
     private var creature: some View {
-        CreatureView(creature: model.creature(key), turn: turn).frame(width: 290, height: 290).padding(.top, -10)
+        Group {
+            if model.moods(on: key).isEmpty { Pearl(creature: model.creature(key)) } else { CreatureView(creature: model.creature(key), turn: turn) }
+        }
+        .frame(width: 290, height: 290).padding(.top, -10)
             .keyframeAnimator(initialValue: 0.0, trigger: hop) { view, height in view.offset(y: -height).scaleEffect(x: 1 - height / 700, y: 1 + height / 500, anchor: .bottom) } keyframes: { _ in
                 SpringKeyframe(34, duration: 0.18, spring: .snappy)
                 SpringKeyframe(0, duration: 0.55, spring: .bouncy(duration: 0.4, extraBounce: 0.15))
@@ -234,13 +240,15 @@ struct JournalEditor: View {
     @State private var isTouching = false
     @State private var isDeleting = false
     @State private var isFinished = false
+    /// Where the pearl is on the screen.
+    @State private var pearl = CGPoint.zero
     @FocusState private var focus: Int?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             Group {
-                if isFinished { CreatureMoment(model: model, key: DayKey(mood.date)) { dismiss() }.transition(.opacity) } else { form }
+                if isFinished { CreatureMoment(model: model, key: DayKey(mood.date), origin: pearl) { dismiss() }.transition(.opacity) } else { form }
             }
             .background(Color.paper)
             .foregroundStyle(Color.ink)
@@ -253,21 +261,13 @@ struct JournalEditor: View {
 
     private var filled: [String] { thanks.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }
 
-    /// The creature as it would be with this entry.
-    private var preview: Creature {
-        var preview = model.creature(DayKey(mood.date))
-        preview.mood = (mood.lightness, mood.tension)
-        preview.gratitude = min(filled.count, 3)
-        return preview
-    }
-
     private var form: some View {
         ScrollViewReader { reader in
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(mood.words).font(.title.weight(.bold)).contentTransition(.opacity).animation(.easeOut(duration: 0.15), value: mood.words)
-                        Text("Zieh dein Wesen dorthin, wo du gerade bist.").font(.subheadline).foregroundStyle(Color.muted)
+                        Text("Zieh die Perle dorthin, wo du gerade bist.").font(.subheadline).foregroundStyle(Color.muted)
                     }
                     pad
                     VStack(alignment: .leading, spacing: 10) {
@@ -332,10 +332,12 @@ struct JournalEditor: View {
                     let size = proxy.size
                     ZStack(alignment: .topLeading) {
                         DotField(x: mood.tension, y: mood.lightness, tint: Level(model.day(DayKey(mood.date)).score).tint)
-                        CreatureView(creature: preview, turn: CGPoint(x: (mood.tension - 0.5) * 1.2, y: (mood.lightness - 0.5) * 1.2))
-                            .frame(width: 150, height: 150).scaleEffect(isTouching ? 1.1 : 1).animation(.spring(duration: 0.3, bounce: 0.4), value: isTouching)
+                        // What it will become stays a surprise until the end.
+                        Pearl(creature: model.creature(DayKey(mood.date)))
+                            .frame(width: 104, height: 104).scaleEffect(isTouching ? 1.18 : 1).animation(.spring(duration: 0.3, bounce: 0.4), value: isTouching)
                             .contentShape(Circle())
-                            // Only the creature itself is dragged. A finger next to it scrolls the page.
+                            .onGeometryChange(for: CGPoint.self) { CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) } action: { pearl = $0 }
+                            // Only the pearl itself is dragged. A finger next to it scrolls the page.
                             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("pad")).onChanged { drag in
                                 focus = nil
                                 if isTouching { move(to: drag.location, in: size) } else { withAnimation(.snappy(duration: 0.22)) { move(to: drag.location, in: size) }; isTouching = true }
@@ -418,19 +420,26 @@ struct DotField: View, Animatable {
 private struct CreatureMoment: View {
     let model: AppModel
     let key: DayKey
+    var origin: CGPoint
     var done: () -> Void
     @State private var assembly = 0.0
     @State private var isWhole = false
+    /// 1 where the pearl was let go, 0 in the middle.
+    @State private var distance = 1.0
+    @State private var center: CGPoint?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let moods = model.moods(on: key), parts = Ingredient.all(model.day(key), moods: moods)
         VStack(spacing: 0) {
             Spacer(minLength: 12)
-            CreatureView(creature: model.creature(key), assembly: assembly).frame(maxWidth: 330, maxHeight: 330)
+            CreatureView(creature: model.creature(key), assembly: assembly).frame(width: Pearl.stage, height: Pearl.stage)
+                .onGeometryChange(for: CGPoint.self) { CGPoint(x: $0.frame(in: .global).midX, y: $0.frame(in: .global).midY) } action: { if center == nil { center = $0 } }
+                .offset(x: distance * (origin.x - (center?.x ?? origin.x)), y: distance * (origin.y - (center?.y ?? origin.y)))
+                .opacity(center == nil ? 0 : 1)
             VStack(spacing: 8) {
-                Text("Das ist dein \(key.date.formatted(.dateTime.weekday(.wide))).").font(.title.weight(.bold))
-                Text("Aus \(parts.map(\.source).formatted(.list(type: .and)))").font(.subheadline).foregroundStyle(Color.muted)
+                Text("Das ist dein Vibe.").font(.title.weight(.bold))
+                Text("\(key.date.formatted(.dateTime.weekday(.wide))), aus \(parts.map(\.source).formatted(.list(type: .and)))").font(.subheadline).foregroundStyle(Color.muted)
             }
             .multilineTextAlignment(.center).padding(.top, 4).opacity(isWhole ? 1 : 0).offset(y: isWhole ? 0 : 6)
             Spacer(minLength: 12)
@@ -438,20 +447,23 @@ private struct CreatureMoment: View {
         }
         .padding(.horizontal, 24).padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task { await play(length: moods.count > 1 ? 1.1 : 1.9) }
+        .task { await play(length: moods.count > 1 ? 1.5 : 2.4) }
     }
 
     /// The first time of a day it takes its time, afterwards it is quick.
     private func play(length: Double) async {
         guard !reduceMotion else {
-            (assembly, isWhole) = (1, true)
+            (assembly, distance, isWhole) = (1, 0, true)
             return
         }
+        try? await Task.sleep(for: .milliseconds(60))
+        withAnimation(.spring(duration: 0.6, bounce: 0.22)) { distance = 0 }
+        try? await Task.sleep(for: .milliseconds(200))
         withAnimation(.linear(duration: length)) { assembly = 1 }
         // The droplets have merged, then it opens its eyes, see `landed` and `shown` in the shader.
-        try? await Task.sleep(for: .seconds(0.5 * length))
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-        try? await Task.sleep(for: .seconds(0.2 * length))
+        try? await Task.sleep(for: .seconds(0.62 * length))
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        try? await Task.sleep(for: .seconds(0.12 * length))
         withAnimation(.easeOut(duration: 0.3)) { isWhole = true }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
@@ -500,11 +512,11 @@ struct JournalView: View {
 
     private var empty: some View {
         Card {
-            CreatureView(creature: model.creature(model.currentKey)).frame(height: 230).frame(maxWidth: .infinity)
-            Text("Jeder Tag wird ein Wesen").font(.title2.weight(.bold))
-            Text("Erholung, Schlaf, Stress und Belastung geben ihm Farbe und Form. Deine Stimmung gibt ihm ein Gesicht, und für alles, wofür du dankbar bist, bekommt es ein Licht.")
+            CreatureView(creature: .example).frame(height: 230).frame(maxWidth: .infinity)
+            Text("Jeder Tag hat seinen Vibe").font(.title2.weight(.bold))
+            Text("Erholung, Schlaf, Stress und Belastung geben ihm Farbe und Form. Deine Stimmung gibt ihm ein Gesicht, und für alles, wofür du dankbar bist, bekommt er ein Licht.")
                 .font(.subheadline).foregroundStyle(Color.muted).padding(.top, 4)
-            Button("Das von heute wecken") { edited = .new(on: model.currentKey, model: model) }.buttonStyle(.prominent).padding(.top, 16)
+            Button("Vibe von heute erstellen") { edited = .new(on: model.currentKey, model: model) }.buttonStyle(.prominent).padding(.top, 16)
         }
     }
 

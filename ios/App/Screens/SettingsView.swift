@@ -18,7 +18,7 @@ struct SettingsView: View {
                 Section {
                     Toggle("Journal und Stimmung", isOn: $model.isMoodEnabled.animation()).tint(Color(hex: 0x1FB457))
                 } footer: { Group {
-                    Text(model.isMoodEnabled ? "Stimmung, Dankbarkeit und Notizen, dazu jeden Tag ein eigenes Wesen. Niemand erinnert dich daran."
+                    Text(model.isMoodEnabled ? "Stimmung, Dankbarkeit und Notizen, dazu jeden Tag dein eigener Vibe. Niemand erinnert dich daran."
                         : "Das Journal taucht nirgends mehr auf. Deine bisherigen Einträge bleiben erhalten, falls du es wieder einschaltest.")
                 }.foregroundStyle(Color.muted) }
                 if model.source == .strap {

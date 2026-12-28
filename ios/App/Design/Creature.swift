@@ -113,6 +113,16 @@ struct CreatureView: View {
     }
 }
 
+/// A day before its entry: a plain pearl, as large as the one that everything flows into.
+struct Pearl: View {
+    var creature: Creature
+    /// The canvas on which a creature assembles.
+    static let stage: CGFloat = 330
+    var body: some View {
+        CreatureView(creature: creature, assembly: 0).frame(width: Self.stage, height: Self.stage).frame(width: 64, height: 64).allowsHitTesting(false)
+    }
+}
+
 private struct CreatureBody: View, Animatable {
     var values: Values
     var time: Double

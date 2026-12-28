@@ -14,7 +14,7 @@ struct RecoveryView: View {
             Scale(score: day.score)
             if !day.factors.isEmpty {
                 SectionTitle("Was dahintersteckt")
-                Card { Rows { ForEach(day.factors) { FactorRow(factor: $0, day: day) } } }
+                Card { Rows { ForEach(day.factors) { FactorRow(factor: $0, usual: usual($0)) } } }
             }
             SectionTitle("Letzte Nacht")
             Card {
@@ -27,6 +27,17 @@ struct RecoveryView: View {
             SectionTitle("Verlauf")
             Card { TrendChart(model: model, metric: .recovery, end: key, period: .month) }
             Explanation(title: "Wie entsteht der Wert?", text: "Am meisten zählt deine HRV im Schlaf, dazu kommen Ruhepuls und wie viel von deinem Schlafbedarf du bekommen hast. Alles wird mit deinen eigenen letzten Nächten verglichen, mindestens vier, höchstens dreißig. Die Formel ist an echten WHOOP-Werten geeicht und liegt im Schnitt etwa sechs Punkte daneben. Tage aus deinem WHOOP-Konto zeigen den Wert von WHOOP.")
+        }
+    }
+}
+
+private extension RecoveryView {
+    /// The same usual range that every other page shows.
+    func usual(_ factor: Factor) -> ClosedRange<Double> {
+        switch factor.kind {
+        case .hrv: model.usual(.hrv, before: key) ?? factor.usual
+        case .restingRate: model.usual(.resting, before: key) ?? factor.usual
+        case .sleep: factor.usual
         }
     }
 }
@@ -75,7 +86,7 @@ private struct Scale: View {
 
 private struct FactorRow: View {
     var factor: Factor
-    var day: Day
+    var usual: ClosedRange<Double>
     @Environment(\.level) private var level
 
     var body: some View {
@@ -85,7 +96,7 @@ private struct FactorRow: View {
                 Spacer()
                 Amount(value: text(factor.value), unit: unit, font: .rowNumber)
             }
-            RangeMeter(value: factor.value, usual: factor.usual, tint: level.tint)
+            RangeMeter(value: factor.value, usual: usual, tint: level.tint)
             Text("\(Words.reason(factor)) \(range)").font(.footnote).foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.vertical, 13)
@@ -111,7 +122,7 @@ private struct FactorRow: View {
     private func text(_ value: Double) -> String { factor.kind == .sleep ? Words.clock(value) : Words.number(value) }
 
     private var range: String {
-        let low = text(factor.usual.lowerBound), high = text(factor.usual.upperBound)
+        let low = text(usual.lowerBound), high = text(usual.upperBound)
         return factor.kind == .sleep ? String(localized: "Gebraucht hättest du \(high) h.") : String(localized: "Üblich sind \(low) bis \(high).")
     }
 }

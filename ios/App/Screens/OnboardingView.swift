@@ -76,8 +76,8 @@ struct OnboardingView: View {
     private var mood: some View {
         VStack(alignment: .leading, spacing: 12) {
             CreatureView(creature: .example).frame(maxWidth: .infinity).frame(height: 280).padding(.bottom, 8)
-            Text("Jeder Tag wird ein Wesen").font(.title.weight(.bold))
-            Text("Dein Körper gibt ihm Farbe und Form. Deine Stimmung und drei Dinge, für die du dankbar bist, wecken es auf. Ändern kannst du es jederzeit.").font(.body).foregroundStyle(Color.ink.opacity(0.85))
+            Text("Jeder Tag hat seinen Vibe").font(.title.weight(.bold))
+            Text("Dein Körper gibt ihm Farbe und Form, deine Stimmung das Gesicht. Dazu drei Dinge, für die du dankbar bist. Ändern kannst du es jederzeit.").font(.body).foregroundStyle(Color.ink.opacity(0.85))
             VStack(spacing: 4) {
                 Button("Journal führen") { finish(mood: true) }.buttonStyle(.prominent)
                 Button("Nein, weglassen") { finish(mood: false) }.font(.headline).frame(maxWidth: .infinity, minHeight: 50)
