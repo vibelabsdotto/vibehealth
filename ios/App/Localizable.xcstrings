@@ -1124,6 +1124,16 @@
         }
       }
     },
+    "Dein Band speichert gerade nichts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your strap isn't saving anything right now"
+          }
+        }
+      }
+    },
     "Dein Band überträgt": {
       "localizations": {
         "en": {
@@ -2630,6 +2640,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Body details missing"
+          }
+        }
+      }
+    },
+    "Lad es einmal ganz voll. Bis dahin zählt nur dein Live-Puls.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charge it to 100% once. Until then only your live pulse counts."
           }
         }
       }

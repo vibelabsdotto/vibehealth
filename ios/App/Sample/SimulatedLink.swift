@@ -17,8 +17,8 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
         var drawer: TimeInterval?
         /// Goes silent in the middle of the transfer.
         var breaksOff = false
-        /// Counts everything as read, also what it records from now on, until it is told to stop that.
-        var isStuck = false
+        /// The battery was empty. Without a clock the strap saves nothing, and it takes only the longer form of the command.
+        var hasLostClock = false
     }
 
     static let id = UUID(uuidString: "00000000-0000-4000-8000-000000000040")!
@@ -32,7 +32,7 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
     private var acknowledged = 0
     private var read = 0
     private var chunk = 0
-    private var countsToPresent: Bool
+    private var hasClock: Bool
     private var isSending = false
     private var liveRate = true
     private var timer: DispatchSourceTimer?
@@ -40,7 +40,7 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
     init(behavior: Behavior = .init(), world: SampleWorld = .init()) {
         self.behavior = behavior
         self.world = world
-        countsToPresent = behavior.isStuck
+        hasClock = !behavior.hasLostClock
         (events, output) = AsyncStream.makeStream()
     }
 
@@ -75,8 +75,12 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
             case .battery:
                 respond(command, origin, UInt16(740).littleEndianBytes)
                 startLive()
-            case .getClock: respond(command, origin, UInt32(Date.now.timeIntervalSince1970).littleEndianBytes)
+            case .getClock: respond(command, origin, UInt32(hasClock ? Date.now.timeIntervalSince1970 : 0).littleEndianBytes)
+            case .setClock:
+                if frame.bytes.count == Frame(type: PacketType.command, sequence: 0, command: 0, payload: Array(repeating: 0, count: 9)).bytes.count { hasClock = true }
+                respond(command, origin, [])
             case .sendHistory:
+                guard hasClock else { return marker(.complete) }
                 if stored.isEmpty {
                     if let drawer = behavior.drawer {
                         let left = Date.now.addingTimeInterval(-drawer)
@@ -87,7 +91,7 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
                 } else if let last = stored.last {
                     stored += world.samples(from: Date(timeIntervalSince1970: Double(last.time + 1)), to: .now)
                 }
-                read = countsToPresent ? stored.count : acknowledged
+                read = acknowledged
                 isSending = true
                 marker(.start)
                 sendChunk()
@@ -97,9 +101,6 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
                 acknowledged = read
                 queue.asyncAfter(deadline: .now() + behavior.pace) { [self] in sendChunk() }
             case .abortHistory: isSending = false
-            case .forceTrim:
-                countsToPresent = Array(frame.bytes[7..<15]) != Trim.release
-                respond(command, origin, [])
             default: respond(command, origin, [1])
             }
         }

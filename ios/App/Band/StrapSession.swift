@@ -34,8 +34,8 @@ nonisolated enum StrapUpdate: Sendable {
     /// All old memory has been fetched.
     case caughtUp
     case syncFailed(String)
-    /// The strap counts its memory normally again.
-    case untrimmed
+    /// False when the strap reports that it writes nothing to its memory.
+    case saving(Bool)
     /// One line for the strap's diary. Never holds measurements.
     case note(String)
 }
@@ -52,7 +52,6 @@ actor StrapSession {
     private var stage = Stage.offline
     private var sequence: UInt8 = 0
     private var hasChosen = false
-    private var clockAttempts = 0
 
     private var isReceiving = false
     private var pending: [HistoryRecord] = []
@@ -72,14 +71,12 @@ actor StrapSession {
     /// Records from before this moment are not wanted. `nil` while nobody has decided, the distant past to fetch everything.
     private var wantedFrom: Date?
     private var isHeld = false
-    /// An early build told this strap to count its memory as read. It hands out nothing until that is taken back.
-    private var isTrimmed: Bool
-    private var hasReleased = false
     /// Transfers in a row that brought nothing at all.
     private var emptyTransfers = 0
     /// True once the strap's own memory has brought current heart rate. Until then the live stream is the only source.
     private var historyDelivers = false
     private var events: [UInt8] = []
+    private var complaints: Set<String> = []
     private var liveBuffer: [Sample] = []
     private var isForeground = true
 
@@ -90,11 +87,10 @@ actor StrapSession {
     /// Older than this means the strap lay in a drawer, not that its owner was away for a few days.
     static let oldAfter: TimeInterval = 7 * 86400
 
-    init(link: any StrapLink, store: Store, wantedFrom: Date? = nil, isTrimmed: Bool = false, clock: @escaping @Sendable () -> Date = { .now }) {
+    init(link: any StrapLink, store: Store, wantedFrom: Date? = nil, clock: @escaping @Sendable () -> Date = { .now }) {
         self.link = link
         self.store = store
         self.wantedFrom = wantedFrom
-        self.isTrimmed = isTrimmed
         self.clock = clock
         (updates, output) = AsyncStream.makeStream()
     }
@@ -134,7 +130,6 @@ actor StrapSession {
         hasChosen = false
         stage = .offline
         wantedFrom = nil
-        isTrimmed = false
         link.disconnect()
         output.yield(.phase(.idle))
     }
@@ -241,10 +236,9 @@ actor StrapSession {
         stage = .handshake
         note("connected")
         output.yield(.phase(.connected))
-        clockAttempts = 0
         send(.hello, [0])
         send(.versionInfo, [0])
-        send(.getClock, [])
+        setClock()
         send(.rawRealtime, [0])
         send(.dataRange, [0])
         Task {
@@ -252,7 +246,7 @@ actor StrapSession {
             try? await Task.sleep(for: .milliseconds(1500))
             guard stage == .handshake else { return }
             stage = .ready
-            if isTrimmed { release() } else { beginHistory() }
+            beginHistory()
         }
     }
 
@@ -267,7 +261,11 @@ actor StrapSession {
         case PacketType.metadata:
             lastActivity = clock()
             await marker(frame)
-        case PacketType.console: lastActivity = clock()
+        case PacketType.console:
+            lastActivity = clock()
+            // Now and then the strap says in plain words why it does not save.
+            let text = String(decoding: frame.bytes.dropFirst(7).filter { (32..<127).contains($0) }, as: UTF8.self)
+            if ["RTC", "flash", "timestamp"].contains(where: text.contains), complaints.insert(text).inserted, complaints.count < 6 { note("strap says \(text.prefix(160))") }
         default: break
         }
     }
@@ -312,22 +310,6 @@ actor StrapSession {
 
     // MARK: Old memory
 
-    /// Ends the mode in which the strap counts everything as read. Its old memory comes back with it and passes by unread.
-    private func release() {
-        hasReleased = true
-        // A heartbeat or an event must not start a transfer in between.
-        isHeld = true
-        drainedThrough = .distantPast
-        send(.forceTrim, Trim.release)
-        send(.dataRange, [0])
-        Task {
-            try? await Task.sleep(for: .milliseconds(1200))
-            isHeld = false
-            guard stage == .ready else { return }
-            beginHistory()
-        }
-    }
-
     private enum Verdict { case keep, drop, stop }
 
     /// Decides about a complete chunk before anything of it is stored.
@@ -362,10 +344,7 @@ actor StrapSession {
             // Echoed byte for byte. On the wire the block runs into the checksum, that is how the strap sends it.
             let token = Array(frame.bytes[17..<25])
             chunks += 1
-            if isTrimmed, !pending.isEmpty {
-                isTrimmed = false
-                output.yield(.untrimmed)
-            }
+            if pending.isEmpty { note("empty chunk, token \(Self.hex(token))") }
             if let newest = pending.lazy.compactMap(\.date).max() {
                 switch judge(newest) {
                 case .keep: break
@@ -394,9 +373,13 @@ actor StrapSession {
             note("complete, \(received) kept, \(dropped) dropped, \(chunks) chunks, \(seconds) s, packets \(packetSize), newest \(newestRecord.map(Self.stamp) ?? "none")")
             emptyTransfers = received + dropped > 0 ? 0 : emptyTransfers + 1
             if emptyTransfers > 1 {
+                // A worn strap always has something after a quarter of an hour. This one saves nothing, most likely for want of a valid clock.
                 historyDelivers = false
                 chooseSource()
-            }
+                setClock()
+                output.yield(.saving(false))
+            } else if emptyTransfers == 0 { output.yield(.saving(true)) }
+            if emptyTransfers > 0 { send(.dataRange, [0]) }
             // The strap may hand out a deep backlog in portions. Go on at once while there is more.
             var goesOn = false
             if received + dropped > 0, let newestRecord, newestRecord > drainedThrough, clock().timeIntervalSince(newestRecord) > 600 {
@@ -409,9 +392,7 @@ actor StrapSession {
                 wantedFrom = nil
                 output.yield(.caughtUp)
             }
-            if goesOn { return beginHistory() }
-            // A worn strap always has something after a quarter of an hour. This one may be stuck in the mode without us knowing.
-            if emptyTransfers > 1, !hasReleased { release() }
+            if goesOn { beginHistory() }
         }
     }
 
@@ -468,29 +449,20 @@ actor StrapSession {
         guard let command = Command(rawValue: frame.command) else { return }
         switch command {
         // The answer to `hello` holds key material and stays out of the diary.
-        case .versionInfo, .dataRange: note("\(command) \(frame.bytes.dropFirst(7).prefix(80).map { String(format: "%02x", $0) }.joined())")
-        case .setClock, .abortHistory, .sendHistory, .forceTrim: note("\(command) answered \(frame.u8(8).map(String.init) ?? "nothing")")
+        case .versionInfo, .dataRange, .getClock: note("\(command) \(Self.hex(frame.bytes.dropFirst(7).prefix(80)))")
+        case .setClock, .abortHistory, .sendHistory: note("\(command) answered \(frame.u8(8).map(String.init) ?? "nothing")")
         default: break
         }
-        guard frame.u8(8) != 0 else { return }
-        switch command {
-        case .battery:
-            if let tenths = frame.u16(9), tenths <= 1000 { output.yield(.battery(Double(tenths) / 10)) }
-        case .getClock: checkClock(frame)
-        default: break
-        }
+        if command == .battery, frame.u8(8) != 0, let tenths = frame.u16(9), tenths <= 1000 { output.yield(.battery(Double(tenths) / 10)) }
     }
 
-    /// The strap stamps its records itself. Two request forms exist and only one takes effect, so read back.
-    private func checkClock(_ frame: Frame) {
-        let now = clock().timeIntervalSince1970
-        let candidates = [9, 10].compactMap { frame.u32($0) }.map(Double.init)
-        guard let time = candidates.min(by: { abs($0 - now) < abs($1 - now) }) else { return }
-        note("clock off by \(Int(time - now)) s")
-        guard abs(time - now) > 30, clockAttempts < 2, !isReceiving else { return }
-        clockAttempts += 1
-        send(.setClock, UInt32(now).littleEndianBytes + Array(repeating: 0, count: clockAttempts == 1 ? 4 : 5))
-        send(.getClock, [])
+    /// The strap stamps its records itself, and without a valid clock it saves none at all. An empty battery loses the clock.
+    /// Two forms of the command exist and a strap takes only one of them, so it gets both, every time.
+    private func setClock() {
+        let now = UInt32(clock().timeIntervalSince1970).littleEndianBytes
+        send(.setClock, now + Array(repeating: 0, count: 4))
+        send(.setClock, now + Array(repeating: 0, count: 5))
+        send(.getClock, [0])
     }
 
     private func event(_ frame: Frame) {
@@ -511,6 +483,7 @@ actor StrapSession {
     }
 
     private func note(_ line: String) { output.yield(.note(line)) }
+    private static func hex(_ bytes: some Sequence<UInt8>) -> String { bytes.map { String(format: "%02x", $0) }.joined() }
     private static func stamp(_ date: Date) -> String { date.ISO8601Format() }
 
     private func send(_ command: Command, _ payload: [UInt8]) {

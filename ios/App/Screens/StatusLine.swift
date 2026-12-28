@@ -99,6 +99,10 @@ struct StatusLine: View {
             return Notice(symbol: "exclamationmark.arrow.circlepath", title: String(localized: "Übertragung abgebrochen"), text: String(localized: "Nichts ging verloren."),
                           action: ("Nochmal", model.sync))
         }
+        if !model.isSaving {
+            return Notice(symbol: "externaldrive.badge.exclamationmark", title: String(localized: "Dein Band speichert gerade nichts"),
+                          text: String(localized: "Lad es einmal ganz voll. Bis dahin zählt nur dein Live-Puls."))
+        }
         if let battery = model.battery, battery < 15, !model.isCharging {
             return Notice(symbol: BatterySymbol.name(battery), title: String(localized: "Dein Band hat noch \(Int(battery)) % Akku"))
         }

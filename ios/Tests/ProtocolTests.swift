@@ -104,26 +104,18 @@ import Testing
         #expect(try await store.samples(in: today..<today + 90000).count > 290)
     }
 
-    /// An early build left straps in a mode where they hand out nothing, not even what they record later.
-    @Test(.timeLimit(.minutes(1)), arguments: [true, false]) func stuckStrapDeliversAgain(isKnown: Bool) async throws {
+    /// A strap whose battery was empty has lost its clock and saves nothing until it gets a new one.
+    @Test(.timeLimit(.minutes(1))) func lostClockIsSet() async throws {
         let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite")
-        let link = SimulatedLink(behavior: .init(discovery: 0, backlog: 300, pace: 0, drawer: 300 * 86400, isStuck: true))
-        let session = StrapSession(link: link, store: store, wantedFrom: .now.addingTimeInterval(-3600), isTrimmed: isKnown)
+        let link = SimulatedLink(behavior: .init(discovery: 0, backlog: 300, pace: 0, hasLostClock: true))
+        let session = StrapSession(link: link, store: store)
         let run = Task { await session.run(known: SimulatedLink.id) }
         defer { run.cancel() }
-        var records = 0, empty = 0, isUntrimmed = false
+        var records = 0
         for await update in session.updates {
-            if case .untrimmed = update { isUntrimmed = true }
-            guard case let .synced(count) = update else { continue }
-            records = count
-            if count > 0 { break }
-            empty += 1
-            await session.sync()
+            if case let .synced(count) = update { records = count; break }
         }
-        #expect(empty == (isKnown ? 0 : 2))
-        #expect(isUntrimmed == isKnown)
         #expect((295...310).contains(records))
-        #expect(try await store.samples(in: 0..<Int(Date.now.timeIntervalSince1970) - 86400).isEmpty)
     }
 
     @Test(.timeLimit(.minutes(1))) func oldMemoryIsFetchedOnRequest() async throws {

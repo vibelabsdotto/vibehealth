@@ -27,6 +27,8 @@ import SwiftUI
     /// How far unwanted old records have passed by.
     private(set) var skipping: Date?
     private(set) var syncProblem: String?
+    /// False while the strap writes nothing to its memory. The live pulse is all there is then.
+    private(set) var isSaving = true
     private(set) var lastSync: Date?
 
     let source: Source
@@ -60,10 +62,7 @@ import SwiftUI
         self.defaults = defaults
         self.server = server
         analyst = Analyst(store: store)
-        let wantedFrom = defaults.object(forKey: "wantedFrom") as? Date
-        // Builds that knew nothing of "untrimmed" may have left the strap in a mode where it hands out nothing.
-        session = StrapSession(link: link, store: store, wantedFrom: wantedFrom,
-                               isTrimmed: wantedFrom.map { $0 > .distantPast } ?? false && !defaults.bool(forKey: "untrimmed"))
+        session = StrapSession(link: link, store: store, wantedFrom: defaults.object(forKey: "wantedFrom") as? Date)
         server.diary = defaults.stringArray(forKey: "diary") ?? []
         isMoodEnabled = defaults.object(forKey: "mood") as? Bool ?? true
         hasFinishedSetup = defaults.bool(forKey: "setup")
@@ -175,7 +174,6 @@ import SwiftUI
     func decideOldMemory(fetch: Bool) {
         let from = fetch ? Date.distantPast : .now
         defaults.set(from, forKey: "wantedFrom")
-        defaults.set(true, forKey: "untrimmed")
         oldMemory = nil
         receiving = nil
         Task { await session.decide(wantedFrom: from) }
@@ -247,7 +245,7 @@ import SwiftUI
             oldMemory = since
             receiving = nil
         case let .skipping(reached): skipping = reached
-        case .untrimmed: defaults.set(true, forKey: "untrimmed")
+        case let .saving(saves): isSaving = saves
         case let .note(line): note(line)
         case .caughtUp: defaults.removeObject(forKey: "wantedFrom")
         case .synced:

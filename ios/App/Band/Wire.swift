@@ -19,19 +19,12 @@ nonisolated enum Command: UInt8, Sendable {
     case abortHistory = 20
     case sendHistory = 22
     case historyResult = 23
-    case forceTrim = 25
     case battery = 26
     case dataRange = 34
     case hello = 35
     case rawRealtime = 63
     case runAlarm = 68
     case haptics = 79
-}
-
-/// Special argument of `forceTrim`. Its counterpart `FE` makes the strap count everything as read, new records included, so it is never sent.
-nonisolated enum Trim {
-    /// Ends that mode, so acknowledgements count one by one again.
-    static let release = [UInt8](repeating: 0xFD, count: 8)
 }
 
 nonisolated enum BandEvent: UInt8, Sendable {
