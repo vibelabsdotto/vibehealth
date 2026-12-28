@@ -175,8 +175,21 @@ nonisolated struct Mood: Codable, Sendable, Equatable, Identifiable {
     /// 0 is calm, 1 is wired.
     var tension: Double
     var note = ""
+    /// Up to three things you are grateful for.
+    var gratitude: [String] = []
     var deleted = false
     var updated = Date.now
+}
+
+nonisolated extension Mood {
+    /// Entries from before gratitude existed do not carry it.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try values.decode(UUID.self, forKey: .id), date: try values.decode(Date.self, forKey: .date),
+                  lightness: try values.decode(Double.self, forKey: .lightness), tension: try values.decode(Double.self, forKey: .tension),
+                  note: try values.decodeIfPresent(String.self, forKey: .note) ?? "", gratitude: try values.decodeIfPresent([String].self, forKey: .gratitude) ?? [],
+                  deleted: try values.decodeIfPresent(Bool.self, forKey: .deleted) ?? false, updated: try values.decode(Date.self, forKey: .updated))
+    }
 }
 
 /// Minute averages. Kept forever, the per-second samples are not.

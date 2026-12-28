@@ -87,6 +87,9 @@ nonisolated enum Words {
         case "hiking-rucking": String(localized: "Wandern")
         case let name where name.hasPrefix("weightlifting"): String(localized: "Krafttraining")
         case "hiit": "HIIT"
+        case "yoga": "Yoga"
+        case "soccer": String(localized: "Fußball")
+        case "tennis": "Tennis"
         case "increase_relaxation", "meditation": String(localized: "Entspannung")
         default: name.replacing(/[-_]/, with: " ").capitalized
         }

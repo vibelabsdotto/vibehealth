@@ -76,7 +76,13 @@ nonisolated enum DayBuilder {
         day.zones = active.reduce(into: Array(repeating: 0, count: 5)) { zones, minute in
             if let zone = Load.zone(minute.rate, maximum: maximum) { zones[zone] += 1 }
         }
-        day.activities = activities(active, resting: resting, maximum: maximum)
+        let named = day.activities.filter { $0.name != nil }
+        day.activities = activities(active, resting: resting, maximum: maximum).map { activity in
+            // What you called it stays, even when its edges move with new data.
+            var activity = activity
+            activity.name = named.first { $0.start < activity.end && $0.end > activity.start }?.name
+            return activity
+        }
         day.maximumRate = Int(maximum)
         day.energy = Energy.total(minutes, resting: resting, maximum: maximum, body: body, year: Calendar.current.component(.year, from: now))
         day.stress = Statistics.mean(Stress.levels(day).compactMap(\.level))
@@ -107,10 +113,13 @@ nonisolated enum DayBuilder {
         return Curve(start: start, values: values)
     }
 
-    /// At least ten minutes above half the heart-rate reserve; pauses up to five minutes belong to it.
+    /// At least ten minutes with nearly half the heart-rate reserve, or with a quarter of it while the wrist keeps swinging, as on a brisk walk.
+    /// Pauses up to five minutes belong to it.
     private static func activities(_ minutes: [Minute], resting: Double, maximum: Double) -> [Activity] {
         var groups: [[Minute]] = []
-        for minute in minutes where Load.reserve(minute.rate, resting: resting, maximum: maximum) >= 0.45 {
+        for minute in minutes {
+            let reserve = Load.reserve(minute.rate, resting: resting, maximum: maximum)
+            guard reserve >= 0.45 || reserve >= 0.25 && minute.motion >= 0.5 else { continue }
             if let last = groups.last?.last, minute.time - last.time <= 5 * 60 { groups[groups.count - 1].append(minute) } else {
                 groups.append([minute])
             }

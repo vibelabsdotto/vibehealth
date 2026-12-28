@@ -23,7 +23,7 @@ struct ServerView: View {
         .confirmationDialog("Kopie auf dem Server löschen?", isPresented: $isDeleting, titleVisibility: .visible) {
             Button("Server-Daten löschen", role: .destructive) { run { try await server.deleteServerData() } }
         } message: {
-            Text("Alle Tage, Stimmungen und Notizen auf dem Server verschwinden, verbundene KIs verlieren den Zugriff. Auf diesem iPhone bleibt alles.")
+            Text("Alle Tage und dein Journal auf dem Server verschwinden, verbundene KIs verlieren den Zugriff. Auf diesem iPhone bleibt alles.")
         }
     }
 
@@ -50,7 +50,7 @@ struct ServerView: View {
             switch server.state {
             case .offline: Text("Deine Daten sind auf diesem iPhone gespeichert. Der Abgleich folgt, sobald du online bist.")
             case .unreachable: Text("Server gerade nicht erreichbar. Deine Daten bleiben auf diesem iPhone.")
-            default: Text("Dein iPhone schickt Tageswerte, Puls pro Minute\(model.isMoodEnabled ? String(localized: ", Stimmung und Notizen") : ""). Lesen kannst nur du und jede KI, die du selbst verbindest.")
+            default: Text("Dein iPhone schickt Tageswerte, Puls pro Minute\(model.isMoodEnabled ? String(localized: " und dein Journal") : ""). Lesen kannst nur du und jede KI, die du selbst verbindest.")
             }
         }
         if let problem { Section { Text(problem).foregroundStyle(Level.recharge.tint) } }

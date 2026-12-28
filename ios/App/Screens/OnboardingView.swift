@@ -75,11 +75,11 @@ struct OnboardingView: View {
 
     private var mood: some View {
         VStack(alignment: .leading, spacing: 12) {
-            DotField(x: 0.62, y: 0.7).aspectRatio(13 / 9, contentMode: .fit).padding(.bottom, 20).accessibilityHidden(true)
-            Text("Auch deine Stimmung festhalten?").font(.title.weight(.bold))
-            Text("Ein Wisch und ein Satz, wenn du magst. Ohne das zeigt die App nur deinen Körper. Ändern kannst du es jederzeit.").font(.body).foregroundStyle(Color.ink.opacity(0.85))
+            CreatureView(creature: .example).frame(maxWidth: .infinity).frame(height: 280).padding(.bottom, 8)
+            Text("Jeder Tag wird ein Wesen").font(.title.weight(.bold))
+            Text("Dein Körper gibt ihm Farbe und Form. Deine Stimmung und drei Dinge, für die du dankbar bist, wecken es auf. Ändern kannst du es jederzeit.").font(.body).foregroundStyle(Color.ink.opacity(0.85))
             VStack(spacing: 4) {
-                Button("Ja") { finish(mood: true) }.buttonStyle(.prominent)
+                Button("Journal führen") { finish(mood: true) }.buttonStyle(.prominent)
                 Button("Nein, weglassen") { finish(mood: false) }.font(.headline).frame(maxWidth: .infinity, minHeight: 50)
             }
             .padding(.top, 20)

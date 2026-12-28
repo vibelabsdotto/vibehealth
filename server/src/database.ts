@@ -77,7 +77,7 @@ export function openStore(path: string) {
       const putMood = db.query("INSERT INTO mood VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET date = excluded.date, body = excluded.body, updated = excluded.updated, deleted = excluded.deleted, revision = excluded.revision, device = excluded.device WHERE excluded.updated >= mood.updated");
       for (const mood of moods) {
         // A deleted entry leaves nothing but the fact that it is gone.
-        const body = mood.deleted ? { ...mood, note: "", lightness: 0, tension: 0 } : mood;
+        const body = mood.deleted ? { ...mood, note: "", gratitude: [], lightness: 0, tension: 0 } : mood;
         putMood.run(mood.id, mood.date, JSON.stringify(body), mood.updated, mood.deleted ? 1 : 0, revision, device);
       }
     }),

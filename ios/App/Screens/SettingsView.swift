@@ -16,10 +16,10 @@ struct SettingsView: View {
                 strap
                 Section("Heute") { LookPicker(level: Level(model.day(model.currentKey).score), score: model.day(model.currentKey).score) }
                 Section {
-                    Toggle("Stimmung festhalten", isOn: $model.isMoodEnabled.animation()).tint(Color(hex: 0x1FB457))
+                    Toggle("Journal und Stimmung", isOn: $model.isMoodEnabled.animation()).tint(Color(hex: 0x1FB457))
                 } footer: {
-                    Text(model.isMoodEnabled ? "Du kannst jederzeit einen Eintrag machen. Niemand erinnert dich daran."
-                        : "Stimmung taucht nirgends mehr auf. Deine bisherigen Einträge bleiben erhalten, falls du es wieder einschaltest.")
+                    Text(model.isMoodEnabled ? "Stimmung, Dankbarkeit und Notizen, dazu jeden Tag ein eigenes Wesen. Niemand erinnert dich daran."
+                        : "Das Journal taucht nirgends mehr auf. Deine bisherigen Einträge bleiben erhalten, falls du es wieder einschaltest.")
                 }
                 if model.source == .strap {
                     Section("Datensicherung und KI") {
@@ -70,7 +70,7 @@ struct SettingsView: View {
                     }
                 }
             } message: {
-                Text("Messwerte, Stimmung und Notizen verschwinden von diesem iPhone. Die Kopie auf deinem Server bleibt, du kannst sie dort eigens löschen.")
+                Text("Messwerte und Journal verschwinden von diesem iPhone. Die Kopie auf deinem Server bleibt, du kannst sie dort eigens löschen.")
             }
             .sheet(isPresented: $isPairing) { PairingView(model: model) }
             .sheet(isPresented: $isDeciding) { OldMemorySheet(model: model) }

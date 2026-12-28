@@ -16,6 +16,7 @@ struct SleepView: View {
             }
         } content: {
             if let night = day.night {
+                ComparisonCard(model: model, metric: day.sleepPerformance == nil ? .sleep : .performance, key: key)
                 phases(night)
                 if let need = day.sleepNeed { needed(need, night) }
                 SectionTitle("Qualität")
@@ -44,23 +45,12 @@ struct SleepView: View {
                         .font(.subheadline).monospacedDigit().foregroundStyle(Color.muted)
                 }
             }
-            if !night.spans.isEmpty { NightChart(night: night, selected: $selected).padding(.top, 14).padding(.bottom, 12) }
+            if !night.spans.isEmpty { NightGraph(night: night, selected: $selected).padding(.top, 14).padding(.bottom, 12) }
+            if night.spans.isEmpty, night.hasStages { StageBar(night: night, height: 26).padding(.top, 14).padding(.bottom, 4) }
             if night.hasStages {
                 let total = Stage.allCases.reduce(0) { $0 + night.minutes(in: $1) }
                 Rows {
-                    ForEach([Stage.deep, .rem, .light, .awake], id: \.self) { stage in
-                        VStack(spacing: 8) {
-                            HStack {
-                                Text(stage.name).font(.body)
-                                Spacer()
-                                Text("\(Int((night.minutes(in: stage) / max(total, 1) * 100).rounded())) %").font(.subheadline).monospacedDigit().foregroundStyle(Color.muted)
-                                Text(Words.clock(night.minutes(in: stage))).font(.rowNumber).frame(minWidth: 52, alignment: .trailing)
-                            }
-                            Meter(value: night.minutes(in: stage) / max(total, 1), tint: stage.shade)
-                        }
-                        .padding(.vertical, 11)
-                        .accessibilityElement(children: .combine)
-                    }
+                    ForEach([Stage.deep, .rem, .light, .awake], id: \.self) { stage in stageRow(stage, night, share: night.minutes(in: stage) / max(total, 1)) }
                 }
                 .padding(.top, night.spans.isEmpty ? 6 : 0)
                 Text("Erholsamer Schlaf (Tief und REM): \(Words.duration(night.restorative))").font(.footnote).foregroundStyle(Color.muted).padding(.top, 6)
@@ -68,6 +58,23 @@ struct SleepView: View {
                 Text("Für diese Nacht kennt das Band nur Bewegung. Phasen lassen sich daraus nicht ablesen.").font(.footnote).foregroundStyle(Color.muted).padding(.top, 8)
             }
         }
+    }
+
+    private func stageRow(_ stage: Stage, _ night: Night, share: Double) -> some View {
+        let metric: Metric? = stage == .deep ? .deep : stage == .rem ? .rem : nil
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Circle().fill(stage.tint).frame(width: 9, height: 9)
+                Text(stage.name).font(.body)
+                Text("\(Int((share * 100).rounded())) %").font(.rowNumber)
+                Spacer()
+                Text(Words.duration(night.minutes(in: stage))).font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(Color.muted)
+            }
+            Meter(value: share, tint: stage.tint)
+            if let metric, let rating = model.rating(metric, key) { RatingLabel(rating: rating, metric: metric) }
+        }
+        .padding(.vertical, 11)
+        .accessibilityElement(children: .combine)
     }
 
     private func needed(_ need: SleepNeed, _ night: Night) -> some View {

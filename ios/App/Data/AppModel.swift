@@ -134,6 +134,17 @@ import SwiftUI
 
     func publishSnapshot() { Snapshot.publish(day(currentKey), line: line(currentKey), isSample: source == .sample) }
 
+    /// The strap knows that you moved, not what you did.
+    func name(_ activity: Activity, on key: DayKey, _ name: String) {
+        var day = day(key)
+        guard let index = day.activities.firstIndex(where: { $0.id == activity.id }) else { return }
+        day.activities[index].name = name
+        Task {
+            try? await store.save(days: [day])
+            merge([day])
+        }
+    }
+
     // MARK: Strap
 
     func search() { startStrap(); Task { await session.search() } }

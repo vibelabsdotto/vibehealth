@@ -96,7 +96,8 @@ struct TodayView: View {
             .modifier(HeroButton(day: day, level: level, text: sentence(day), space: space) { navigator.path = [.recovery] })
             VStack(alignment: .leading, spacing: Layout.gap) {
                 Text(sentence(day)).font(.title3.weight(.medium)).fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4).padding(.top, 8).padding(.bottom, 6).opacity(isTextShown ? 1 : 0)
+                    .padding(.horizontal, 4).padding(.top, 8).padding(.bottom, model.rating(.recovery, key) == nil ? 6 : 0).opacity(isTextShown ? 1 : 0)
+                recoveryRating.padding(.horizontal, 4).padding(.bottom, 8)
                 if isCurrent { StatusLine(model: model) }
                 if day.isEmpty { empty } else {
                     HStack(spacing: Layout.gap) {
@@ -105,13 +106,15 @@ struct TodayView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                WeekStrip(model: model, selected: key) { change(to: $0) }.padding(.top, 2).padding(.bottom, 10)
                 if !day.isEmpty {
+                    night(day)
                     stress(day)
+                }
+                if model.isMoodEnabled, !day.isEmpty || isCurrent { CreatureCard(model: model, key: key) }
+                if !day.isEmpty {
                     biomarkers(day)
                     activities(day)
                 }
-                if model.isMoodEnabled, !day.isEmpty || isCurrent { CheckIn(model: model, key: key) }
             }
             .padding(.horizontal, Layout.margin).padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -146,25 +149,23 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 30) {
                 if isCurrent { StatusLine(model: model) }
                 if typeSize.isAccessibilitySize { Text(sentence(day)).font(.title3.weight(.medium)) }
+                recoveryRating
                 if day.isEmpty { empty } else {
                     HStack(alignment: .top, spacing: 20) {
                         sleepTile(day)
                         strainTile(day)
                     }
                 }
-                WeekStrip(model: model, selected: key) { change(to: $0) }.padding(.horizontal, -6).padding(.top, -14)
                 if day.curve.tellsADay {
                     Button { navigator.path = [.heart] } label: { DayBars(day: day) }.buttonStyle(.quiet)
                 }
-                if let night = day.night {
-                    Button { navigator.path = [.sleep] } label: { NightStrip(night: night).contentShape(Rectangle()) }.buttonStyle(.quiet)
-                }
+                night(day)
                 stress(day)
+                if model.isMoodEnabled, !day.isEmpty || isCurrent { CreatureCard(model: model, key: key) }
                 if !day.isEmpty {
                     biomarkers(day)
                     activities(day)
                 }
-                if model.isMoodEnabled, !day.isEmpty || isCurrent { CheckIn(model: model, key: key) }
             }
             .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 40)
             .frame(maxWidth: .infinity, minHeight: 260, alignment: .topLeading)
@@ -174,6 +175,19 @@ struct TodayView: View {
     }
 
     // MARK: Parts of both
+
+    /// Better or worse than usual, and than the day before.
+    @ViewBuilder private var recoveryRating: some View {
+        if let rating = model.rating(.recovery, key) {
+            HStack(spacing: 8) {
+                RatingLabel(rating: rating, metric: .recovery, hasAverage: false)
+                Text("Ø \(Words.number(rating.average)) %").foregroundStyle(Color.muted)
+                if let yesterday = rating.yesterday { Text(isCurrent ? "Gestern \(Words.number(yesterday)) %" : "Davor \(Words.number(yesterday)) %").foregroundStyle(Color.muted) }
+            }
+            .font(.footnote).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+            .accessibilityElement(children: .combine)
+        }
+    }
 
     @ViewBuilder private var empty: some View {
         Block {
@@ -190,7 +204,7 @@ struct TodayView: View {
              meter: (day.sleepPerformance ?? 0) / 100, target: nil,
              line: day.night.map { night in
                  day.sleepNeed.map { String(localized: "\(Words.clock(night.minutesAsleep)) von \(Words.clock($0.total)) h") } ?? "\(Words.clock(night.minutesAsleep)) h"
-             } ?? String(localized: "Keine Schlafdaten")) { navigator.path = [.sleep] }
+             } ?? String(localized: "Keine Schlafdaten"), rating: model.rating(day.sleepPerformance == nil ? .sleep : .performance, key)) { navigator.path = [.sleep] }
             .matchedTransitionSource(id: Navigator.Detail.sleep, in: space)
     }
 
@@ -199,18 +213,27 @@ struct TodayView: View {
         return tile("Belastung", value: day.strain.map { Words.number($0, digits: 1) }, unit: nil, meter: (day.strain ?? 0) / 21,
                     target: target.map { ($0.lowerBound / 21)...($0.upperBound / 21) },
                     line: day.strain == nil ? String(localized: "Noch zu wenig Puls")
-                        : target.map { String(localized: "Ziel \(Words.number($0.lowerBound)) bis \(Words.number($0.upperBound))") } ?? String(localized: "von 21")) { navigator.path = [.strain] }
+                        : target.map { String(localized: "Ziel \(Words.number($0.lowerBound)) bis \(Words.number($0.upperBound))") } ?? String(localized: "von 21"), rating: strainRating(day, target)) { navigator.path = [.strain] }
             .matchedTransitionSource(id: Navigator.Detail.strain, in: space)
     }
 
-    private func tile(_ title: LocalizedStringKey, value: String?, unit: String?, meter: Double, target: ClosedRange<Double>?, line: String,
+    /// Strain is measured against its target, not against other days.
+    private func strainRating(_ day: Day, _ target: ClosedRange<Double>?) -> Rating? {
+        guard let strain = day.strain?.rounded(), let target else { return nil }
+        let words: Rating.Verdict = target.contains(strain) ? .better : strain > target.upperBound ? .worse : .lower
+        return Rating(verdict: words, average: target.lowerBound, isAbove: strain > target.upperBound, yesterday: nil, name: target.contains(strain) ? String(localized: "Im Ziel")
+            : strain > target.upperBound ? String(localized: "Über dem Ziel") : isCurrent ? String(localized: "Noch Luft") : String(localized: "Unter dem Ziel"))
+    }
+
+    private func tile(_ title: LocalizedStringKey, value: String?, unit: String?, meter: Double, target: ClosedRange<Double>?, line: String, rating: Rating?,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Block {
                 Text(title).font(.cardTitle).foregroundStyle(Color.muted)
                 Amount(value: value, unit: unit, font: .system(size: look == .horizon ? 38 : 46, weight: .bold).monospacedDigit()).padding(.top, 2)
                 Meter(value: meter * rise, target: target, tint: Level(model.day(key).score).tint).padding(.top, 6)
-                Text(line).font(.footnote).foregroundStyle(Color.muted).lineLimit(2).multilineTextAlignment(.leading).padding(.top, 9)
+                if let rating { RatingLabel(rating: rating, metric: .performance, hasAverage: false).padding(.top, 10) }
+                Text(line).font(.footnote).foregroundStyle(Color.muted).lineLimit(2).multilineTextAlignment(.leading).padding(.top, rating == nil ? 9 : 3)
                 Spacer(minLength: 0)
             }
             .contentShape(Rectangle())
@@ -219,11 +242,17 @@ struct TodayView: View {
         .accessibilityElement(children: .combine)
     }
 
+    @ViewBuilder private func night(_ day: Day) -> some View {
+        if let night = day.night {
+            Button { navigator.path = [.sleep] } label: { Block { NightSummary(night: night) }.contentShape(Rectangle()) }.buttonStyle(.quiet)
+        }
+    }
+
     @ViewBuilder private func stress(_ day: Day) -> some View {
         let levels = Stress.levels(day)
         if levels.contains(where: { $0.level != nil }) {
             Button { navigator.path = [.metric(.stress)] } label: {
-                Block { StressBars(levels: levels, mean: day.stress, now: isCurrent ? model.stressNow : nil) }.contentShape(Rectangle())
+                Block { StressCurve(levels: levels, mean: day.stress, now: isCurrent ? model.stressNow : nil) }.contentShape(Rectangle())
             }
             .buttonStyle(.quiet).matchedTransitionSource(id: Navigator.Detail.metric(.stress), in: space)
         }
@@ -255,7 +284,7 @@ struct TodayView: View {
         if !day.activities.isEmpty {
             Block {
                 Text("Aktivitäten").font(.headline).padding(.bottom, 4)
-                Rows { ForEach(day.activities.sorted { $0.start < $1.start }) { ActivityRow(activity: $0) } }
+                Rows { ForEach(day.activities.sorted { $0.start < $1.start }) { ActivityRow(model: model, key: key, activity: $0) } }
             }
         }
     }
@@ -291,28 +320,27 @@ struct TodayView: View {
                 Button { Task { await host.open(.strap) } } label: {
                     VStack(spacing: 0) {
                         Text("Beispieldaten").font(.caption2.weight(.medium)).foregroundStyle(Color.ink.opacity(0.8))
-                        Text("Demo beenden").font(.subheadline.weight(.semibold))
+                        Text("Beenden").font(.subheadline.weight(.semibold))
                     }
                     .foregroundStyle(Color.ink).frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.quiet)
-            } else if isCurrent, model.phase == .connected, let battery = model.battery {
-                Button { isSettingsOpen = true } label: {
-                    VStack(spacing: 0) {
-                        Text("Band").font(.caption2.weight(.medium)).foregroundStyle(Color.ink.opacity(0.8))
-                        HStack(spacing: 5) {
-                            Image(systemName: model.isCharging ? "battery.100percent.bolt" : BatterySymbol.name(battery)).font(.footnote)
-                            Text("\(Int(battery)) %").font(.subheadline.weight(.semibold)).monospacedDigit()
-                        }
-                    }
-                    .foregroundStyle(Color.ink).frame(minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.quiet)
-                .accessibilityElement(children: .combine).accessibilityLabel("Akku vom Band")
             }
         }
         if !isCurrent {
             ToolbarItem(placement: .topBarTrailing) { Button("Heute") { navigator.day = nil }.foregroundStyle(Color.ink) }
+        }
+        if isCurrent, model.phase == .connected, let battery = model.battery {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { isSettingsOpen = true } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: model.isCharging ? "battery.100percent.bolt" : BatterySymbol.name(battery)).font(.footnote)
+                        Text("\(Int(battery)) %").font(.subheadline.weight(.semibold)).monospacedDigit()
+                    }
+                    .foregroundStyle(battery < 15 && !model.isCharging ? Color(hex: 0xFF8A3D) : Color.ink)
+                }
+                .accessibilityElement(children: .combine).accessibilityLabel("Akku vom Band")
+            }
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button("Einstellungen", systemImage: "gearshape") { isSettingsOpen = true }.foregroundStyle(Color.ink)
@@ -412,6 +440,7 @@ struct PulseRow: View {
 struct PosterLine<Mark: View>: View {
     var title: String
     var line: String
+    var rating: Rating?
     var value: String?
     var unit: String?
     @ViewBuilder var mark: Mark
@@ -427,43 +456,17 @@ struct PosterLine<Mark: View>: View {
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(title).font(.body.weight(.semibold))
-                Text(line).font(.footnote).monospacedDigit().foregroundStyle(Color.muted)
+                if let rating {
+                    HStack(spacing: 5) {
+                        Image(systemName: rating.symbol).font(.system(size: 8, weight: .heavy))
+                        Text(rating.words)
+                    }
+                    .font(.footnote.weight(.medium)).foregroundStyle(rating.tint)
+                } else { Text(line).font(.footnote).monospacedDigit().foregroundStyle(Color.muted) }
             }
             .multilineTextAlignment(.trailing).layoutPriority(1)
         }
         .padding(.vertical, 8)
-    }
-}
-
-/// The last seven days with the colour of their recovery.
-struct WeekStrip: View {
-    let model: AppModel
-    var selected: DayKey
-    var choose: (DayKey) -> Void
-
-    var body: some View {
-        let last = max(selected.advanced(by: 3), model.currentKey) == model.currentKey || selected.advanced(by: 3) > model.currentKey ? model.currentKey : selected.advanced(by: 3)
-        HStack(spacing: 0) {
-            ForEach((0..<7).reversed().map { last.advanced(by: -$0) }, id: \.self) { key in
-                let score = model.day(key).score, isSelected = key == selected
-                Button { choose(key) } label: {
-                    VStack(spacing: 6) {
-                        Text(key.date.formatted(.dateTime.weekday(.narrow))).font(.label).foregroundStyle(isSelected ? Color.ink : .muted)
-                        Text(key.date.formatted(.dateTime.day())).font(.subheadline.weight(.semibold)).monospacedDigit()
-                            .foregroundStyle(isSelected ? Color.paper : .ink)
-                            .frame(width: 34, height: 34)
-                            .background { Circle().fill(isSelected ? Color.ink : .clear) }
-                        Capsule().fill(score == nil ? Color.track : Level(score).tint).frame(width: 18, height: 4)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 66)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.quiet)
-                .accessibilityLabel("\(key.date.formatted(date: .long, time: .omitted))\(score.map { ", \($0) %" } ?? "")")
-                .accessibilityAddTraits(isSelected ? .isSelected : [])
-            }
-        }
-        .sensoryFeedback(.selection, trigger: selected)
     }
 }
 
@@ -478,22 +481,24 @@ struct MetricRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let value = model.value(metric, key)
+        let value = model.value(metric, key), rating = model.rating(metric, key)
         Button(action: action) {
             if look == .level {
-                PosterLine(title: metric.title, line: status(value), value: value.map(metric.text), unit: metric.unit) { EmptyView() }
+                PosterLine(title: metric.title, line: status(value), rating: rating, value: value.map(metric.text), unit: metric.unit) { EmptyView() }
                     .contentShape(Rectangle())
-            } else { row(value) }
+            } else { row(value, rating) }
         }
         .buttonStyle(.quiet)
         .accessibilityElement(children: .combine)
     }
 
-    private func row(_ value: Double?) -> some View {
+    private func row(_ value: Double?, _ rating: Rating?) -> some View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(metric.title).font(.body)
-                    Text(status(value)).font(.footnote).foregroundStyle(Color.muted).lineLimit(1).minimumScaleFactor(0.85)
+                    if let rating { RatingLabel(rating: rating, metric: metric) } else {
+                        Text(status(value)).font(.footnote).foregroundStyle(Color.muted).lineLimit(1).minimumScaleFactor(0.85)
+                    }
                 }
                 Spacer(minLength: 6)
                 if value != nil, !typeSize.isAccessibilitySize {
@@ -506,25 +511,46 @@ struct MetricRow: View {
     }
 
     private func status(_ value: Double?) -> String {
-        guard let value else { return metric.missing(model.day(key), model: model) }
-        guard let usual = model.usual(metric, before: key) else { return String(localized: "Noch kein Vergleich") }
-        return value < usual.lowerBound ? String(localized: "Niedriger als üblich") : value > usual.upperBound ? String(localized: "Höher als üblich") : String(localized: "Im üblichen Bereich")
+        value == nil ? metric.missing(model.day(key), model: model) : String(localized: "Noch kein Vergleich")
     }
 }
 
+/// What was done and how hard it was. On days from the strap a tap gives it its name.
 struct ActivityRow: View {
+    let model: AppModel
+    var key: DayKey
     var activity: Activity
+    private static let kinds = ["running", "walking", "cycling", "weightlifting", "hiit", "swimming", "hiking-rucking", "yoga", "soccer", "tennis", "commuting"]
+
     var body: some View {
+        if model.day(key).origin == .strap {
+            Menu {
+                ForEach(Self.kinds, id: \.self) { kind in
+                    Button { model.name(activity, on: key, kind) } label: {
+                        if activity.name == kind { Label(Words.sport(kind), systemImage: "checkmark") } else { Text(Words.sport(kind)) }
+                    }
+                }
+            } label: { row(hint: activity.name == nil) }
+                .buttonStyle(.quiet)
+        } else { row(hint: false) }
+    }
+
+    private func row(hint: Bool) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(activity.name.map(Words.sport) ?? String(localized: "Aktivität")).font(.body)
+                HStack(spacing: 6) {
+                    Text(activity.name.map(Words.sport) ?? String(localized: "Was war das?")).font(.body)
+                    if hint { Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Color.muted) }
+                }
                 Text("\(activity.start.formatted(date: .omitted, time: .shortened)), \(Words.duration(activity.end.timeIntervalSince(activity.start) / 60)), Ø \(activity.averageRate) bpm")
                     .font(.footnote).monospacedDigit().foregroundStyle(Color.muted)
             }
             Spacer(minLength: 8)
             Amount(value: Words.number(activity.strain, digits: 1), font: .rowNumber)
         }
+        .foregroundStyle(Color.ink)
         .padding(.vertical, 10)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }

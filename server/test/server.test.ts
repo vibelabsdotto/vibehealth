@@ -129,12 +129,13 @@ test("a piece of a strap day never replaces a full day from the WHOOP account", 
 
 test("the newest version of a mood wins and a deleted note is gone", async () => {
   const token = await signIn(), entry = mood("Alt");
-  await call("POST", "/api/sync", token, upload({ moods: [{ ...entry, note: "Neu", updated: noon + 10 }] }));
+  await call("POST", "/api/sync", token, upload({ moods: [{ ...entry, note: "Neu", gratitude: ["Insgeheim"], updated: noon + 10 }] }));
   await call("POST", "/api/sync", token, upload({ moods: [entry] }));
   expect(store.moods(0, noon + 1)[0]!.note).toBe("Neu");
+  expect(store.moods(0, noon + 1)[0]!.gratitude).toEqual(["Insgeheim"]);
   await call("POST", "/api/sync", token, upload({ moods: [{ ...entry, note: "Geheim", deleted: true, updated: noon + 20 }] }));
   expect(store.moods(0, noon + 1)).toEqual([]);
-  expect(JSON.stringify(store.db.query("SELECT * FROM mood").all())).not.toContain("Geheim");
+  expect(JSON.stringify(store.db.query("SELECT * FROM mood").all())).not.toMatch(/geheim/i);
 });
 
 test("broken uploads are refused as a whole", async () => {
@@ -149,12 +150,12 @@ describe("MCP", () => {
   test("answers questions about days, sleep, heart rate and mood", async () => {
     const device = await signIn();
     const minutes = Array.from({ length: 60 }, (_, index) => [noon + index * 60, 700 + index, 60, 90]);
-    await call("POST", "/api/sync", device, upload({ days: [day("2026-12-26", { score: 40 }), day("2026-12-27")], minutes, moods: [mood("Langer Spaziergang")] }));
+    await call("POST", "/api/sync", device, upload({ days: [day("2026-12-26", { score: 40 }), day("2026-12-27")], minutes, moods: [mood("Langer Spaziergang", { gratitude: ["Sonne", "Kaffee"] })] }));
     const { token } = (await (await call("POST", "/api/tokens", device, { name: "Skript" })).json()) as { token: string };
     const client = await connect(token);
     expect((await client.listTools()).tools.map((tool) => tool.name).sort()).toEqual(["get_day", "get_days", "get_heart_rate", "get_moods", "get_sleep"]);
     const latest = (await result(client, "get_day")).structuredContent;
-    expect(latest).toMatchObject({ date: "2026-12-27", recovery_percent: 71, recovery_color: "green", hrv_ms: 63, mood: [{ at: "2026-12-27T12:00", note: "Langer Spaziergang" }], sleep: { fell_asleep: "2026-12-26T23:30", hours_asleep: 7.5 } });
+    expect(latest).toMatchObject({ date: "2026-12-27", recovery_percent: 71, recovery_color: "green", hrv_ms: 63, mood: [{ at: "2026-12-27T12:00", note: "Langer Spaziergang", grateful_for: ["Sonne", "Kaffee"] }], sleep: { fell_asleep: "2026-12-26T23:30", hours_asleep: 7.5 } });
     expect((await result(client, "get_days", { from: "2026-12-01", to: "2026-12-27" })).structuredContent.statistics.recovery_percent).toEqual({ average: 55.5, lowest: 40, highest: 71, days: 2 });
     expect((await result(client, "get_sleep", { date: "2026-12-27" })).structuredContent.phases).toHaveLength(2);
     const rate = (await result(client, "get_heart_rate", { date: "2026-12-27", from: "12:00", to: "13:00", minutes: 30 })).structuredContent.heart_rate;

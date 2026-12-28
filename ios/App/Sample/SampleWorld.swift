@@ -165,6 +165,10 @@ nonisolated struct SampleWorld: Sendable {
             "Mit Freunden gekocht. Spät geworden, war es wert.", "", "Release ist draußen!", "Unruhig, keine Ahnung warum.", "",
             "Gut trainiert, danach richtig müde.", "Endlich mal ausgeschlafen.", "", "Kaffee um 17 Uhr war keine gute Idee.",
         ]
+        let thanks = [
+            "Kaffee in Ruhe, bevor der Tag losging", "Ein langes Gespräch mit meiner Schwester", "Sonne auf dem Balkon", "Dass das Knie wieder mitmacht",
+            "Das Team, das einfach liefert", "Frische Bettwäsche", "Ein freier Abend ohne Handy", "Gutes Essen mit Freunden", "Der Weg am Fluss", "Ausschlafen",
+        ]
         return (0..<count).compactMap { offset in
             let key = DayKey(end).advanced(by: -offset)
             var random = random(offset &+ 40_000)
@@ -175,7 +179,8 @@ nonisolated struct SampleWorld: Sendable {
             let body = (log(plan.hrv / 64)) * 1.4
             return Mood(date: date, lightness: min(max(0.58 + body + 0.17 * random.normal(), 0.04), 0.96),
                         tension: min(max(0.4 - body * 0.6 + 0.2 * random.normal(), 0.04), 0.96),
-                        note: notes[(offset * 5 + 2) % notes.count], updated: date)
+                        note: notes[(offset * 5 + 2) % notes.count],
+                        gratitude: (0..<Int(random.next() % 4)).map { thanks[(offset * 3 + $0 * 7) % thanks.count] }, updated: date)
         }
     }
 

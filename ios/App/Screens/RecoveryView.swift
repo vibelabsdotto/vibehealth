@@ -8,8 +8,9 @@ struct RecoveryView: View {
     var body: some View {
         let day = model.day(key)
         DetailPage(title: "Erholung", amount: 0.75) {
-            Figure(value: day.score.map(String.init), unit: "%", line: day.score == nil ? Words.missing(day, hasStrap: true) : level.name)
+            Figure(value: day.score.map(String.init), unit: "%", line: day.score == nil ? Words.missing(day, hasStrap: true) : level.name, rating: model.rating(.recovery, key))
         } content: {
+            ComparisonCard(model: model, metric: .recovery, key: key)
             Scale(score: day.score)
             if !day.factors.isEmpty {
                 SectionTitle("Was dahintersteckt")
@@ -122,7 +123,18 @@ struct ValueLine: View {
     var key: DayKey
     var body: some View {
         let value = model.value(metric, key)
-        FactRow(title: LocalizedStringKey(metric.title), value: value.map(metric.text), unit: metric.unit, note: value == nil ? metric.missing(model.day(key), model: model) : nil)
-            .contentShape(Rectangle())
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(metric.title).font(.body)
+                if let rating = model.rating(metric, key) { RatingLabel(rating: rating, metric: metric) } else {
+                    Text(value == nil ? metric.missing(model.day(key), model: model) : String(localized: "Noch kein Vergleich")).font(.footnote).foregroundStyle(Color.muted)
+                }
+            }
+            Spacer(minLength: 8)
+            Amount(value: value.map(metric.text), unit: metric.unit, font: .rowNumber).layoutPriority(1)
+        }
+        .padding(.vertical, 11)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }

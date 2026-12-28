@@ -59,6 +59,8 @@ export const moodSchema = z.object({
   lightness: z.number().min(0).max(1),
   tension: z.number().min(0).max(1),
   note: z.string().max(10_000),
+  /** Up to three things the person is grateful for. */
+  gratitude: z.array(z.string().max(1000)).max(3).default([]),
   deleted: z.boolean(),
   updated: seconds,
 });

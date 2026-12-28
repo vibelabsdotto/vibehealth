@@ -72,8 +72,8 @@ struct MainView: View {
                 HistoryView(model: model, navigator: navigator)
             }
             if model.isMoodEnabled {
-                Tab("Stimmung", systemImage: "circle.grid.3x3.fill", value: Navigator.Tab.mood) {
-                    MoodView(model: model, navigator: navigator)
+                Tab("Journal", systemImage: "book.closed.fill", value: Navigator.Tab.mood) {
+                    JournalView(model: model, navigator: navigator)
                 }
             }
         }

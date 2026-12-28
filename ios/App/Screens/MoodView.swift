@@ -18,150 +18,294 @@ extension Mood {
     }
 }
 
-// MARK: Dots
-
-/// A field of dots that swell around a point. Up is light, right is wired.
-struct DotField: View {
-    var x: Double
-    var y: Double
-    var columns = 13
-    var rows = 11
-    /// A handle on the exact spot, for the field that can be dragged.
-    var hasHandle = false
-
-    var body: some View {
-        Canvas { context, size in
-            let step = CGSize(width: size.width / CGFloat(columns), height: size.height / CGFloat(rows)), unit = min(step.width, step.height)
-            let spot = CGPoint(x: x * size.width, y: (1 - y) * size.height)
-            for row in 0..<rows {
-                for column in 0..<columns {
-                    let center = CGPoint(x: (CGFloat(column) + 0.5) * step.width, y: (CGFloat(row) + 0.5) * step.height)
-                    let distance = hypot(center.x - spot.x, center.y - spot.y) / unit
-                    let near = exp(-distance * distance / 3.2)
-                    let radius = unit * (0.075 + 0.34 * near)
-                    context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)),
-                                 with: .color(.ink.opacity(hasHandle ? 0.2 + 0.28 * near : 0.22 + 0.78 * near)))
-                }
-            }
-            if hasHandle {
-                let circle = { (radius: CGFloat) in Path(ellipseIn: CGRect(x: spot.x - radius, y: spot.y - radius, width: 2 * radius, height: 2 * radius)) }
-                context.fill(circle(17), with: .color(Color(hex: 0x161616)))
-                context.stroke(circle(15), with: .color(.ink), lineWidth: 2)
-                context.fill(circle(9), with: .color(.ink))
-            }
-        }
-    }
-}
-
-/// The same field in small, for lists.
-struct MoodGlyph: View {
-    var mood: Mood
-    var body: some View {
-        DotField(x: 0.1 + 0.8 * mood.tension, y: 0.1 + 0.8 * mood.lightness, columns: 5, rows: 5).frame(width: 40, height: 40).accessibilityHidden(true)
-    }
+extension AppModel {
+    func creature(_ key: DayKey) -> Creature { Creature(day: day(key), moods: moods(on: key)) }
 }
 
 // MARK: Today
 
-struct CheckIn: View {
+/// The being of the day. It sleeps until you have written something.
+struct CreatureCard: View {
     let model: AppModel
     let key: DayKey
     @State private var edited: Mood?
+    @State private var isOpen = false
 
     var body: some View {
-        let moods = model.moods(on: key)
+        let moods = model.moods(on: key), isToday = key == model.currentKey
         Block {
-            Text("Stimmung").font(.headline).padding(.bottom, moods.isEmpty ? 0 : 4)
-            Rows {
-                ForEach(moods) { mood in Button { edited = mood } label: { MoodLine(mood: mood) }.buttonStyle(.quiet) }
-                Button { edited = Mood(date: moment, lightness: 0.5, tension: 0.5) } label: {
-                    HStack {
-                        Text(moods.isEmpty ? "Wie geht's dir?" : "Noch einen Eintrag").font(.body).foregroundStyle(Color.muted)
-                        Spacer()
-                        Image(systemName: "plus").font(.body.weight(.semibold))
-                            .frame(width: 36, height: 36).background(Color.track, in: .circle)
+            Text(isToday ? "Dein Wesen von heute" : "Dein Wesen von diesem Tag").font(.headline)
+            Button { if moods.isEmpty { edited = .new(on: key, model: model) } else { isOpen = true } } label: {
+                VStack(spacing: 0) {
+                    CreatureView(creature: model.creature(key)).frame(width: 220, height: 220).padding(.top, 6).padding(.bottom, -6)
+                    if let last = moods.last {
+                        Text(last.words).font(.title3.weight(.semibold))
+                        if let first = moods.flatMap(\.gratitude).first {
+                            Text("Dankbar für: \(first)").font(.subheadline).foregroundStyle(Color.muted).lineLimit(2).multilineTextAlignment(.center).padding(.top, 3)
+                        }
+                    } else {
+                        Text("Es schläft noch").font(.title3.weight(.semibold))
+                        Text("Dein Körper hat ihm Farbe und Form gegeben. Ein Gesicht bekommt es von dir.")
+                            .font(.subheadline).foregroundStyle(Color.muted).multilineTextAlignment(.center).padding(.top, 3).padding(.horizontal, 12)
                     }
-                    .frame(minHeight: 48).contentShape(Rectangle())
                 }
-                .buttonStyle(.quiet)
+                .frame(maxWidth: .infinity).contentShape(Rectangle())
             }
+            .buttonStyle(.quiet)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(moods.isEmpty ? "Öffnet einen neuen Eintrag" : "Zeigt, was du eingetragen hast")
+            Button(moods.isEmpty ? "Wie geht's dir?" : "Noch ein Eintrag") { edited = .new(on: key, model: model) }
+                .buttonStyle(JournalButtonStyle(isStrong: moods.isEmpty)).padding(.top, 16)
         }
-        .sheet(item: $edited) { mood in MoodEditor(model: model, mood: mood, isNew: !moods.contains { $0.id == mood.id }) }
+        .sheet(item: $edited) { mood in JournalEditor(model: model, mood: mood, isNew: true) }
+        .sheet(isPresented: $isOpen) { CreatureSheet(model: model, key: key) }
     }
-
-    /// For a day in the past the entry goes to its evening.
-    private var moment: Date { key == model.currentKey ? .now : key.date.addingTimeInterval(20 * 3600) }
 }
 
-private struct MoodLine: View {
+private struct JournalButtonStyle: ButtonStyle {
+    var isStrong: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.headline).foregroundStyle(isStrong ? Color.paper : .ink)
+            .frame(maxWidth: .infinity, minHeight: 50).background(isStrong ? Color.ink : .track, in: .capsule)
+            .opacity(configuration.isPressed ? 0.8 : 1).scaleEffect(configuration.isPressed ? 0.98 : 1).animation(.snappy(duration: 0.2), value: configuration.isPressed)
+    }
+}
+
+extension Mood {
+    /// For a day in the past the entry goes to its evening.
+    static func new(on key: DayKey, model: AppModel) -> Mood {
+        Mood(date: key == model.currentKey ? .now : key.date.addingTimeInterval(20 * 3600), lightness: 0.6, tension: 0.4)
+    }
+}
+
+// MARK: What is behind a creature
+
+struct CreatureSheet: View {
+    let model: AppModel
+    let key: DayKey
+    @State private var edited: Mood?
+    @State private var turn = CGPoint.zero
+    @State private var hop = 0
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let day = model.day(key), moods = model.moods(on: key).sorted { $0.date < $1.date }
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Layout.gap) {
+                    creature.frame(maxWidth: .infinity)
+                    Text(moods.last?.words ?? String(localized: "Es schläft noch")).font(.title.weight(.bold)).frame(maxWidth: .infinity).padding(.top, -14).padding(.bottom, 10)
+                    ForEach(moods) { mood in Button { edited = mood } label: { EntryCard(mood: mood) }.buttonStyle(.quiet) }
+                    if moods.isEmpty { Button("Wie ging's dir?") { edited = .new(on: key, model: model) }.buttonStyle(.prominent).padding(.vertical, 6) }
+                    SectionTitle("Woraus es besteht")
+                    Card { Rows { ForEach(Ingredient.all(day, moods: moods)) { IngredientRow(ingredient: $0) } } }
+                }
+                .padding(.horizontal, Layout.margin).padding(.bottom, 32)
+            }
+            .background(Color.paper)
+            .navigationTitle(key.date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) { Button("Schließen", systemImage: "xmark") { dismiss() } }
+                ToolbarItem(placement: .topBarTrailing) { Button("Noch ein Eintrag", systemImage: "plus") { edited = .new(on: key, model: model) } }
+            }
+            .sheet(item: $edited) { mood in JournalEditor(model: model, mood: mood, isNew: !moods.contains { $0.id == mood.id }) }
+        }
+        .foregroundStyle(Color.ink).tint(Color.ink)
+    }
+
+    /// Looks at the finger and hops when tapped.
+    private var creature: some View {
+        CreatureView(creature: model.creature(key), turn: turn).frame(width: 290, height: 290).padding(.top, -10)
+            .keyframeAnimator(initialValue: 0.0, trigger: hop) { view, height in view.offset(y: -height).scaleEffect(x: 1 - height / 700, y: 1 + height / 500, anchor: .bottom) } keyframes: { _ in
+                SpringKeyframe(34, duration: 0.18, spring: .snappy)
+                SpringKeyframe(0, duration: 0.55, spring: .bouncy(duration: 0.4, extraBounce: 0.15))
+            }
+            .contentShape(Circle())
+            .onTapGesture { hop += 1 }
+            .gesture(DragGesture(minimumDistance: 6).onChanged { drag in
+                withAnimation(.snappy(duration: 0.2)) { turn = CGPoint(x: min(max(drag.location.x / 145 - 1, -1), 1), y: min(max(1 - drag.location.y / 145, -1), 1)) }
+            }.onEnded { _ in withAnimation(.spring(duration: 0.6)) { turn = .zero } })
+            .sensoryFeedback(.impact(flexibility: .soft), trigger: hop)
+    }
+}
+
+/// One entry as it was written.
+private struct EntryCard: View {
     var mood: Mood
     var body: some View {
+        Card {
+            HStack {
+                Text(mood.words).font(.headline)
+                Spacer()
+                Text(mood.date.formatted(date: .omitted, time: .shortened)).font(.footnote).monospacedDigit().foregroundStyle(Color.muted)
+                Image(systemName: "pencil").font(.footnote.weight(.semibold)).foregroundStyle(Color.muted)
+            }
+            if !mood.gratitude.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Dankbar für").font(.cardTitle).foregroundStyle(Color.muted)
+                    ForEach(Array(mood.gratitude.enumerated()), id: \.offset) { _, thing in
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            LightDot(isOn: true).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                            Text(thing).font(.body).multilineTextAlignment(.leading)
+                        }
+                    }
+                }
+                .padding(.top, 12)
+            }
+            if !mood.note.isEmpty {
+                Text("Notiz").font(.cardTitle).foregroundStyle(Color.muted).padding(.top, 14)
+                Text(mood.note).font(.body).multilineTextAlignment(.leading).padding(.top, 4)
+            }
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Öffnet den Eintrag")
+    }
+}
+
+/// The light that circles the creature for each thing you are grateful for.
+private struct LightDot: View {
+    var isOn: Bool
+    static let tint = Color(hex: 0xFFECBC)
+    var body: some View {
+        Circle().fill(isOn ? Self.tint : .clear).stroke(isOn ? Self.tint : Color.faint, lineWidth: 1.5).frame(width: 9, height: 9)
+            .shadow(color: isOn ? Self.tint.opacity(0.9) : .clear, radius: 5)
+            .animation(.spring(duration: 0.35), value: isOn)
+    }
+}
+
+/// What a trait of the creature stands for.
+struct Ingredient: Identifiable {
+    var trait: LocalizedStringKey
+    var source: String
+    var value: String
+    var tint: Color
+    var id: String { source }
+
+    static func all(_ day: Day, moods: [Mood]) -> [Ingredient] {
+        let thanks = moods.reduce(0) { $0 + $1.gratitude.count }
+        var parts: [Ingredient] = []
+        if let score = day.score { parts.append(Ingredient(trait: "Farbe", source: String(localized: "Erholung"), value: "\(score) %", tint: Level(score).tint)) }
+        if let sleep = day.sleepPerformance { parts.append(Ingredient(trait: "Augen und Bauch", source: String(localized: "Schlaf"), value: "\(Words.number(sleep)) %", tint: Stage.light.tint)) }
+        if let stress = day.stress { parts.append(Ingredient(trait: "Haut", source: String(localized: "Stress"), value: Words.number(stress, digits: 1), tint: Stress.Zone(stress).tint)) }
+        if let strain = day.strain { parts.append(Ingredient(trait: "Haltung", source: String(localized: "Belastung"), value: Words.number(strain, digits: 1), tint: .ink)) }
+        if let mood = moods.last { parts.append(Ingredient(trait: "Gesicht", source: String(localized: "Stimmung"), value: mood.words, tint: Color(hex: 0xFF9EA8))) }
+        if thanks > 0 { parts.append(Ingredient(trait: "Lichter", source: String(localized: "Dankbarkeit"), value: "\(min(thanks, 3))", tint: LightDot.tint)) }
+        return parts
+    }
+}
+
+private struct IngredientRow: View {
+    var ingredient: Ingredient
+    var body: some View {
         HStack(spacing: 12) {
-            MoodGlyph(mood: mood)
+            Circle().fill(ingredient.tint).frame(width: 9, height: 9)
             VStack(alignment: .leading, spacing: 2) {
-                Text(mood.words).font(.body.weight(.medium))
-                if !mood.note.isEmpty { Text(mood.note).font(.subheadline).foregroundStyle(Color.muted).lineLimit(3).multilineTextAlignment(.leading) }
+                Text(ingredient.trait).font(.body)
+                Text(ingredient.source).font(.footnote).foregroundStyle(Color.muted)
             }
             Spacer(minLength: 8)
-            Text(mood.date.formatted(date: .omitted, time: .shortened)).font(.footnote).monospacedDigit().foregroundStyle(Color.muted)
+            Text(ingredient.value).font(.rowNumber).multilineTextAlignment(.trailing)
         }
         .padding(.vertical, 10)
-        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }
 
 // MARK: Editor
 
-struct MoodEditor: View {
+struct JournalEditor: View {
     let model: AppModel
     @State var mood: Mood
     var isNew: Bool
+    @State private var thanks = ["", "", ""]
     @State private var isTouching = false
     @State private var isDeleting = false
-    @FocusState private var isWriting: Bool
+    @State private var isFinished = false
+    @FocusState private var focus: Int?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(mood.words).font(.title.weight(.bold)).contentTransition(.opacity).animation(.easeOut(duration: 0.15), value: mood.words)
-                        Text("Zieh den Punkt dorthin, wo du gerade bist.").font(.subheadline).foregroundStyle(Color.muted)
-                    }
-                    pad
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Notiz").font(.cardTitle).foregroundStyle(Color.muted)
-                        TextField("Was war los?", text: $mood.note, axis: .vertical)
-                            .font(.body).lineLimit(3...8).focused($isWriting)
-                            .padding(14).background(Color.card, in: .rect(cornerRadius: 14))
-                    }
-                    DatePicker("Zeitpunkt", selection: $mood.date, in: ...Date.now).font(.body)
-                    if !isNew { Button("Eintrag löschen", role: .destructive) { isDeleting = true }.frame(minHeight: 44) }
-                }
-                .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 24)
+            Group {
+                if isFinished { CreatureMoment(model: model, key: DayKey(mood.date)) { dismiss() }.transition(.opacity) } else { form }
             }
-            .scrollDismissesKeyboard(.interactively)
             .background(Color.paper)
             .foregroundStyle(Color.ink)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Sichern", systemImage: "checkmark") {
-                        mood.note = mood.note.trimmingCharacters(in: .whitespacesAndNewlines)
-                        model.save(mood)
-                        dismiss()
-                    }
-                }
-            }
-            .confirmationDialog("Eintrag löschen?", isPresented: $isDeleting) {
-                Button("Löschen", role: .destructive) { model.delete(mood); dismiss() }
-            }
         }
         .tint(Color.ink)
         .presentationDetents([.large])
-        .sensoryFeedback(.success, trigger: model.moods.count)
+        .interactiveDismissDisabled(isNew && !isFinished && (!mood.note.isEmpty || !filled.isEmpty))
+        .onAppear { for (index, thing) in mood.gratitude.prefix(3).enumerated() { thanks[index] = thing } }
+    }
+
+    private var filled: [String] { thanks.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty } }
+
+    /// The creature as it would be with this entry.
+    private var preview: Creature {
+        var preview = model.creature(DayKey(mood.date))
+        preview.mood = (mood.lightness, mood.tension)
+        preview.gratitude = min(filled.count, 3)
+        return preview
+    }
+
+    private var form: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(mood.words).font(.title.weight(.bold)).contentTransition(.opacity).animation(.easeOut(duration: 0.15), value: mood.words)
+                        Text("Zieh dein Wesen dorthin, wo du gerade bist.").font(.subheadline).foregroundStyle(Color.muted)
+                    }
+                    pad
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Wofür bist du dankbar?").font(.headline)
+                        VStack(spacing: 0) {
+                            ForEach(0..<3) { index in
+                                HStack(spacing: 14) {
+                                    LightDot(isOn: !thanks[index].trimmingCharacters(in: .whitespaces).isEmpty)
+                                    TextField(["Etwas Großes oder Kleines", "Ein Mensch", "Ein Moment"][index], text: $thanks[index])
+                                        .font(.body).focused($focus, equals: index).submitLabel(index < 2 ? .next : .done)
+                                        .onSubmit { focus = index < 2 ? index + 1 : nil }
+                                        .frame(minHeight: 52)
+                                }
+                                .padding(.horizontal, 16).contentShape(Rectangle()).onTapGesture { focus = index }
+                                if index < 2 { Hairline().padding(.leading, 39) }
+                            }
+                        }
+                        .background(Color.card, in: .rect(cornerRadius: 16))
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Was sonst noch war").font(.headline)
+                        TextField("Schreib einfach drauflos", text: $mood.note, axis: .vertical)
+                            .font(.body).lineLimit(4...12).focused($focus, equals: 3)
+                            .padding(16).background(Color.card, in: .rect(cornerRadius: 16))
+                    }
+                    .id("note")
+                    DatePicker("Zeitpunkt", selection: $mood.date, in: ...Date.now).font(.body)
+                    if !isNew { Button("Eintrag löschen", role: .destructive) { isDeleting = true }.frame(minHeight: 44) }
+                }
+                .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 32)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: focus) { if focus == 3 { withAnimation { reader.scrollTo("note", anchor: .center) } } }
+        }
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { dismiss() } }
+            ToolbarItem(placement: .confirmationAction) { Button("Sichern", systemImage: "checkmark", action: save) }
+        }
+        .confirmationDialog("Eintrag löschen?", isPresented: $isDeleting) {
+            Button("Löschen", role: .destructive) { model.delete(mood); dismiss() }
+        }
+    }
+
+    private func save() {
+        focus = nil
+        mood.note = mood.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        mood.gratitude = filled
+        model.save(mood)
+        withAnimation(.easeInOut(duration: 0.3)) { isFinished = true }
     }
 
     private var pad: some View {
@@ -171,25 +315,30 @@ struct MoodEditor: View {
                 edge("Ruhig", turn: -90)
                 GeometryReader { proxy in
                     let size = proxy.size
-                    DotFieldMotion(x: mood.tension, y: mood.lightness)
-                        .contentShape(Rectangle())
-                        .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                            isWriting = false
-                            let apply = {
-                                mood.tension = min(max(drag.location.x / size.width, 0.04), 0.96)
-                                mood.lightness = 1 - min(max(drag.location.y / size.height, 0.04), 0.96)
-                            }
-                            if isTouching { apply() } else { withAnimation(.snappy(duration: 0.22)) { apply() }; isTouching = true }
-                        }.onEnded { _ in isTouching = false })
+                    ZStack(alignment: .topLeading) {
+                        DotField(x: mood.tension, y: mood.lightness, tint: Level(model.day(DayKey(mood.date)).score).tint)
+                        CreatureView(creature: preview, turn: CGPoint(x: (mood.tension - 0.5) * 1.2, y: (mood.lightness - 0.5) * 1.2))
+                            .frame(width: 150, height: 150).scaleEffect(isTouching ? 1.1 : 1).animation(.spring(duration: 0.3, bounce: 0.4), value: isTouching)
+                            .position(x: 62 + mood.tension * (size.width - 124), y: 62 + (1 - mood.lightness) * (size.height - 124))
+                    }
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                        focus = nil
+                        let apply = {
+                            mood.tension = min(max((drag.location.x - 62) / (size.width - 124), 0), 1)
+                            mood.lightness = 1 - min(max((drag.location.y - 62) / (size.height - 124), 0), 1)
+                        }
+                        if isTouching { apply() } else { withAnimation(.snappy(duration: 0.22)) { apply() }; isTouching = true }
+                    }.onEnded { _ in isTouching = false })
                 }
-                .aspectRatio(13 / 11, contentMode: .fit)
+                .aspectRatio(1, contentMode: .fit)
                 edge("Unter Strom", turn: 90)
             }
             Text("Schwer").font(.label).foregroundStyle(Color.muted)
         }
         .padding(.vertical, 14).padding(.horizontal, 8)
         .background(Color.card, in: .rect(cornerRadius: Layout.radius))
-        .sensoryFeedback(.selection, trigger: "\(Int(mood.lightness * 11))\(Int(mood.tension * 13))")
+        .sensoryFeedback(.selection, trigger: "\(Int(mood.lightness * 10))\(Int(mood.tension * 10))")
         .accessibilityElement()
         .accessibilityLabel("Stimmung")
         .accessibilityValue(mood.words)
@@ -201,23 +350,132 @@ struct MoodEditor: View {
     }
 }
 
-/// Lets the swelling travel when the point jumps.
-private struct DotFieldMotion: View, Animatable {
+/// Dots that swell around the creature. Up is light, right is wired.
+struct DotField: View, Animatable {
     var x: Double
     var y: Double
+    var tint = Color.ink
     var animatableData: AnimatablePair<Double, Double> {
         get { AnimatablePair(x, y) }
         set { x = newValue.first; y = newValue.second }
     }
-    var body: some View { DotField(x: x, y: y, hasHandle: true) }
+
+    var body: some View {
+        Canvas { context, size in
+            let count = 13, step = size.width / CGFloat(count), rows = Int(size.height / step)
+            let spot = CGPoint(x: 62 + x * (size.width - 124), y: 62 + (1 - y) * (size.height - 124))
+            for row in 0..<rows {
+                for column in 0..<count {
+                    let center = CGPoint(x: (CGFloat(column) + 0.5) * step, y: (CGFloat(row) + 0.5) * step)
+                    let distance = hypot(center.x - spot.x, center.y - spot.y) / step, near = exp(-distance * distance / 14)
+                    let radius = step * (0.07 + 0.15 * near)
+                    context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)),
+                                 with: .color(near > 0.02 ? tint.mix(with: .white, by: 1 - near).opacity(0.2 + 0.5 * near) : .white.opacity(0.2)))
+                }
+            }
+        }
+    }
+}
+
+/// Everything the day left behind flows together.
+private struct CreatureMoment: View {
+    let model: AppModel
+    let key: DayKey
+    var done: () -> Void
+    @State private var assembly = 0.0
+    @State private var arrived = 0
+    @State private var isWhole = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let parts = Ingredient.all(model.day(key), moods: model.moods(on: key))
+        VStack(spacing: 0) {
+            Spacer(minLength: 12)
+            CreatureView(creature: model.creature(key), assembly: assembly).frame(maxWidth: 330, maxHeight: 330)
+            Text(isWhole ? "Das ist dein \(key.date.formatted(.dateTime.weekday(.wide)))." : " ")
+                .font(.title.weight(.bold)).opacity(isWhole ? 1 : 0).padding(.top, 4)
+            FlowRow(spacing: 8) {
+                ForEach(Array(parts.enumerated()), id: \.element.id) { index, part in
+                    HStack(spacing: 6) {
+                        Circle().fill(part.tint).frame(width: 7, height: 7)
+                        Text(part.source).font(.subheadline.weight(.medium))
+                    }
+                    .padding(.horizontal, 12).frame(height: 34).background(Color.card, in: .capsule)
+                    .opacity(index < arrived ? 1 : 0).scaleEffect(index < arrived ? 1 : 0.7)
+                }
+            }
+            .padding(.top, 18)
+            Spacer(minLength: 12)
+            Button("Fertig", action: done).buttonStyle(.prominent).opacity(isWhole ? 1 : 0).disabled(!isWhole)
+        }
+        .padding(.horizontal, 24).padding(.bottom, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .task { await play(count: parts.count) }
+    }
+
+    private func play(count: Int) async {
+        guard !reduceMotion else {
+            (assembly, arrived, isWhole) = (1, count, true)
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(250))
+        let length = 2.6, landing = UIImpactFeedbackGenerator(style: .soft)
+        withAnimation(.linear(duration: length)) { assembly = 1 }
+        // Each droplet lands with a touch, see `landed` in the shader.
+        for index in 0..<max(count, 5) {
+            try? await Task.sleep(for: .seconds(index == 0 ? 0.36 * length : 0.08 * length))
+            withAnimation(.spring(duration: 0.4, bounce: 0.3)) { arrived = index + 1 }
+            landing.impactOccurred(intensity: 0.5 + 0.1 * Double(index))
+        }
+        try? await Task.sleep(for: .seconds(0.3 * length))
+        withAnimation(.easeOut(duration: 0.35)) { isWhole = true }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+    }
+}
+
+/// Lays its children out like words, centred.
+private struct FlowRow: SwiftUI.Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rows(subviews, width: proposal.width ?? .infinity)
+        return CGSize(width: proposal.width ?? rows.map(\.width).max() ?? 0, height: rows.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(rows.count - 1, 0)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(subviews, width: bounds.width) {
+            var x = bounds.midX - row.width / 2
+            for index in row.items {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                subviews[index].place(at: CGPoint(x: x, y: y), proposal: .unspecified)
+                x += size.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+
+    private func rows(_ subviews: Subviews, width: CGFloat) -> [(items: [Int], width: CGFloat, height: CGFloat)] {
+        var rows: [(items: [Int], width: CGFloat, height: CGFloat)] = []
+        for (index, view) in subviews.enumerated() {
+            let size = view.sizeThatFits(.unspecified)
+            if let last = rows.last, last.width + spacing + size.width <= width {
+                rows[rows.count - 1] = (last.items + [index], last.width + spacing + size.width, max(last.height, size.height))
+            } else { rows.append(([index], size.width, size.height)) }
+        }
+        return rows
+    }
 }
 
 // MARK: Tab
 
-struct MoodView: View {
+/// All creatures of a month, then what was written.
+struct JournalView: View {
     let model: AppModel
     let navigator: Navigator
     @State private var edited: Mood?
+    @State private var opened: DayKey?
+    @State private var month = Date.now
 
     var body: some View {
         let days = Dictionary(grouping: model.moods) { DayKey($0.date) }.sorted { $0.key > $1.key }
@@ -225,34 +483,88 @@ struct MoodView: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Layout.gap) {
-                    if days.isEmpty { empty } else { comparison(days) }
-                    ForEach(days, id: \.key) { key, moods in day(key, moods) }
+                    if days.isEmpty { empty } else {
+                        collection(Set(days.map(\.key)))
+                        comparison(days)
+                        SectionTitle("Einträge")
+                        ForEach(days, id: \.key) { key, moods in Button { opened = key } label: { DayEntry(model: model, key: key, moods: moods) }.buttonStyle(.quiet) }
+                    }
                 }
                 .padding(.horizontal, Layout.margin).padding(.top, 6).padding(.bottom, 32)
                 .background(alignment: .top) { Aura(level: level, amount: 0.1, isMoving: false).opacity(0.7).frame(height: 420).padding(.top, -220) }
             }
             .background(Color.paper)
             .foregroundStyle(Color.ink)
-            .navigationTitle("Stimmung")
+            .navigationTitle("Journal")
             .subtitle(isSample: model.source == .sample)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Neuer Eintrag", systemImage: "plus") { edited = Mood(lightness: 0.5, tension: 0.5) }.foregroundStyle(Color.ink)
+                    Button("Neuer Eintrag", systemImage: "plus") { edited = .new(on: model.currentKey, model: model) }.foregroundStyle(Color.ink)
                 }
             }
-            .sheet(item: $edited) { mood in MoodEditor(model: model, mood: mood, isNew: !model.moods.contains { $0.id == mood.id }) }
+            .sheet(item: $edited) { mood in JournalEditor(model: model, mood: mood, isNew: true) }
+            .sheet(item: $opened) { key in CreatureSheet(model: model, key: key) }
         }
         .environment(\.level, level)
     }
 
     private var empty: some View {
         Card {
-            DotField(x: 0.62, y: 0.7).aspectRatio(13 / 8, contentMode: .fit).padding(.bottom, 14).accessibilityHidden(true)
-            Text("Wie geht's dir?").font(.title2.weight(.bold))
-            Text("Halt fest, wie du dich fühlst, dazu ein Satz, wenn du magst. Mit der Zeit siehst du, wie deine Stimmung mit deiner Erholung zusammenhängt.")
+            CreatureView(creature: model.creature(model.currentKey)).frame(height: 230).frame(maxWidth: .infinity)
+            Text("Jeder Tag wird ein Wesen").font(.title2.weight(.bold))
+            Text("Erholung, Schlaf, Stress und Belastung geben ihm Farbe und Form. Deine Stimmung gibt ihm ein Gesicht, und für alles, wofür du dankbar bist, bekommt es ein Licht.")
                 .font(.subheadline).foregroundStyle(Color.muted).padding(.top, 4)
-            Button("Ersten Eintrag machen") { edited = Mood(lightness: 0.5, tension: 0.5) }.buttonStyle(.prominent).padding(.top, 16)
+            Button("Das von heute wecken") { edited = .new(on: model.currentKey, model: model) }.buttonStyle(.prominent).padding(.top, 16)
         }
+    }
+
+    // MARK: Month
+
+    private func collection(_ written: Set<DayKey>) -> some View {
+        let calendar = Calendar.current, interval = calendar.dateInterval(of: .month, for: month) ?? DateInterval()
+        let count = calendar.dateComponents([.day], from: interval.start, to: interval.end).day ?? 30
+        let lead = (calendar.component(.weekday, from: interval.start) - calendar.firstWeekday + 7) % 7
+        let first = DayKey(interval.start), isNewest = calendar.isDate(month, equalTo: .now, toGranularity: .month)
+        return Card {
+            HStack {
+                Text(month.formatted(.dateTime.month(.wide).year())).font(.headline).contentTransition(.opacity)
+                Spacer()
+                step("chevron.left", -1, "Voriger Monat")
+                step("chevron.right", 1, "Nächster Monat").disabled(isNewest).opacity(isNewest ? 0.3 : 1)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 6) {
+                ForEach(0..<lead, id: \.self) { _ in Color.clear.frame(height: 1) }
+                ForEach(0..<count, id: \.self) { offset in cell(first.advanced(by: offset), written) }
+            }
+            .padding(.top, 10)
+        }
+    }
+
+    private func step(_ symbol: String, _ months: Int, _ label: LocalizedStringKey) -> some View {
+        Button { withAnimation(.snappy) { month = Calendar.current.date(byAdding: .month, value: months, to: month) ?? month } } label: {
+            Image(systemName: symbol).font(.subheadline.weight(.semibold)).frame(width: 40, height: 36).contentShape(Rectangle())
+        }
+        .buttonStyle(.quiet).accessibilityLabel(label)
+    }
+
+    private func cell(_ key: DayKey, _ written: Set<DayKey>) -> some View {
+        let isFuture = key > model.currentKey, isWritten = written.contains(key)
+        return Button { if isWritten { opened = key } else { edited = .new(on: key, model: model) } } label: {
+            VStack(spacing: 0) {
+                ZStack {
+                    if isWritten { CreatureView(creature: model.creature(key), isAlive: false).scaleEffect(1.12) } else {
+                        Circle().fill(Color.track.opacity(isFuture ? 0.4 : 1)).frame(width: 8, height: 8)
+                    }
+                }
+                .frame(height: 46)
+                Text(key.date.formatted(.dateTime.day())).font(.caption2.weight(.medium)).monospacedDigit()
+                    .foregroundStyle(key == model.currentKey ? Color.ink : isFuture ? .faint : .muted)
+            }
+            .frame(maxWidth: .infinity).contentShape(Rectangle())
+        }
+        .buttonStyle(.quiet).disabled(isFuture)
+        .accessibilityLabel(key.date.formatted(date: .long, time: .omitted))
+        .accessibilityHint(isWritten ? "Zeigt, was du eingetragen hast" : "Öffnet einen neuen Eintrag")
     }
 
     /// Mood on green, yellow and red days. Only shown when there is enough to compare.
@@ -279,7 +591,7 @@ struct MoodView: View {
                                 Spacer()
                                 Text("\(Int((mean * 100).rounded()))").font(.rowNumber)
                             }
-                            Meter(value: mean)
+                            Meter(value: mean, tint: group.level.tint)
                         }
                         .padding(.vertical, 10)
                         .accessibilityElement(children: .combine)
@@ -289,27 +601,37 @@ struct MoodView: View {
             }
         }
     }
+}
 
-    private func day(_ key: DayKey, _ moods: [Mood]) -> some View {
-        let score = model.day(key).score
-        return Card {
-            Button { navigator.open(key, isCurrent: key == model.currentKey) } label: {
-                HStack {
-                    Text(key.date.formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.headline)
-                    Spacer()
-                    if let score {
-                        Circle().fill(Level(score).tint).frame(width: 7, height: 7)
-                        Text("\(score) %").font(.subheadline.weight(.medium)).monospacedDigit()
+extension DayKey: Identifiable { var id: String { description } }
+
+/// A day in the list: its creature, what was good, what was written.
+private struct DayEntry: View {
+    let model: AppModel
+    var key: DayKey
+    var moods: [Mood]
+    var body: some View {
+        let thanks = moods.flatMap(\.gratitude), note = moods.map(\.note).first { !$0.isEmpty }
+        Card(padding: 12) {
+            HStack(alignment: .center, spacing: 12) {
+                CreatureView(creature: model.creature(key), isAlive: false).frame(width: 76, height: 76)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(key.date.formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.footnote.weight(.medium)).foregroundStyle(Color.muted)
+                    Text(moods.last?.words ?? "").font(.headline)
+                    if !thanks.isEmpty {
+                        HStack(alignment: .firstTextBaseline, spacing: 7) {
+                            LightDot(isOn: true).scaleEffect(0.75).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                            Text(thanks.joined(separator: ", ")).lineLimit(2)
+                        }
+                        .font(.subheadline)
                     }
+                    if let note { Text(note).font(.subheadline).foregroundStyle(Color.muted).lineLimit(2) }
                 }
-                .contentShape(Rectangle())
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
             }
-            .buttonStyle(.quiet)
-            .accessibilityHint("Öffnet den Tag")
-            Rows {
-                ForEach(moods.sorted { $0.date < $1.date }) { mood in Button { edited = mood } label: { MoodLine(mood: mood) }.buttonStyle(.quiet) }
-            }
-            .padding(.top, 6)
         }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }

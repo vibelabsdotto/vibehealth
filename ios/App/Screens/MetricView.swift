@@ -21,13 +21,15 @@ private struct MetricPage: View {
     var body: some View {
         let day = model.day(key), value = model.value(metric, key), usual = model.usual(metric, before: key)
         DetailPage(title: LocalizedStringKey(metric.title)) {
-            Figure(value: value.map(metric.text), unit: metric.unit, line: value == nil ? metric.missing(day, model: model) : compare(value!, usual))
+            Figure(value: value.map(metric.text), unit: metric.unit, line: value == nil ? metric.missing(day, model: model) : model.rating(metric, key) == nil ? String(localized: "Noch kein Vergleich") : nil,
+                   rating: model.rating(metric, key))
         } content: {
             if metric == .skin, let absolute = day.skinTemperature {
                 Card { FactRow(title: "Gemessen", value: Words.number(absolute, digits: 1), unit: "°C") }
             }
             if metric == .steps, value == nil { StepsButton(model: model) }
             if metric == .energy || metric == .vo2max, value == nil { NavigationLink("Körperdaten eintragen") { BodyForm(model: model) }.buttonStyle(.prominent) }
+            ComparisonCard(model: model, metric: metric, key: key)
             if let value, let usual {
                 Card {
                     RangeMeter(value: value, usual: usual, tint: level.tint)
@@ -43,11 +45,6 @@ private struct MetricPage: View {
             }
         }
         .sensoryFeedback(.selection, trigger: period)
-    }
-
-    private func compare(_ value: Double, _ usual: ClosedRange<Double>?) -> String {
-        guard let usual else { return String(localized: "Noch kein Vergleich") }
-        return value < usual.lowerBound ? String(localized: "Niedriger als üblich") : value > usual.upperBound ? String(localized: "Höher als üblich") : String(localized: "Im üblichen Bereich")
     }
 }
 

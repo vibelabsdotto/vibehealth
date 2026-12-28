@@ -33,7 +33,7 @@ struct StrainView: View {
             if day.zones.contains(where: { $0 > 0 }) { zones(day) }
             if !day.activities.isEmpty {
                 SectionTitle("Aktivitäten")
-                Card { Rows { ForEach(day.activities.sorted { $0.start < $1.start }) { ActivityRow(activity: $0) } } }
+                Card { Rows { ForEach(day.activities.sorted { $0.start < $1.start }) { ActivityRow(model: model, key: key, activity: $0) } } }
             }
             SectionTitle("Bewegung")
             Card {

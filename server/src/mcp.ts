@@ -51,6 +51,7 @@ export function createMcp(store: Store) {
     lightness: round(mood.lightness, 2),
     tension: round(mood.tension, 2),
     note: mood.note || undefined,
+    grateful_for: mood.gratitude?.length ? mood.gratitude : undefined,
   });
 
   const summary = (day: Day) => ({
@@ -82,7 +83,7 @@ export function createMcp(store: Store) {
       "strain runs from 0 to 21 on a logarithmic scale, stress from 0 to 3. A day begins when the person falls asleep the evening before.",
       "skin_temperature_difference_celsius is the difference to the person's own usual nights.",
       "Days with source whoop_account come from WHOOP's own daily values and have no heart-rate curve.",
-      hasMood ? "Mood entries: lightness 0 (heavy) to 1 (light), tension 0 (calm) to 1 (wired), often with a note in the person's own words." : "",
+      hasMood ? "Mood entries: lightness 0 (heavy) to 1 (light), tension 0 (calm) to 1 (wired), often with a note in the person's own words and up to three things the person is grateful for." : "",
       "Missing fields were not measured. Do not guess them. This is not medical data.",
       `Times are local to ${zone}. Today is ${today()}.`,
     ].filter(Boolean).join("\n"),
@@ -183,15 +184,15 @@ export function createMcp(store: Store) {
 
   if (hasMood) {
     server.registerTool("get_moods", {
-      title: "Mood and notes",
-      description: "Mood entries with the person's notes, together with that day's recovery. Can be filtered by a word in the note.",
+      title: "Journal: mood, gratitude and notes",
+      description: "Journal entries with mood, up to three things the person is grateful for and a free note, together with that day's recovery. Can be filtered by a word in the note or the gratitude.",
       inputSchema: { from: date, to: date.optional().describe("Last day, today if left out"), contains: z.string().max(200).optional().describe("Word or phrase in the note") },
       annotations: readOnly,
     }, async ({ from, to, contains }) => {
       const end = to ?? today();
       const scores = new Map(store.days(from, end).map((day) => [day.key, day.score]));
       const entries = store.moods(instant(from), instant(nextDay(end)))
-        .filter((mood) => !contains || mood.note.toLowerCase().includes(contains.toLowerCase()))
+        .filter((mood) => !contains || [mood.note, ...(mood.gratitude ?? [])].join("\n").toLowerCase().includes(contains.toLowerCase()))
         .map((mood) => ({ ...moodEntry(mood), recovery_percent_that_day: scores.get(local(mood.date).slice(0, 10)) }));
       return answer({ from, to: end, count: entries.length, entries: entries.slice(-400) });
     });

@@ -47,6 +47,9 @@ nonisolated final class Store: Sendable {
         migrator.registerMigration("2") { db in
             try db.execute(sql: "ALTER TABLE sample ADD COLUMN red INTEGER; ALTER TABLE sample ADD COLUMN infrared INTEGER;")
         }
+        migrator.registerMigration("3") { db in
+            try db.execute(sql: "ALTER TABLE mood ADD COLUMN gratitude TEXT;")
+        }
         return migrator
     }
 
@@ -180,12 +183,12 @@ nonisolated final class Store: Sendable {
         try await database.write { db in
             for mood in moods {
                 try db.execute(sql: """
-                    INSERT INTO mood (id, time, lightness, tension, note, deleted, updated, sent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO mood (id, time, lightness, tension, note, gratitude, deleted, updated, sent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT (id) DO UPDATE SET time = excluded.time, lightness = excluded.lightness, tension = excluded.tension,
-                      note = excluded.note, deleted = excluded.deleted, updated = excluded.updated, sent = excluded.sent
+                      note = excluded.note, gratitude = excluded.gratitude, deleted = excluded.deleted, updated = excluded.updated, sent = excluded.sent
                     WHERE excluded.updated >= updated
                     """, arguments: [mood.id.uuidString, mood.date.timeIntervalSince1970, mood.lightness, mood.tension,
-                                     mood.note, mood.deleted, mood.updated.timeIntervalSince1970, sent])
+                                     mood.note, String(decoding: try Coding.encoder.encode(mood.gratitude), as: UTF8.self), mood.deleted, mood.updated.timeIntervalSince1970, sent])
             }
         }
     }
@@ -261,7 +264,8 @@ nonisolated extension Sample {
 nonisolated extension Mood {
     fileprivate init(row: Row) {
         self.init(id: UUID(uuidString: row["id"]) ?? UUID(), date: Date(timeIntervalSince1970: row["time"]),
-                  lightness: row["lightness"], tension: row["tension"], note: row["note"], deleted: row["deleted"],
+                  lightness: row["lightness"], tension: row["tension"], note: row["note"],
+                  gratitude: (row["gratitude"] as String?).flatMap { try? Coding.decoder.decode([String].self, from: Data($0.utf8)) } ?? [], deleted: row["deleted"],
                   updated: Date(timeIntervalSince1970: row["updated"]))
     }
 }

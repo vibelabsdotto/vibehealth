@@ -230,6 +230,7 @@ struct Figure: View {
     var value: String?
     var unit: String?
     var line: String?
+    var rating: Rating?
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -239,6 +240,13 @@ struct Figure: View {
             .lineLimit(1).minimumScaleFactor(0.6)
             .padding(.vertical, -6)
             if let line { Text(line).font(.body.weight(.medium)).foregroundStyle(Color.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true) }
+            if let rating {
+                HStack(spacing: 7) {
+                    Image(systemName: rating.symbol).font(.system(size: 11, weight: .heavy))
+                    Text(rating.words).font(.body.weight(.semibold))
+                }
+                .foregroundStyle(rating.verdict == .usual ? Color.ink.opacity(0.85) : rating.tint).padding(.top, 2)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
