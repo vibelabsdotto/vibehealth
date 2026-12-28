@@ -94,8 +94,9 @@ private struct ActivityRow: View {
             Hairline()
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
+                    if let name = activity.name { Text(Words.sport(name)).font(.body.weight(.medium)) }
                     Text("\(activity.start.formatted(date: .omitted, time: .shortened)) · \(Words.duration(activity.end.timeIntervalSince(activity.start) / 60))")
-                        .font(.body.weight(.medium)).monospacedDigit()
+                        .font(activity.name == nil ? .body.weight(.medium) : .subheadline).monospacedDigit()
                     Text("Ø \(activity.averageRate) bpm, höchstens \(activity.maximumRate)").font(.subheadline).foregroundStyle(palette.secondary)
                 }
                 Spacer()

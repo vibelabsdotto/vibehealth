@@ -149,10 +149,7 @@ struct Landscape: View {
             .visualEffect { content, proxy in
                 content.offset(y: max(-proxy.frame(in: .scrollView).minY, 0) * 0.62)
             }
-            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Vibe Check \(score) von 100, \(Text(scene.weather.name))")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(.default, openScore)
         }
     }
 

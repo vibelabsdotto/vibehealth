@@ -5,25 +5,34 @@ struct CalendarView: View {
     let model: AppModel
     var selected: DayKey
     var choose: (DayKey) -> Void
+    @State private var month: Date?
     @Environment(\.dismiss) private var dismiss
+
+    init(model: AppModel, selected: DayKey, choose: @escaping (DayKey) -> Void) {
+        self.model = model
+        self.selected = selected
+        self.choose = choose
+        _month = State(initialValue: Calendar.current.dateInterval(of: .month, for: selected.date)?.start)
+    }
 
     var body: some View {
         let palette = Palette[Weather(score: model.day(model.currentKey).score)]
         let months = months
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 26) {
-                        ForEach(months, id: \.self) { month in MonthGrid(model: model, month: month, selected: selected) { key in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 26) {
+                    ForEach(months, id: \.self) { month in
+                        MonthGrid(model: model, month: month, selected: selected) { key in
                             choose(key)
                             dismiss()
-                        }.id(month) }
+                        }
                     }
-                    .padding(.horizontal, Layout.margin)
-                    .padding(.bottom, 24)
                 }
-                .onAppear { if let last = months.last { proxy.scrollTo(last, anchor: .bottom) } }
+                .scrollTargetLayout()
+                .padding(.horizontal, Layout.margin)
+                .padding(.bottom, 24)
             }
+            .scrollPosition(id: $month, anchor: .center)
             .background(palette.ground)
             .navigationTitle("Kalender")
             .toolbarTitleDisplayMode(.inline)

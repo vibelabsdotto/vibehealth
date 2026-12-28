@@ -87,7 +87,7 @@ struct TodayView: View {
             if isCurrent { StatusLine(model: model) }
             if day.isEmpty {
                 if isCurrent, model.strapName == nil {
-                    Button("Band verbinden") { isSettingsOpen = true }.buttonStyle(.prominent).padding(.top, 4)
+                    Button("Band verbinden") { isSettingsOpen = true }.buttonStyle(.prominent).padding(.top, 4).padding(.bottom, 22)
                 }
             } else {
                 rows(day)
@@ -109,12 +109,12 @@ struct TodayView: View {
         VStack(spacing: 0) {
             MetricRow(title: "Schlaf", value: day.night.map { Words.clock($0.minutesAsleep) }, unit: "h",
                       note: day.night == nil ? "Keine Schlafdaten" : nil) {
-                if let night = day.night, !night.spans.isEmpty { NightGlyph(night: night) }
+                if let night = day.night { NightGlyph(night: night) }
             } action: { navigator.path = [.sleep] }
                 .matchedTransitionSource(id: Navigator.Detail.sleep, in: space)
             MetricRow(title: "Belastung", value: day.strain.map { Words.number($0, digits: 1) },
                       unit: day.strain.map(Words.strain), note: day.strain == nil ? "Noch zu wenig Puls" : nil) {
-                if !day.curve.isEmpty { StrainGlyph(day: day) }
+                if !day.curve.isEmpty { StrainGlyph(day: day) } else { TrendGlyph(values: week(\.strain)) }
             } action: { navigator.path = [.strain] }
                 .matchedTransitionSource(id: Navigator.Detail.strain, in: space)
             MetricRow(title: isLive ? "Herz, gerade jetzt" : "Ruhepuls",

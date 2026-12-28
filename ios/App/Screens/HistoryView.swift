@@ -78,7 +78,9 @@ struct HistoryView: View {
         let palette = Palette[Weather(score: model.day(today).score)]
         NavigationStack {
             DetailPage {
-                RangeHeader(days: days, metric: metric, selected: $selected) { navigator.open($0, isCurrent: $0 == today) }
+                RangeHeader(slots: slots(days), metric: metric, average: Statistics.mean(days.compactMap(metric.value)), selected: $selected) {
+                    navigator.open($0, isCurrent: $0 == today)
+                }
             } content: {
                 Picker("Zeitraum", selection: $period) { ForEach(Period.allCases) { Text($0.title).tag($0) } }
                     .pickerStyle(.segmented)
@@ -111,10 +113,21 @@ struct HistoryView: View {
         .sensoryFeedback(.selection, trigger: metric)
     }
 
+    /// A year is drawn in weeks. 365 single peaks would only be noise.
+    private func slots(_ days: [Day]) -> [RangeSlot] {
+        guard period == .year else {
+            return days.map { RangeSlot(key: $0.key, length: 1, value: metric.value($0), score: $0.score, isEmpty: $0.isEmpty) }
+        }
+        return stride(from: days.count % 7, to: days.count, by: 7).map { start in
+            let week = days[start..<(start + 7)]
+            return RangeSlot(key: week.first!.key, length: 7, value: Statistics.mean(week.compactMap(metric.value)),
+                             score: Statistics.mean(week.compactMap { $0.score.map(Double.init) }).map { Int($0.rounded()) }, isEmpty: week.allSatisfy(\.isEmpty))
+        }
+    }
+
     @ViewBuilder private func summary(days: [Day], before: [Day]) -> some View {
         let values = days.compactMap(metric.value), earlier = before.compactMap(metric.value)
         if let mean = Statistics.mean(values) {
-            FactRow(title: "Durchschnitt", value: metric.text(mean), unit: metric.unit)
             // A comparison needs enough on both sides to mean anything.
             if let past = Statistics.mean(earlier), earlier.count * 2 >= period.rawValue, values.count * 2 >= period.rawValue {
                 FactRow(title: "Zum Zeitraum davor", value: change(mean - past), unit: metric == .sleep ? "min" : metric.unit)
@@ -172,10 +185,26 @@ private struct DayRow: View {
     }
 }
 
+/// One column of the mountain range: a day, or a week in the year view.
+nonisolated struct RangeSlot {
+    var key: DayKey
+    var length: Int
+    var value: Double?
+    var score: Int?
+    var isEmpty: Bool
+
+    var title: String {
+        guard length > 1 else { return key.date.formatted(.dateTime.weekday(.wide).day().month(.wide)) }
+        let last = key.advanced(by: length - 1)
+        return "\(key.date.formatted(.dateTime.day().month(.abbreviated))) – \(last.date.formatted(.dateTime.day().month(.abbreviated)))"
+    }
+}
+
 /// The period as a mountain range. Every day wears the colour of its weather.
 private struct RangeHeader: View {
-    var days: [Day]
+    var slots: [RangeSlot]
     var metric: HistoryView.Metric
+    var average: Double?
     @Binding var selected: Int?
     var open: (DayKey) -> Void
     @State private var width: CGFloat = 393
@@ -183,24 +212,24 @@ private struct RangeHeader: View {
     private let height: CGFloat = 372, base: CGFloat = 28, band: CGFloat = 178
 
     var body: some View {
-        let values = days.map(metric.value), known = values.compactMap { $0 }
+        let values = slots.map(\.value), known = values.compactMap { $0 }
         let bounds = metric.bounds(known)
-        let shown = selected.flatMap { days.indices.contains($0) ? days[$0] : nil }
+        let shown = selected.flatMap { slots.indices.contains($0) ? slots[$0] : nil }
         ZStack(alignment: .topLeading) {
             Rectangle().fill(palette.sky).visualEffect { content, proxy in
                 content.offset(y: max(-proxy.frame(in: .scrollView).minY, 0) * 0.5)
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(shown.map { $0.key.date.formatted(.dateTime.weekday(.wide).day().month(.wide)) } ?? String(localized: "Durchschnitt")).font(.label)
+                Text(shown.map(\.title) ?? String(localized: "Durchschnitt")).font(.label)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text((shown.map(metric.value) ?? Statistics.mean(known)).map(metric.text) ?? "–")
+                    Text((shown.map(\.value) ?? average).map(metric.text) ?? "–")
                         .font(.system(size: 64, weight: .heavy).width(.compressed)).monospacedDigit()
                     if let unit = metric.unit { Text(unit).font(.title3.weight(.medium)) }
                 }
                 .padding(.vertical, -6)
             }
             .foregroundStyle(palette.text)
-            .padding(.horizontal, Layout.margin).padding(.top, 108)
+            .padding(.horizontal, Layout.margin).padding(.top, 114)
 
             Canvas { context, size in draw(context, size, values: values, bounds: bounds) }
                 .accessibilityHidden(true)
@@ -218,17 +247,17 @@ private struct RangeHeader: View {
         .onTapGesture { location in
             guard location.y > height - base - band - 10 else { return }
             let index = index(at: location.x)
-            if !days[index].isEmpty { open(days[index].key) }
+            if slots[index].length == 1, !slots[index].isEmpty { open(slots[index].key) }
         }
         .accessibilityElement(children: .combine)
     }
 
-    private func index(at x: CGFloat) -> Int { min(max(Int(x / width * CGFloat(days.count)), 0), days.count - 1) }
-    private func center(_ index: Int) -> CGFloat { (CGFloat(index) + 0.5) * width / CGFloat(days.count) }
+    private func index(at x: CGFloat) -> Int { min(max(Int(x / width * CGFloat(slots.count)), 0), slots.count - 1) }
+    private func center(_ index: Int) -> CGFloat { (CGFloat(index) + 0.5) * width / CGFloat(slots.count) }
     private func select(_ x: CGFloat) { selected = index(at: x) }
 
     private func draw(_ context: GraphicsContext, _ size: CGSize, values: [Double?], bounds: ClosedRange<Double>) {
-        let slot = size.width / CGFloat(days.count), floor = size.height - base
+        let slot = size.width / CGFloat(slots.count), floor = size.height - base
         func y(_ value: Double) -> CGFloat {
             floor - 6 - (band - 6) * CGFloat(min(max((value - bounds.lowerBound) / (bounds.upperBound - bounds.lowerBound), 0), 1))
         }
@@ -249,7 +278,7 @@ private struct RangeHeader: View {
             for index in start...stop {
                 var slice = context
                 slice.clip(to: ridge)
-                let colors = Palette[Weather(score: days[index].score)]
+                let colors = Palette[Weather(score: slots[index].score)]
                 let isDimmed = selected != nil && selected != index
                 // One point of overlap hides the seams between neighbours of the same colour.
                 slice.fill(Path(CGRect(x: CGFloat(index) * slot, y: 0, width: slot + (index == stop ? 0 : 0.6), height: floor + 1)),
@@ -257,7 +286,7 @@ private struct RangeHeader: View {
             }
             start = stop + 1
         }
-        if let selected, days.indices.contains(selected), let value = values[selected] {
+        if let selected, slots.indices.contains(selected), let value = values[selected] {
             let spot = CGPoint(x: (CGFloat(selected) + 0.5) * slot, y: y(value))
             context.fill(Path(ellipseIn: CGRect(x: spot.x - 5, y: spot.y - 5, width: 10, height: 10)), with: .color(palette.text))
         }
@@ -265,14 +294,16 @@ private struct RangeHeader: View {
 
     private var axis: [(Int, String)] {
         let calendar = Calendar.current
-        switch days.count {
-        case ...7: return days.enumerated().map { ($0, $1.key.date.formatted(.dateTime.weekday(.abbreviated))) }
-        case ...31: return days.enumerated().filter { calendar.component(.weekday, from: $1.key.date) == 2 }
-            .map { ($0, $1.key.date.formatted(.dateTime.day().month(.defaultDigits))) }
+        let entries = slots.enumerated().map { (index: $0, date: $1.key.date) }
+        switch slots.count {
+        case ...7: return entries.map { ($0.index, $0.date.formatted(.dateTime.weekday(.abbreviated))) }
+        case ...31: return entries.filter { calendar.component(.weekday, from: $0.date) == 2 }
+            .map { ($0.index, $0.date.formatted(.dateTime.day().month(.defaultDigits))) }
         default:
-            let firsts = days.enumerated().filter { calendar.component(.day, from: $1.key.date) == 1 }
-            return firsts.enumerated().filter { days.count < 200 || $0.offset % 2 == 0 }
-                .map { ($0.element.offset, $0.element.element.key.date.formatted(.dateTime.month(.abbreviated))) }
+            // The first column of every new month, every other month in the year view.
+            let firsts = zip(entries, entries.dropFirst()).filter { calendar.component(.month, from: $0.date) != calendar.component(.month, from: $1.date) }.map(\.1)
+            return firsts.enumerated().filter { firsts.count < 6 || $0.offset % 2 == 0 }
+                .map { ($0.element.index, $0.element.date.formatted(.dateTime.month(.abbreviated))) }
         }
     }
 }

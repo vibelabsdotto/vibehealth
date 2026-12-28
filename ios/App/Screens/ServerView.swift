@@ -92,7 +92,7 @@ struct ServerView: View {
         }
         if let problem { Section { Text(problem).foregroundStyle(.red) } }
         Section {
-            TextField("Code vom Server", text: $code).textInputAutocapitalization(.characters).autocorrectionDisabled().monospaced()
+            TextField("Code vom Server", text: $code).textInputAutocapitalization(.never).autocorrectionDisabled().monospaced()
             Button("Mit Code anmelden") { run { try await server.signIn(code: code.trimmingCharacters(in: .whitespaces)); code = "" } }
                 .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty || isWorking)
         } header: { Text("Eigener Server") } footer: { Text("Der Einrichtungscode steht in den Einstellungen deines Servers.") }

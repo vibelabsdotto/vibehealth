@@ -37,7 +37,8 @@ import UIKit
     let isAvailable: Bool
     var isSignedIn: Bool { state != .signedOut && state != .expired }
 
-    @ObservationIgnored var onRestore: () async -> Void = {}
+    /// Called with the first day that arrived from the server.
+    @ObservationIgnored var onRestore: (DayKey?) async -> Void = { _ in }
     private let defaults: UserDefaults
     private let session: URLSession
     private var store: Store?
@@ -66,15 +67,17 @@ import UIKit
         self.store = store
         self.moodEnabled = moodEnabled
         guard isAvailable else { return }
-        monitor.pathUpdateHandler = { path in
+        monitor.pathUpdateHandler = { [weak self] path in
             let isOnline = path.status == .satisfied
-            Task { @MainActor [weak self] in
-                guard let self, self.isSignedIn else { return }
-                if isOnline { self.push() } else { self.state = .offline }
-            }
+            Task { @MainActor in self?.connectionChanged(isOnline: isOnline) }
         }
         monitor.start(queue: .main)
         push()
+    }
+
+    private func connectionChanged(isOnline: Bool) {
+        guard isSignedIn else { return }
+        if isOnline { push() } else { state = .offline }
     }
 
     func settingsChanged(moodEnabled: Bool) {
@@ -184,12 +187,13 @@ import UIKit
                 isFirst = false
                 if outbox.minutes.count < 5000 && outbox.days.count < 60 { break }
             }
-            var hasNews = false
+            var hasNews = false, first: DayKey?
             while !Task.isCancelled {
                 let cursor = defaults.integer(forKey: "serverCursor")
                 let changes: Changes = try await request("GET", "api/changes?since=\(cursor)", body: Optional<String>.none)
                 if !(changes.days.isEmpty && changes.minutes.isEmpty && changes.moods.isEmpty) {
                     hasNews = true
+                    first = ([first] + changes.days.map(\.key)).compactMap { $0 }.min()
                     try await store.save(minutes: changes.minutes.filter { $0.count == 4 }.map {
                         Minute(time: $0[0], rate: Double($0[1]) / 10, low: $0[2], high: $0[3], motion: 0)
                     }, sent: true)
@@ -203,7 +207,7 @@ import UIKit
             lastSuccess = .now
             defaults.set(lastSuccess, forKey: "serverSuccess")
             state = .upToDate
-            if hasNews { await onRestore() }
+            if hasNews { await onRestore(first) }
         } catch let failure as Failure where failure.status == 401 {
             state = .expired
         } catch let error as URLError where [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains(error.code) {

@@ -105,6 +105,8 @@ nonisolated struct Activity: Codable, Sendable, Equatable, Identifiable {
     var averageRate: Int
     var maximumRate: Int
     var strain: Double
+    /// WHOOP's own word for it, only on days from the WHOOP account.
+    var name: String?
     var id: Date { start }
 }
 

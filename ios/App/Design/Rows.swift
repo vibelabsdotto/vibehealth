@@ -50,7 +50,22 @@ struct NightGlyph: View {
     var night: Night
     @Environment(\.palette) private var palette
     var body: some View {
-        Profile.night(night).shape(band: 34, base: 1).fill(palette.accent.opacity(0.85))
+        if night.spans.isEmpty {
+            // Only sums are known, so there is no course to draw: deep, light, REM and awake side by side.
+            Canvas { context, size in
+                let stages: [Stage] = [.deep, .light, .rem, .awake]
+                let total = stages.reduce(0) { $0 + night.minutes(in: $1) }
+                guard total > 0 else { return }
+                var x: CGFloat = 0
+                for stage in stages {
+                    let width = (size.width - 6) * night.minutes(in: stage) / total, height = 34 * Profile.level(stage)
+                    context.fill(Path(CGRect(x: x, y: size.height - 1 - height, width: width, height: height)), with: .color(palette.accent.opacity(0.85)))
+                    x += width + 2
+                }
+            }
+        } else {
+            Profile.night(night).shape(band: 34, base: 1).fill(palette.accent.opacity(0.85))
+        }
     }
 }
 

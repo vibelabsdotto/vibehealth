@@ -39,7 +39,9 @@ nonisolated enum DayBuilder {
 
         let begin = day.night?.start ?? day.key.date
         let end = min(nextNight ?? .distantFuture, begin.addingTimeInterval(86400), now)
-        day.curve = curve(minutes, from: begin, to: end)
+        day.curve = minutes.isEmpty ? Curve() : curve(minutes, from: begin, to: end)
+        // A few minutes from the strap must not shrink the full day WHOOP has already counted.
+        if day.origin == .whoop, day.strain != nil { return }
 
         let awake = (day.night?.end ?? day.key.date).timeIntervalSince1970
         let active = minutes.filter { Double($0.time) >= awake && Double($0.time) < end.timeIntervalSince1970 }

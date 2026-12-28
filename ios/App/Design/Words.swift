@@ -65,6 +65,24 @@ enum Words {
         }
     }
 
+    /// WHOOP names activities in English, for example `weightlifting_msk`.
+    static func sport(_ name: String) -> String {
+        switch name.lowercased() {
+        case "activity": String(localized: "Aktivität")
+        case "commuting": String(localized: "Unterwegs")
+        case "walking": String(localized: "Spaziergang")
+        case "running": String(localized: "Laufen")
+        case "cycling": String(localized: "Radfahren")
+        case "mountain-biking": String(localized: "Mountainbike")
+        case "swimming": String(localized: "Schwimmen")
+        case "hiking-rucking": String(localized: "Wandern")
+        case let name where name.hasPrefix("weightlifting"): String(localized: "Krafttraining")
+        case "hiit": "HIIT"
+        case "increase_relaxation", "meditation": String(localized: "Entspannung")
+        default: name.replacing(/[-_]/, with: " ").capitalized
+        }
+    }
+
     static func strain(_ value: Double) -> String {
         switch value {
         case ..<6: String(localized: "Leicht")

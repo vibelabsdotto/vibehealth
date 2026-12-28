@@ -12,7 +12,7 @@ struct ScoreView: View {
         let week = (0..<14).reversed().map { model.day(key.advanced(by: -$0)) }
         DetailPage {
             HorizonHeader(profile: week.compactMap(\.score).count > 2 ? .smooth(Self.bridged(week.map(\.score))) : nil,
-                          axis: axis, reading: { reading(week, at: $0) }) {
+                          axis: axis, reading: { reading(week, at: $0) }, isEndMarked: day.score != nil) {
                 Figure(label: "Vibe Check", value: day.score.map(String.init) ?? "–", line: String(localized: Weather(score: day.score).name))
             }
         } content: {

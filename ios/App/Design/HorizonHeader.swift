@@ -8,6 +8,8 @@ struct HorizonHeader<Figure: View>: View {
     var limit: Double = 1
     var band: CGFloat = 132
     var reading: (Double) -> String? = { _ in nil }
+    /// Marks the last point as the one the number belongs to.
+    var isEndMarked = false
     @ViewBuilder var figure: Figure
 
     static var height: CGFloat { 372 }
@@ -27,7 +29,7 @@ struct HorizonHeader<Figure: View>: View {
                 .foregroundStyle(palette.text)
                 .opacity(scrub == nil ? 1 : 0.3)
                 .padding(.horizontal, Layout.margin)
-                .padding(.top, 112)
+                .padding(.top, 116)
                 .visualEffect { content, proxy in
                     content.offset(y: max(-proxy.frame(in: .scrollView).minY, 0) * 0.35)
                 }
@@ -38,6 +40,11 @@ struct HorizonHeader<Figure: View>: View {
                         .position(x: min(max(position * width, 20), width - 20), y: Self.height - 12)
                 }
                 .accessibilityHidden(true)
+                if isEndMarked, scrub == nil {
+                    Circle().fill(palette.accent).stroke(palette.ground, lineWidth: 2.5).frame(width: 13, height: 13)
+                        .position(x: width - 9, y: Self.height - base - band * profile.height(at: 1) * rise)
+                        .accessibilityHidden(true)
+                }
                 if let scrub, let text = reading(scrub) {
                     let y = Self.height - base - band * profile.height(at: scrub)
                     Rectangle().fill(palette.text).frame(width: 1, height: max(y - 134, 0)).position(x: scrub * width, y: 134 + max(y - 134, 0) / 2)
@@ -107,7 +114,7 @@ struct Figure: View {
                 Text(value).font(.system(size: 76, weight: .heavy).width(.compressed)).monospacedDigit().tracking(-1)
                 if let unit { Text(unit).font(.title3.weight(.medium)) }
             }
-            .padding(.vertical, -8)
+            .padding(.top, -8).padding(.bottom, -3)
             if let line { Text(line).font(.subheadline) }
         }
     }

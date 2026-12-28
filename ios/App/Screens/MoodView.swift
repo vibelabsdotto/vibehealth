@@ -2,13 +2,29 @@ import SwiftUI
 
 /// How a feeling looks: light is a bright sky, tension is a rough ridge.
 nonisolated enum InnerWeather {
-    static func palette(_ lightness: Double) -> (Palette, Palette, Double) {
-        lightness < 0.5 ? (Palette[.overcast], Palette[.haze], lightness * 2) : (Palette[.haze], Palette[.clear], lightness * 2 - 1)
-    }
+    enum Part { case top, horizon, ridge, text }
 
-    static func color(_ lightness: Double, _ part: KeyPath<Palette, Color>) -> Color {
-        let (from, to, share) = palette(lightness)
-        return from[keyPath: part].mix(with: to[keyPath: part], by: share)
+    /// From a violet evening over rose, gold and pale cream to a clear blue. The cream in between keeps gold and blue from turning grey.
+    private static let stops: [(at: Double, light: [UInt32], dark: [UInt32])] = [
+        (0, [0x857C9F, 0xC4B8C8, 0x6B6082, 0x2A2238], [0x130F1F, 0x55476B, 0x29213C, 0xEDE8F3]),
+        (0.28, [0xB68C9D, 0xE3C1B9, 0x8A6478, 0x38202B], [0x2B1722, 0x7A4F5C, 0x3F2631, 0xF5E8EA]),
+        (0.52, [0xD0A766, 0xE8CF9F, 0x93714C, 0x33240F], [0x1C1408, 0x77572A, 0x372813, 0xF5ECDD]),
+        (0.74, [0xDCD4B8, 0xF1EAD4, 0x8B9079, 0x2C3128], [0x1B211C, 0x6C6A4E, 0x2C3226, 0xF0F0E4]),
+        (1, [0x6FA9C6, 0xBFD9D6, 0x5F878F, 0x12303A], [0x071B26, 0x2A6672, 0x13313B, 0xE8F3F2]),
+    ]
+
+    static func color(_ lightness: Double, _ part: Part) -> Color {
+        let index = switch part {
+        case .top: 0
+        case .horizon: 1
+        case .ridge: 2
+        case .text: 3
+        }
+        let next = stops.firstIndex { $0.at >= lightness } ?? stops.count - 1
+        guard next > 0 else { return Color(light: stops[0].light[index], dark: stops[0].dark[index]) }
+        let from = stops[next - 1], to = stops[next]
+        return Color(light: from.light[index], dark: from.dark[index])
+            .mix(with: Color(light: to.light[index], dark: to.dark[index]), by: (lightness - from.at) / (to.at - from.at))
     }
 
     static func terrain(_ mood: Mood) -> [Double] {
@@ -23,7 +39,7 @@ nonisolated enum InnerWeather {
     static func words(_ mood: Mood) -> String {
         let light: String = switch mood.lightness {
         case ..<0.34: String(localized: "Schwer")
-        case ..<0.67: String(localized: "Mittel")
+        case ..<0.67: String(localized: "Okay")
         default: String(localized: "Leicht")
         }
         let tense: String = switch mood.tension {
@@ -93,10 +109,10 @@ struct MoodTile: View {
     var mood: Mood
     var body: some View {
         ZStack {
-            LinearGradient(colors: [InnerWeather.color(mood.lightness, \.top), InnerWeather.color(mood.lightness, \.horizon)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [InnerWeather.color(mood.lightness, .top), InnerWeather.color(mood.lightness, .horizon)], startPoint: .top, endPoint: .bottom)
             GeometryReader { proxy in
                 Profile.smooth(InnerWeather.terrain(mood)).shape(band: proxy.size.height * 0.62, base: 0)
-                    .fill(InnerWeather.color(mood.lightness, \.ridges[2]))
+                    .fill(InnerWeather.color(mood.lightness, .ridge))
             }
         }
         .accessibilityHidden(true)
@@ -168,7 +184,7 @@ struct MoodEditor: View {
                 let size = proxy.size
                 ZStack {
                     MoodTile(mood: mood)
-                    Circle().fill(InnerWeather.color(mood.lightness, \.ground)).stroke(InnerWeather.color(mood.lightness, \.text), lineWidth: 2.5)
+                    Circle().fill(Color(light: 0xF7F6F2, dark: 0x111416)).stroke(InnerWeather.color(mood.lightness, .text), lineWidth: 2.5)
                         .frame(width: 30, height: 30)
                         .position(x: 24 + mood.tension * (size.width - 48), y: 24 + (1 - mood.lightness) * (size.height - 48))
                 }
@@ -221,6 +237,7 @@ struct MoodView: View {
             }
             .background(palette.ground)
             .navigationTitle("Stimmung")
+            .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Neuer Eintrag", systemImage: "plus") { edited = Mood(lightness: 0.5, tension: 0.4) }
@@ -271,8 +288,8 @@ private struct MirrorDay: View {
                     }
                     .frame(height: 84)
                     ZStack {
-                        LinearGradient(colors: [InnerWeather.color(mean.lightness, \.horizon), InnerWeather.color(mean.lightness, \.top)], startPoint: .top, endPoint: .bottom)
-                        Profile.smooth(InnerWeather.terrain(mean)).shape(band: 58, base: 0).fill(InnerWeather.color(mean.lightness, \.ridges[1]))
+                        LinearGradient(colors: [InnerWeather.color(mean.lightness, .horizon), InnerWeather.color(mean.lightness, .top)], startPoint: .top, endPoint: .bottom)
+                        Profile.smooth(InnerWeather.terrain(mean)).shape(band: 58, base: 0).fill(InnerWeather.color(mean.lightness, .ridge))
                             .scaleEffect(y: -1)
                     }
                     .frame(height: 84)

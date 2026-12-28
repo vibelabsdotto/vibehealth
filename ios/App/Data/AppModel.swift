@@ -69,7 +69,7 @@ import SwiftUI
         let known = defaults.string(forKey: "strap").flatMap(UUID.init(uuidString:))
         // Opening Bluetooth asks for permission, so a first launch waits until the user wants it.
         if known != nil || hasFinishedSetup { startStrap() }
-        server.onRestore = { [weak self] in await self?.reload() }
+        server.onRestore = { [weak self] first in await self?.reload(from: first) }
         server.start(store: store, moodEnabled: isMoodEnabled)
     }
 
@@ -95,10 +95,11 @@ import SwiftUI
     func day(_ key: DayKey) -> Day { days[key] ?? Day(key: key) }
     var hasHistory: Bool { days.values.contains { !$0.isEmpty } }
 
-    private func reload() async {
+    /// Days from the server arrive as plain values. Scores follow once their neighbours are known.
+    private func reload(from first: DayKey?) async {
         if let stored = try? await store.days() { days = Dictionary(stored.map { ($0.key, $0) }, uniquingKeysWith: { $1 }) }
         moods = (try? await store.moods()) ?? []
-        refresh(since: DayKey.today.date)
+        refresh(since: (first ?? .today).date)
     }
 
     private func refresh(since date: Date) {
