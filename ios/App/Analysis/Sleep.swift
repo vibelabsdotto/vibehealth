@@ -1,0 +1,182 @@
+import Foundation
+
+/// Finds the night and its stages in the per-second stream of a wrist sensor.
+///
+/// Sleep window: posture-change method of van Hees et al. (2015, 2018), confirmed by heart rate.
+/// Stages: own scoring of heart rate, its variability and movement, smoothed with a Viterbi pass.
+/// An estimate, not a sleep lab. Light versus deep is the least certain part.
+nonisolated enum SleepAnalysis {
+    static let epoch = 30
+
+    struct Epoch: Sendable {
+        var time: Int
+        var rate: Double?
+        var variability: Double?
+        /// Largest posture change in degrees.
+        var movement: Double
+        var intervals: [Int]
+        var worn: Bool
+    }
+
+    /// Longest sleep window in the samples, which must be sorted by time.
+    static func night(in samples: [Sample]) -> Night? {
+        let epochs = epochs(from: samples)
+        guard let window = window(in: epochs) else { return nil }
+        let asleep = Array(epochs[window])
+        let hasRate = asleep.filter { $0.rate != nil }.count > asleep.count / 2
+        let stages = hasRate ? stages(for: asleep) : wakefulness(asleep)
+        return night(asleep, stages: stages, hasStages: hasRate)
+    }
+
+    static func epochs(from samples: [Sample]) -> [Epoch] {
+        guard let first = samples.first, let last = samples.last else { return [] }
+        var result: [Epoch] = []
+        result.reserveCapacity((last.time - first.time) / epoch + 1)
+        var index = 0
+        var posture: Double?
+        var time = first.time - first.time % epoch
+        while time <= last.time {
+            var rates: [Double] = []
+            var intervals: [Int] = []
+            var movement = 0.0
+            var worn = 0, count = 0
+            var fives: [Int: [Double]] = [:]
+            while index < samples.count, samples[index].time < time + epoch {
+                let sample = samples[index]
+                index += 1
+                count += 1
+                if sample.worn { worn += 1 }
+                if let rate = sample.heartRate, sample.worn { rates.append(Double(rate)) }
+                intervals += sample.rr
+                if let gravity = sample.gravity { fives[(sample.time - time) / 5, default: []].append(angle(gravity)) }
+            }
+            for key in fives.keys.sorted() {
+                let next = Statistics.median(fives[key]!)!
+                if let posture { movement = max(movement, abs(next - posture)) }
+                posture = next
+            }
+            if count == 0 { posture = nil }
+            result.append(Epoch(time: time, rate: Statistics.mean(rates), variability: Statistics.deviation(rates),
+                                movement: movement, intervals: intervals, worn: count > 0 && worn * 2 >= count))
+            time += epoch
+        }
+        return result
+    }
+
+    /// Forearm angle against the horizontal.
+    private static func angle(_ g: SIMD3<Float>) -> Double {
+        Double(atan2(g.z, (g.x * g.x + g.y * g.y).squareRoot())) * 180 / .pi
+    }
+
+    private static func window(in epochs: [Epoch]) -> Range<Int>? {
+        guard epochs.count > 120 else { return nil }
+        // Still means less than 5° posture change across five minutes.
+        let calm = epochs.indices.map { index -> Bool in
+            let around = epochs[max(0, index - 5)...min(epochs.count - 1, index + 5)]
+            let restless = around.filter { !$0.worn || $0.movement > 5 }.count
+            return restless <= 2
+        }
+        var blocks: [Range<Int>] = []
+        var start: Int?
+        for index in 0...calm.count {
+            if index < calm.count, calm[index] { start = start ?? index } else if let begin = start {
+                if (index - begin) * epoch >= 20 * 60 { blocks.append(begin..<index) }
+                start = nil
+            }
+        }
+        var merged: [Range<Int>] = []
+        for block in blocks {
+            if let last = merged.last, (block.lowerBound - last.upperBound) * epoch < 60 * 60 {
+                merged[merged.count - 1] = last.lowerBound..<block.upperBound
+            } else { merged.append(block) }
+        }
+        let day = Statistics.median(epochs.compactMap(\.rate))
+        return merged
+            .filter { $0.count * epoch >= 2 * 3600 }
+            .filter { block in
+                guard let day, let rate = Statistics.mean(epochs[block].compactMap(\.rate)) else { return true }
+                return rate <= day * 1.08
+            }
+            .max { $0.count < $1.count }
+    }
+
+    private static func wakefulness(_ epochs: [Epoch]) -> [Stage] {
+        epochs.indices.map { index in
+            // Cole-Kripke idea: an epoch counts as awake when it and its neighbours move.
+            let around = epochs[max(0, index - 2)...min(epochs.count - 1, index + 2)]
+            return around.filter { $0.movement > 12 }.count >= 3 ? .awake : .light
+        }
+    }
+
+    private static func stages(for epochs: [Epoch]) -> [Stage] {
+        let smooth = epochs.indices.map { index -> (rate: Double?, change: Double?, rmssd: Double?) in
+            let around = epochs[max(0, index - 5)...min(epochs.count - 1, index + 5)]
+            let rates = around.compactMap(\.rate)
+            return (Statistics.mean(rates), Statistics.deviation(rates), Vitals.rmssd(around.flatMap(\.intervals)))
+        }
+        let rate = standardized(smooth.map(\.rate))
+        let change = standardized(smooth.map { $0.change.map { log($0 + 0.3) } })
+        let tone = standardized(smooth.map { $0.rmssd.map { log($0) } })
+        let moving = wakefulness(epochs)
+
+        let scores = epochs.indices.map { index -> [Double] in
+            let progress = Double(index) / Double(epochs.count)
+            let hours = Double(index * epoch) / 3600
+            // REM returns roughly every 90 minutes and grows towards morning.
+            let cycle = hours < 1 ? -1.2 : -cos(2 * .pi * (hours - 0.2) / 1.5)
+            let motion = min(epochs[index].movement / 15, 2)
+            return [
+                -2.4 + (moving[index] == .awake ? 3.2 : 0) + 0.7 * motion + 0.7 * rate[index] + 0.3 * change[index],
+                -0.7 + 0.9 * change[index] + 0.35 * rate[index] - 0.35 * tone[index] + 0.55 * cycle + 0.9 * progress - 0.6 * motion,
+                0.35,
+                -0.55 - 0.9 * change[index] - 0.55 * rate[index] + 0.25 * tone[index] - 0.35 * cycle - 1.5 * progress + 0.55 - 0.9 * motion,
+            ]
+        }
+        return smoothest(scores)
+    }
+
+    /// Missing values become 0, the night's average.
+    private static func standardized(_ values: [Double?]) -> [Double] {
+        let known = values.compactMap(\.self)
+        guard let mean = Statistics.mean(known), let spread = Statistics.deviation(known), spread > 0 else {
+            return values.map { _ in 0 }
+        }
+        return values.map { $0.map { min(max(($0 - mean) / spread, -2.5), 2.5) } ?? 0 }
+    }
+
+    /// Viterbi: the most plausible sequence when every change of stage has a price.
+    private static func smoothest(_ scores: [[Double]]) -> [Stage] {
+        let price = 4.5
+        guard var total = scores.first else { return [] }
+        var origin: [[Int]] = []
+        for score in scores.dropFirst() {
+            let best = total.indices.max { total[$0] < total[$1] }!
+            var from = Array(repeating: 0, count: total.count)
+            total = total.indices.map { stage in
+                let stays = total[stage] >= total[best] - price
+                from[stage] = stays ? stage : best
+                return (stays ? total[stage] : total[best] - price) + score[stage]
+            }
+            origin.append(from)
+        }
+        var state = total.indices.max { total[$0] < total[$1] }!
+        var path = [state]
+        for from in origin.reversed() { state = from[state]; path.append(state) }
+        return path.reversed().map { Stage(rawValue: $0)! }
+    }
+
+    private static func night(_ epochs: [Epoch], stages: [Stage], hasStages: Bool) -> Night? {
+        // The night starts and ends asleep.
+        guard let first = stages.firstIndex(where: { $0 != .awake }),
+              let last = stages.lastIndex(where: { $0 != .awake }), last > first else { return nil }
+        var spans: [StageSpan] = []
+        for index in first...last {
+            let start = Date(timeIntervalSince1970: Double(epochs[index].time))
+            let end = start.addingTimeInterval(Double(epoch))
+            if spans.last?.stage == stages[index] { spans[spans.count - 1].end = end } else {
+                spans.append(StageSpan(stage: stages[index], start: start, end: end))
+            }
+        }
+        return Night(start: spans.first!.start, end: spans.last!.end, spans: spans, hasStages: hasStages)
+    }
+}

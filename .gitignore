@@ -16,3 +16,4 @@ node_modules/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+ios/VibeHealth.xcodeproj/

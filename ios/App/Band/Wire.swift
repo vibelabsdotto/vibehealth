@@ -1,0 +1,125 @@
+import Foundation
+
+/// The parts of the WHOOP 4.0 vocabulary this app speaks.
+/// Facts documented by the NOOP project, see README.
+nonisolated enum PacketType {
+    static let command: UInt8 = 35
+    static let response: UInt8 = 36
+    static let realtime: UInt8 = 40
+    static let history: UInt8 = 47
+    static let event: UInt8 = 48
+    static let metadata: UInt8 = 49
+    static let console: UInt8 = 50
+}
+
+nonisolated enum Command: UInt8, Sendable {
+    case versionInfo = 7
+    case setClock = 10
+    case getClock = 11
+    case sendHistory = 22
+    case historyResult = 23
+    case battery = 26
+    case dataRange = 34
+    case hello = 35
+    case rawRealtime = 63
+    case runAlarm = 68
+    case haptics = 79
+}
+
+nonisolated enum BandEvent: UInt8, Sendable {
+    case batteryLevel = 3
+    case chargingOn = 7
+    case chargingOff = 8
+    case wristOn = 9
+    case wristOff = 10
+    case doubleTap = 14
+    case bonded = 23
+}
+
+nonisolated enum HistoryMarker: UInt8, Sendable { case start = 1, end, complete }
+
+/// One second as stored by the strap.
+nonisolated struct Sample: Sendable, Equatable {
+    var time: Int
+    var heartRate: Int?
+    var rr: [Int] = []
+    var gravity: SIMD3<Float>?
+    var worn = true
+    var skinTemperatureRaw: Int?
+}
+
+nonisolated enum HistoryRecord: Sendable {
+    case sample(Sample)
+    /// Intact frame in a layout this app cannot read. Kept as raw bytes before the strap may drop it.
+    case unknown(Frame)
+
+    init(_ frame: Frame) {
+        self = Self.decode(frame).map(HistoryRecord.sample) ?? .unknown(frame)
+    }
+
+    /// The record layout is selected by the version byte, never guessed.
+    private static func decode(_ frame: Frame) -> Sample? {
+        guard let time = frame.u32(11), (1_500_000_000...4_000_000_000).contains(time) else { return nil }
+        switch frame.sequence {
+        case 12, 24:
+            guard let rate = frame.u8(21), let count = frame.u8(22), let contact = frame.u8(55) else { return nil }
+            var sample = Sample(time: Int(time))
+            sample.heartRate = (25...230).contains(rate) ? Int(rate) : nil
+            // At most five intervals fit before the optical block at 33.
+            sample.rr = (0..<Int(min(count, 5))).compactMap { frame.u16(23 + 2 * $0) }.map(Int.init).filter { $0 > 0 }
+            sample.gravity = gravity(frame.f32(40), frame.f32(44), frame.f32(48))
+            sample.worn = contact != 0
+            sample.skinTemperatureRaw = frame.u16(72).map(Int.init)
+            return sample
+        case 25:
+            let axes = [73, 75, 77].map { frame.i16($0).map { Float($0) / 16384 } }
+            guard let vector = gravity(axes[0], axes[1], axes[2]) else { return nil }
+            return Sample(time: Int(time), gravity: vector)
+        default:
+            return nil
+        }
+    }
+
+    private static func gravity(_ x: Float?, _ y: Float?, _ z: Float?) -> SIMD3<Float>? {
+        guard let x, let y, let z else { return nil }
+        let vector = SIMD3(x, y, z)
+        let length = (vector * vector).sum().squareRoot()
+        return length.isFinite && (0.2...4).contains(length) ? vector : nil
+    }
+}
+
+nonisolated struct Heartbeat: Sendable, Equatable {
+    var rate: Int
+    var rr: [Int] = []
+    var worn = true
+
+    init(rate: Int, rr: [Int] = [], worn: Bool = true) {
+        self.rate = rate
+        self.rr = rr
+        self.worn = worn
+    }
+
+    /// Standard Bluetooth Heart Rate Measurement (0x2A37). R-R intervals arrive in 1/1024 s.
+    init?(measurement data: Data) {
+        let bytes = [UInt8](data)
+        guard bytes.count >= 2 else { return nil }
+        let flags = bytes[0]
+        var offset = 2
+        rate = Int(bytes[1])
+        if flags & 0x01 != 0 {
+            guard bytes.count >= 3 else { return nil }
+            rate |= Int(bytes[2]) << 8
+            offset = 3
+        }
+        let supportsContact = flags & 0x04 != 0
+        worn = !supportsContact || flags & 0x02 != 0
+        if flags & 0x08 != 0 { offset += 2 }
+        if flags & 0x10 != 0 {
+            while offset + 1 < bytes.count {
+                let raw = Int(bytes[offset]) | Int(bytes[offset + 1]) << 8
+                rr.append(raw * 1000 / 1024)
+                offset += 2
+            }
+        }
+    }
+}

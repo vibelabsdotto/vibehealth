@@ -1,0 +1,142 @@
+import Foundation
+
+/// A calendar day in the user's time zone, written as `2026-12-28`.
+nonisolated struct DayKey: Hashable, Comparable, Sendable, Codable, CustomStringConvertible {
+    let description: String
+
+    init(_ date: Date, calendar: Calendar = .current) {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        description = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+    }
+
+    init(string: String) { description = string }
+    init(from decoder: Decoder) throws { description = try decoder.singleValueContainer().decode(String.self) }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(description)
+    }
+
+    static var today: DayKey { DayKey(.now) }
+    static func < (lhs: DayKey, rhs: DayKey) -> Bool { lhs.description < rhs.description }
+
+    /// Midnight at the start of the day.
+    var date: Date {
+        let parts = description.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return .distantPast }
+        return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2])) ?? .distantPast
+    }
+
+    func advanced(by days: Int) -> DayKey {
+        DayKey(Calendar.current.date(byAdding: .day, value: days, to: date)!)
+    }
+}
+
+/// Everything known about one day. A day begins when you fall asleep the evening before.
+nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
+    var key: DayKey
+    /// Vibe Check, 0–100. Missing until there is a personal baseline.
+    var score: Int?
+    var night: Night?
+    var hrv: Double?
+    var restingRate: Double?
+    var respiration: Double?
+    var strain: Double?
+    /// Minutes in heart-rate zones 1–5.
+    var zones: [Int] = []
+    var activities: [Activity] = []
+    var factors: [Factor] = []
+    /// Nights the baseline is made of.
+    var baselineNights = 0
+    var curve = Curve()
+    var maximumRate: Int?
+
+    var id: DayKey { key }
+    var isEmpty: Bool { night == nil && curve.isEmpty }
+}
+
+nonisolated struct Factor: Codable, Sendable, Equatable, Identifiable {
+    enum Kind: String, Codable, Sendable, CaseIterable { case hrv, restingRate, sleep }
+    var kind: Kind
+    var value: Double
+    var usual: ClosedRange<Double>
+    /// Signed pull on the score, in standard deviations times weight. Positive is good.
+    var effect: Double
+    var id: Kind { kind }
+}
+
+nonisolated enum Stage: Int, Codable, Sendable, CaseIterable { case awake, rem, light, deep }
+
+nonisolated struct StageSpan: Codable, Sendable, Equatable {
+    var stage: Stage
+    var start: Date
+    var end: Date
+    var minutes: Double { end.timeIntervalSince(start) / 60 }
+}
+
+nonisolated struct Night: Codable, Sendable, Equatable {
+    var start: Date
+    var end: Date
+    /// Covers `start...end` without gaps.
+    var spans: [StageSpan]
+    /// False when the strap delivered motion only. Then `light` just means asleep.
+    var hasStages: Bool
+
+    var minutesInBed: Double { end.timeIntervalSince(start) / 60 }
+    var minutesAsleep: Double { spans.filter { $0.stage != .awake }.reduce(0) { $0 + $1.minutes } }
+    var efficiency: Double { minutesInBed > 0 ? minutesAsleep / minutesInBed : 0 }
+    func minutes(in stage: Stage) -> Double { spans.filter { $0.stage == stage }.reduce(0) { $0 + $1.minutes } }
+}
+
+nonisolated struct Activity: Codable, Sendable, Equatable, Identifiable {
+    var start: Date
+    var end: Date
+    var averageRate: Int
+    var maximumRate: Int
+    var strain: Double
+    var id: Date { start }
+}
+
+/// Heart rate on a fixed grid. Zero marks a gap, so gaps stay visible.
+nonisolated struct Curve: Codable, Sendable, Equatable {
+    static let step: TimeInterval = 300
+    var start = Date.distantPast
+    var values: [UInt8] = []
+
+    var isEmpty: Bool { !values.contains { $0 > 0 } }
+    var end: Date { start.addingTimeInterval(Double(values.count) * Self.step) }
+
+    func rate(at date: Date) -> Int? {
+        let index = Int(date.timeIntervalSince(start) / Self.step)
+        guard values.indices.contains(index), values[index] > 0 else { return nil }
+        return Int(values[index])
+    }
+
+    func date(at fraction: Double) -> Date { start.addingTimeInterval(fraction * end.timeIntervalSince(start)) }
+    var range: ClosedRange<Int>? {
+        let known = values.filter { $0 > 0 }
+        guard let low = known.min(), let high = known.max() else { return nil }
+        return Int(low)...Int(high)
+    }
+}
+
+nonisolated struct Mood: Codable, Sendable, Equatable, Identifiable {
+    var id = UUID()
+    var date = Date.now
+    /// 0 is heavy, 1 is light.
+    var lightness: Double
+    /// 0 is calm, 1 is wired.
+    var tension: Double
+    var note = ""
+    var deleted = false
+    var updated = Date.now
+}
+
+/// Minute averages. Kept forever, the per-second samples are not.
+nonisolated struct Minute: Sendable, Equatable {
+    var time: Int
+    var rate: Double
+    var low: Int
+    var high: Int
+    var motion: Double
+}
