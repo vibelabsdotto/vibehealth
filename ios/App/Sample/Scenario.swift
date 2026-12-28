@@ -43,6 +43,8 @@ enum Scenario: String {
             // Only what a WHOOP account hands out: no pulse over the day, no course of the night.
             behavior.isInRange = self == .drawer
             behavior.drawer = 333 * 86400
+            // `-stubborn YES`: a strap that keeps its old memory although it was told to let go.
+            if UserDefaults.standard.bool(forKey: "stubborn") { behavior.trim = .isIgnored }
             behavior.backlog = 900
             behavior.pace = 0.2
             guard let model = try? await Host.sample(world: world, days: 0, behavior: behavior), let store = try? Store.onDisk(named: "sample") else { return nil }

@@ -19,6 +19,8 @@ struct RootView: View {
             }
         }
         .foregroundStyle(Color.ink)
+        // Content fades out below the bars. A hard line would cut through the light and the numbers.
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .animation(.easeInOut(duration: 0.4), value: host.model?.hasFinishedSetup)
         // The light needs the dark. There is no bright version of this app.
         .preferredColorScheme(.dark)

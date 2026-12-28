@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// What the horizon is made of: the pulse over 24 hours, or the last two weeks where a day has no pulse of its own.
+/// What the horizon is made of: the stress over 24 hours, or the last two weeks of recovery where a day has no pulse of its own.
 struct DayLine: Equatable {
     static let count = 145
-    enum Source: Equatable { case pulse(start: Date), recovery(first: DayKey, days: Int) }
+    enum Source: Equatable { case stress(start: Date), recovery(first: DayKey, days: Int) }
 
     var source: Source
     /// 0 at the bottom of the scale, 1 at its top.
     var heights: [Double]
     /// Where a value was measured. Elsewhere there is ground but no line.
     var known: [Bool]
+    /// Stress from 0 to 3, for the finger on the line.
+    var levels: [Double?] = []
 
     var isEmpty: Bool { !known.contains(true) }
     /// Where the line ends, 0 to 1.
@@ -20,14 +22,25 @@ struct DayLine: Equatable {
         return heights[index] + (heights[index + 1] - heights[index]) * (position - Double(index))
     }
 
-    init(day: Day) {
+    /// `resting` stands in where the day has no night of its own.
+    init(day: Day, resting: Double?) {
         let start = day.curve.start
-        source = .pulse(start: start)
-        let rates = (0..<Self.count).map { day.curve.rate(at: start.addingTimeInterval(Double($0) * 600)).map(Double.init) }
-        known = rates.map { $0 != nil }
-        let all = rates.compactMap(\.self), low = (Statistics.percentile(all, 0.03) ?? 50) - 2, high = max(Statistics.percentile(all, 0.995) ?? 140, low + 76)
-        heights = Self.calm(Self.filled(rates, with: low).map { min(max(($0 - low) / (high - low), 0), 1) })
+        source = .stress(start: start)
+        var sums = Array(repeating: (total: 0.0, count: 0), count: Self.count)
+        for point in Stress.levels(day, fallback: resting, includesNight: true) {
+            let index = Int((point.date.timeIntervalSince(start) / 600).rounded())
+            if let level = point.level, sums.indices.contains(index) { sums[index].total += level; sums[index].count += 1 }
+        }
+        levels = sums.map { $0.count > 0 ? $0.total / Double($0.count) : nil }
+        known = levels.map { $0 != nil }
+        // The scale is the same every day, so a calm day looks calm.
+        heights = Self.calm(Self.calm(Self.bridged(levels)).map { min(0.06 + $0 / 2.5, 1) })
         settle()
+    }
+
+    func level(at x: Double) -> Double? {
+        guard !levels.isEmpty else { return nil }
+        return levels[min(max(Int((x * Double(Self.count - 1)).rounded()), 0), Self.count - 1)]
     }
 
     /// `scores` ends with the day on screen.
@@ -55,6 +68,17 @@ struct DayLine: Equatable {
         }
     }
 
+    /// Straight from one side of a gap to the other. Sport is no stress, and must not leave a peak without a line.
+    private static func bridged(_ values: [Double?]) -> [Double] {
+        let measured = values.indices.filter { values[$0] != nil }
+        guard let first = measured.first, let last = measured.last else { return values.map { _ in 0 } }
+        var result = values.indices.map { values[$0] ?? ($0 < first ? values[first]! : values[last]!) }
+        for (from, to) in zip(measured, measured.dropFirst()) where to - from > 1 {
+            for index in from + 1..<to { result[index] = values[from]! + (values[to]! - values[from]!) * Double(index - from) / Double(to - from) }
+        }
+        return result
+    }
+
     /// Two passes of a short mean: calm enough to look at, close enough to recognise the day.
     private static func calm(_ values: [Double]) -> [Double] {
         var values = values
@@ -79,7 +103,7 @@ struct DayLine: Equatable {
     /// Labels under the line: hours, or days.
     var marks: [(x: Double, text: String)] {
         switch source {
-        case let .pulse(start):
+        case let .stress(start):
             let first = Calendar.current.startOfDay(for: start)
             return [6, 12, 18, 30, 36, 42].compactMap { hour in
                 let x = first.addingTimeInterval(Double(hour) * 3600).timeIntervalSince(start) / 86400
@@ -94,7 +118,9 @@ struct DayLine: Equatable {
 extension AppModel {
     func line(_ key: DayKey) -> DayLine {
         let day = day(key)
-        return !day.curve.tellsADay ? DayLine(scores: values(.recovery, through: key, count: 14), first: key.advanced(by: -13)) : DayLine(day: day)
+        guard day.curve.tellsADay else { return DayLine(scores: values(.recovery, through: key, count: 14), first: key.advanced(by: -13)) }
+        return DayLine(day: day, resting: day.restingRate ?? days.values.filter { $0.key < key && $0.restingRate != nil }.max { $0.key < $1.key }?.restingRate
+            ?? Statistics.percentile(day.curve.values.filter { $0 > 0 }.map(Double.init), 0.05))
     }
 }
 
@@ -130,7 +156,9 @@ private struct Ground: View, Animatable {
             body.addLine(to: CGPoint(x: size.width, y: size.height))
             body.addLine(to: CGPoint(x: 0, y: size.height))
             context.fill(body, with: .color(.black))
-            // Only what was measured gets a line, so gaps stay visible.
+            // What was measured gets a full line. Gaps are only hinted at.
+            let last = known.lastIndex(of: true) ?? 0, first = known.firstIndex(of: true) ?? 0
+            if last > first { context.stroke(.monotone(Array(points[first...last])), with: .color(.ink.opacity(0.28)), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)) }
             var start: Int?
             for index in 0...known.count {
                 let isKnown = index < known.count && known[index]
@@ -155,8 +183,8 @@ struct HorizonHero<Title: View>: View {
     /// Stands in the sky when there is no number.
     var note: String?
     var rise: Double
-    /// The pulse of this moment.
-    var rate: Int?
+    /// 0 to 3: right now, or the mean of a day that is over.
+    var stress: Double?
     var beat: Date?
     var isMoving: Bool
     var fade: Fade
@@ -239,7 +267,7 @@ struct HorizonHero<Title: View>: View {
 
     private var name: String {
         switch line.source {
-        case .pulse: rate.map { String(localized: "Puls \($0) bpm") } ?? String(localized: "Puls")
+        case .stress: stress.map { "Stress \(Words.number($0, digits: 1)) \(Stress.Zone($0).name)" } ?? "Stress"
         case let .recovery(_, days): String(localized: "Erholung, \(days) Tage")
         }
     }
@@ -248,7 +276,7 @@ struct HorizonHero<Title: View>: View {
         let x = scrub ?? line.until, spot = Self.point(x, line.height(at: x), in: size)
         return ZStack {
             if scrub != nil { Rectangle().fill(Color.white.opacity(0.5)).frame(width: 1, height: height - 30 - spot.y).offset(y: (height - 30 - spot.y) / 2) }
-            BeatDot(beat: beat, size: 11)
+            BeatDot(beat: beat, size: 11, tint: line.levels.isEmpty ? nil : (line.level(at: x) ?? stress).map { Stress.Zone($0).tint })
         }
         .position(x: min(max(spot.x, 10), width - 10), y: spot.y)
         .opacity(rise > 0.98 ? 1 : 0)

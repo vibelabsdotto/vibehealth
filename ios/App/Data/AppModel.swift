@@ -97,6 +97,11 @@ import SwiftUI
         return hour < 4 && days[today]?.night == nil && days[today.advanced(by: -1)] != nil ? today.advanced(by: -1) : today
     }
 
+    /// Only today has a night ahead of it.
+    var tonight: SleepPlan.Tonight? {
+        SleepPlan.tonight(after: day(currentKey), recent: (1...29).compactMap { days[currentKey.advanced(by: -$0)] })
+    }
+
     var knownKeys: [DayKey] { days.values.filter { !$0.isEmpty }.map(\.key).sorted() }
     func day(_ key: DayKey) -> Day { days[key] ?? Day(key: key) }
     var hasHistory: Bool { days.values.contains { !$0.isEmpty } }

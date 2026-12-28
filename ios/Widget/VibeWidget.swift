@@ -48,8 +48,6 @@ struct VibeWidget: Widget {
 struct VibeWidgetView: View {
     var entry: VibeEntry
     @Environment(\.widgetFamily) private var family
-    @Environment(\.widgetRenderingMode) private var rendering
-    @Environment(\.showsWidgetContainerBackground) private var showsBackground
 
     private var score: Int? { entry.current?.score }
     /// Sample data says so everywhere, also where there is hardly any room.
@@ -83,64 +81,36 @@ struct VibeWidgetView: View {
 
     // MARK: Home screen
 
-    private var isFilled: Bool { entry.current?.look == "level" }
-    private var share: Double { Double(score ?? 2) / 100 }
-
     private var home: some View {
-        ZStack {
-            words(Color.ink)
-            // The part of the text that is under the surface.
-            if isFilled, showsBackground, rendering == .fullColor {
-                GeometryReader { proxy in words(Color.onFill).clipShape(surface(proxy.size)) }.accessibilityHidden(true)
-            }
-        }
-        .containerBackground(for: .widget) {
-            GeometryReader { proxy in
-                if isFilled {
-                    ZStack {
-                        Color.black
-                        level.fill(from: 1 - share).clipShape(surface(proxy.size))
-                    }
-                } else {
-                    horizon(proxy.size)
-                }
-            }
-        }
-    }
-
-    private func surface(_ size: CGSize) -> Wave { Wave(surface: size.height * (1 - share), swell: 3, time: 1.2, slope: 0) }
-
-    private func words(_ ink: Color) -> some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(isSample ? String(localized: "Beispiel") : level.name).font(.subheadline.weight(.semibold))
-                if isFilled { Spacer(minLength: 0) }
                 if score == nil {
                     Text("Deine Erholung steht hier nach der nächsten Nacht.").font(.footnote).opacity(0.8).padding(.top, 4)
                 } else {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        Text(number).font(.system(size: isFilled ? 76 : 64, weight: .heavy)).tracking(-3)
+                        Text(number).font(.system(size: 64, weight: .heavy)).tracking(-3)
                         Text("%").font(.system(size: 22, weight: .heavy)).opacity(0.8)
                     }
-                    .lineLimit(1).minimumScaleFactor(0.7).padding(.top, isFilled ? 0 : -6).padding(.bottom, isFilled ? -12 : 0)
+                    .lineLimit(1).minimumScaleFactor(0.7).padding(.top, -6)
                 }
-                if !isFilled { Spacer(minLength: 0) }
+                Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if family == .systemMedium {
-                VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 8) {
                     value("Schlaf", entry.current?.sleep.map { "\(Int($0.rounded())) %" })
-                    if isFilled { Spacer(minLength: 0) } else { Color.clear.frame(height: 8) }
                     value("Belastung", entry.current?.strain.map { $0.formatted(.number.precision(.fractionLength(1))) })
-                    if !isFilled { Spacer(minLength: 0) }
+                    Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .foregroundStyle(ink)
+        .foregroundStyle(Color.ink)
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
+        .containerBackground(for: .widget) { GeometryReader { proxy in horizon(proxy.size) } }
     }
 
     private func value(_ title: LocalizedStringKey, _ text: String?) -> some View {
@@ -150,7 +120,7 @@ struct VibeWidgetView: View {
         }
     }
 
-    /// The light of the day, cut off by its pulse.
+    /// The light of the day, cut off by its stress.
     private func horizon(_ size: CGSize) -> some View {
         let light = level.light, line = entry.current?.line ?? [], last = line.last { $0 != nil } ?? nil
         let filled = line.reduce(into: [Double]()) { result, value in result.append(value ?? result.last ?? 0) }

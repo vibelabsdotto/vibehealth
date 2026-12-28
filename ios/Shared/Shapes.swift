@@ -3,39 +3,7 @@ import SwiftUI
 // What app and widget draw with.
 
 extension Color {
-    /// Text on a filled surface.
-    nonisolated static let onFill = Color(hex: 0x07100A)
     nonisolated static let sheet = Color(hex: 0x0D0D0D)
-}
-
-extension Level {
-    /// Full colour at the surface, deeper below. `surface` is where it begins, as a share of the height.
-    func fill(from surface: Double = 0) -> LinearGradient {
-        let tint = self == .dialedIn ? Color(hex: 0x27CF66) : tint
-        return LinearGradient(stops: [.init(color: tint, location: 0.05), .init(color: tint.mix(with: light[1], by: 0.5), location: 0.5), .init(color: light[1], location: 1)],
-                              startPoint: UnitPoint(x: 0.5, y: min(surface, 0.8)), endPoint: UnitPoint(x: 0.5, y: min(surface, 0.8) + 0.75))
-    }
-}
-
-/// A liquid surface. `slope` keeps it level when the phone is tilted.
-nonisolated struct Wave: Shape {
-    var surface: CGFloat
-    var swell: CGFloat
-    var time: Double
-    var slope: CGFloat
-    var animatableData: CGFloat { get { surface } set { surface = newValue } }
-
-    func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-            for x in stride(from: rect.minX, through: rect.maxX + 6, by: 6) {
-                let wave = sin(x * 0.0165 + time * 0.9) * swell + sin(x * 0.031 - time * 1.25) * swell * 0.45
-                path.addLine(to: CGPoint(x: x, y: surface + wave - (x - rect.midX) * slope))
-            }
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-            path.closeSubpath()
-        }
-    }
 }
 
 extension Path {

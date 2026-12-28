@@ -37,6 +37,18 @@ nonisolated struct Rating: Equatable, Sendable {
         }
     }
 
+    /// Where the long words leave no room for the number they are about.
+    var shortWords: String {
+        if let name { return name }
+        return switch verdict {
+        case .better: String(localized: "Besser")
+        case .worse: String(localized: "Schlechter")
+        case .higher: String(localized: "Höher")
+        case .lower: String(localized: "Niedriger")
+        case .usual, .unusuallyHigh, .unusuallyLow: words
+        }
+    }
+
     var symbol: String { name != nil && verdict == .better ? "checkmark" : verdict == .usual ? "equal" : isAbove ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill" }
 }
 
@@ -112,7 +124,7 @@ struct RatingLabel: View {
     var hasRange = false
 
     private var reference: String? {
-        if hasRange, let usual = rating.usual { return String(localized: "üblich \(metric.text(usual.lowerBound))–\(metric.text(usual.upperBound))") }
+        if hasRange, let usual = rating.usual { return String(localized: "üblich \(metric.text(usual.lowerBound))–\(metric.text(usual.upperBound)) h") }
         // The skin value already is the distance to the average.
         return hasAverage && metric != .skin ? "Ø \(metric.unit == "h" ? metric.full(rating.average) : metric.text(rating.average))" : nil
     }
@@ -122,12 +134,22 @@ struct RatingLabel: View {
             Image(systemName: rating.symbol).font(.system(size: 8, weight: .heavy)).frame(width: 10)
             // The average gives way before the words are cut.
             ViewThatFits(in: .horizontal) {
-                if let reference { Text("\(rating.words) \(Text(verbatim: reference).foregroundStyle(Color.muted).fontWeight(.regular))") }
+                if let reference {
+                    line(rating.words, reference)
+                    line(rating.shortWords, reference)
+                }
                 Text(rating.words)
             }
         }
         .font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(rating.tint)
         .lineLimit(1).minimumScaleFactor(0.65)
+    }
+
+    private func line(_ words: String, _ reference: String) -> some View {
+        HStack(spacing: 6) {
+            Text(words)
+            Text(reference).foregroundStyle(Color.muted).fontWeight(.regular)
+        }
     }
 }
 

@@ -43,7 +43,7 @@ struct CreatureCard: View {
 
     var body: some View {
         let moods = model.moods(on: key), isToday = key == model.currentKey
-        Block {
+        Card {
             Button { if moods.isEmpty { write() } else { isOpen = true } } label: {
                 HStack(spacing: 10) {
                     Group {
@@ -137,6 +137,7 @@ struct CreatureSheet: View {
             .navigationTitle(key.date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
             .toolbarTitleDisplayMode(.inline)
             .subtitle(isSample: model.source == .sample)
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Schließen", systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) { Button("Noch ein Eintrag", systemImage: "plus") { edited = .new(on: key, model: model) } }
@@ -215,9 +216,9 @@ struct Ingredient: Identifiable {
         let thanks = moods.reduce(0) { $0 + $1.gratitude.count }
         var parts: [Ingredient] = []
         if let score = day.score { parts.append(Ingredient(trait: "Farbe", source: String(localized: "Erholung"), value: Metric.recovery.full(Double(score)), tint: Level(score).tint)) }
-        if let sleep = day.sleepPerformance { parts.append(Ingredient(trait: "Augen und Bauch", source: String(localized: "Schlaf"), value: Metric.performance.full(sleep), tint: Stage.light.tint)) }
-        if let stress = day.stress { parts.append(Ingredient(trait: "Haut", source: String(localized: "Stress"), value: Words.number(stress, digits: 1), tint: Stress.Zone(stress).tint)) }
-        if let strain = day.strain { parts.append(Ingredient(trait: "Haltung", source: String(localized: "Belastung"), value: Words.number(strain, digits: 1), tint: .ink)) }
+        if let sleep = day.sleepPerformance { parts.append(Ingredient(trait: "Augen", source: String(localized: "Schlaf"), value: Metric.performance.full(sleep), tint: Stage.light.tint)) }
+        if let stress = day.stress { parts.append(Ingredient(trait: "Rand", source: String(localized: "Stress"), value: Words.number(stress, digits: 1), tint: Stress.Zone(stress).tint)) }
+        if let strain = day.strain { parts.append(Ingredient(trait: "Größe", source: String(localized: "Belastung"), value: Words.number(strain, digits: 1), tint: .ink)) }
         if let mood = Mood.mean(moods) { parts.append(Ingredient(trait: "Gesicht", source: moods.count > 1 ? String(localized: "Stimmung, Mittel aus \(moods.count) Einträgen") : String(localized: "Stimmung"), value: mood.words, tint: Color(hex: 0xFF9EA8))) }
         if thanks > 0 { parts.append(Ingredient(trait: "Lichter", source: String(localized: "Dankbarkeit"), value: "\(min(thanks, 3))", tint: LightDot.tint)) }
         return parts
@@ -318,6 +319,7 @@ struct JournalEditor: View {
         }
         .toolbarTitleDisplayMode(.inline)
         .subtitle(isSample: model.source == .sample)
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) { Button("Sichern", systemImage: "checkmark", action: save) }

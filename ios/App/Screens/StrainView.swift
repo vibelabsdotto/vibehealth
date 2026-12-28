@@ -17,6 +17,13 @@ struct StrainView: View {
                     HStack {
                         Text("0"); Spacer(); Text("21")
                     }
+                    .overlay {
+                        GeometryReader { proxy in
+                            ForEach(target.map { [$0.lowerBound, $0.upperBound] } ?? [], id: \.self) { bound in
+                                Text(Words.number(bound)).foregroundStyle(Color.ink).fixedSize().position(x: proxy.size.width * bound / 21, y: proxy.size.height / 2)
+                            }
+                        }
+                    }
                     .font(.label).monospacedDigit().foregroundStyle(Color.muted).padding(.top, 8)
                     if let target {
                         Text("Bei \(day.score!) % Erholung passt heute eine Belastung von \(Words.number(target.lowerBound)) bis \(Words.number(target.upperBound)).")

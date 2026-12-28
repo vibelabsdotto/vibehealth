@@ -72,7 +72,7 @@ struct MonthGrid: View {
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 7), spacing: 5) {
                 ForEach((0..<7).map { "weekday\($0)" }, id: \.self) { id in
-                    Text(calendar.veryShortStandaloneWeekdaySymbols[(Int(String(id.last!))! + calendar.firstWeekday - 1) % 7]).font(.label).foregroundStyle(Color.muted)
+                    Text(calendar.shortStandaloneWeekdaySymbols[(Int(String(id.last!))! + calendar.firstWeekday - 1) % 7]).font(.label).foregroundStyle(Color.muted)
                         .accessibilityHidden(true)
                 }
                 ForEach((0..<lead).map { "lead\($0)" }, id: \.self) { _ in Color.clear.frame(height: 1) }

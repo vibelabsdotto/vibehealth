@@ -17,8 +17,21 @@ nonisolated enum Words {
         value.formatted(.number.precision(.fractionLength(digits)))
     }
 
-    static func today(_ day: Day, hasStrap: Bool) -> String {
+    /// Follows the day: in the morning what your body is ready for, later what you have done with it, in the evening when to stop.
+    static func today(_ day: Day, hasStrap: Bool, tonight: SleepPlan.Tonight?, now: Date = .now) -> String {
         guard let score = day.score else { return missing(day, hasStrap: hasStrap) }
+        let hour = Calendar.current.component(.hour, from: now), target = Load.target(score)
+        if hour >= 20 || hour < 4, let strain = day.shownStrain, let tonight {
+            let done = strain > target.upperBound ? String(localized: "Ein harter Tag.")
+                : strain < target.lowerBound ? String(localized: "Ein leichter Tag.") : String(localized: "Belastungsziel erreicht.")
+            return done + " " + (now < tonight.lightsOut
+                ? String(localized: "Licht aus um \(tonight.lightsOut.formatted(date: .omitted, time: .shortened)) für \(clock(tonight.need)) h Schlaf.")
+                : String(localized: "Jetzt ins Bett, du brauchst \(clock(tonight.need)) h Schlaf."))
+        }
+        if let strain = day.shownStrain, strain >= target.lowerBound {
+            return strain > target.upperBound ? String(localized: "Mehr Belastung, als deine Erholung hergibt. Mach es dir heute leicht.")
+                : String(localized: "Belastungsziel erreicht. Ab jetzt darf es ruhig werden.")
+        }
         let verdict: String = switch Level(score) {
         case .lockedIn: String(localized: "Heute kannst du alles geben.")
         case .dialedIn: String(localized: "Du bist bereit für einen harten Tag.")

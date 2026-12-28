@@ -45,8 +45,8 @@ nonisolated struct Creature: Equatable, Sendable {
         let rim = Self.mix(stressed < 0.5 ? (0.24, 0.65, 1) : (0.21, 0.87, 0.55), stressed < 0.5 ? (0.21, 0.87, 0.55) : (1, 0.57, 0.19), stressed < 0.5 ? stressed * 2 : stressed * 2 - 1)
         let belly = Self.mix((0.42, 0.24, 0.96), (0.36, 0.72, 1), slept)
         let harmonics = [0.055, 0.04, 0.02, 0.05].map { $0 * generator.next(in: -1...1) }
-        // A pear with a curl or a pile of bumps looks like something else. It gets feelers, and a leaf.
-        let shape = number * 2 % 5, plain = number * 5 % 6, feature = shape == 2 ? [0, 1, 2, 6, 7, 5][abs(plain)] : plain
+        // The tip of a drop suits everything but the egg, there it gets horns.
+        let shape = number * 2 % 5, plain = number * 5 % 6, feature = shape == 4 && plain == 2 ? 6 : plain
         return [body.0, body.1, body.2, rim.0, rim.1, rim.2, belly.0, belly.1, belly.2,
                 stressed, min(max((strain ?? 8) / 21, 0), 1), min(max((0.82 - slept) / 0.45, 0), 1),
                 mood?.lightness ?? 0.5, mood?.tension ?? 0.3, mood == nil ? 0 : 1, Double(gratitude),
@@ -56,11 +56,11 @@ nonisolated struct Creature: Equatable, Sendable {
     private static func colour(_ score: Int?) -> (Double, Double, Double) {
         guard let score else { return (0.70, 0.71, 0.75) }
         switch score {
-        case 80...: return (0.13, 0.93, 0.40)
-        case 67...: return (0.42, 0.88, 0.30)
-        case 50...: return (1, 0.84, 0.12)
-        case 34...: return (1, 0.68, 0.10)
-        default: return (1, 0.25, 0.30)
+        case 80...: return (0.15, 0.96, 0.10)
+        case 67...: return (0.52, 0.94, 0.04)
+        case 50...: return (1, 0.82, 0.02)
+        case 34...: return (1, 0.60, 0.02)
+        default: return (1, 0.14, 0.18)
         }
     }
 

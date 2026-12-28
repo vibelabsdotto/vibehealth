@@ -58,6 +58,31 @@ nonisolated enum SleepPlan {
         return SleepNeed(base: base, debt: min(0.73 * missing, 120), strain: min(0.0104 * strain * strain * strain, 90))
     }
 
+    /// What the coming night should look like: enough sleep before the time you usually wake up.
+    struct Tonight: Sendable, Equatable {
+        /// Minutes of sleep.
+        var need: Double
+        var lightsOut: Date
+        var wake: Date
+    }
+
+    static func tonight(after day: Day, recent: [Day]) -> Tonight? {
+        let days = [day] + recent.prefix(29), nights = days.prefix(14).compactMap(\.night)
+        guard nights.count >= 3 else { return nil }
+        let need = need(base: base(days.compactMap { $0.night?.minutesAsleep }), yesterday: day).total
+        // Counted from noon, so that waking up before and after midnight are not a day apart.
+        let calendar = Calendar.current
+        let wakes = nights.map { night in
+            let time = calendar.dateComponents([.hour, .minute], from: night.end)
+            return Double(((time.hour ?? 0) * 60 + (time.minute ?? 0) + 720) % 1440)
+        }
+        guard let middle = Statistics.median(wakes) else { return nil }
+        let minutes = (Int(middle) + 720) % 1440
+        guard let wake = calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day.key.advanced(by: 1).date) else { return nil }
+        let exact = wake.addingTimeInterval(-need * 60).timeIntervalSince1970
+        return Tonight(need: need, lightsOut: Date(timeIntervalSince1970: (exact / 300).rounded(.down) * 300), wake: wake)
+    }
+
     /// How closely bed and wake times match the nights before, in percent.
     static func consistency(_ night: Night, before: [Night]) -> Double? {
         guard before.count >= 3 else { return nil }

@@ -77,7 +77,7 @@ struct Rows<Content: View>: View {
 
 // MARK: Small instruments
 
-/// How much of the whole is filled, optionally with a target range.
+/// How much of the whole is filled. Two marks hold the target in place, also when the bar has reached it.
 struct Meter: View {
     var value: Double
     var target: ClosedRange<Double>?
@@ -93,6 +93,11 @@ struct Meter: View {
                         .frame(width: max(width * (target.upperBound - target.lowerBound), 4)).offset(x: width * target.lowerBound)
                 }
                 if value > 0 { Capsule().fill(tint).frame(width: max(width * min(value, 1), height)) }
+                if let target {
+                    ForEach([target.lowerBound, target.upperBound], id: \.self) { bound in
+                        Rectangle().fill(value > bound ? Color.black : Color.ink).frame(width: 2).offset(x: width * bound - 1)
+                    }
+                }
             }
         }
         .frame(height: height)
@@ -150,10 +155,12 @@ struct Spark: View {
 struct BeatDot: View {
     var beat: Date?
     var size: CGFloat = 8
+    /// The colour of the day, unless the dot sits on a value with a colour of its own.
+    var tint: Color?
     @Environment(\.level) private var level
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        let swing = reduceMotion ? 0.0 : 1, tint = level.tint
+        let swing = reduceMotion ? 0.0 : 1, tint = tint ?? level.tint
         Circle().fill(tint).frame(width: size, height: size)
             .keyframeAnimator(initialValue: 0.0, trigger: beat) { dot, lift in
                 dot.scaleEffect(1 + swing * lift * 0.55)

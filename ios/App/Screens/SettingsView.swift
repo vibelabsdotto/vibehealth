@@ -14,7 +14,6 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 strap
-                Section("Heute") { LookPicker(level: Level(model.day(model.currentKey).score), score: model.day(model.currentKey).score) }
                 Section {
                     Toggle("Journal und Stimmung", isOn: $model.isMoodEnabled.animation()).tint(Color(hex: 0x1FB457))
                 } footer: { Group {
@@ -59,6 +58,7 @@ struct SettingsView: View {
             .scrollContentBackground(.hidden)
             .background(Color.paper)
             .navigationTitle("Einstellungen")
+            .scrollEdgeEffectStyle(.soft, for: .top)
             .toolbarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fertig", systemImage: "xmark") { dismiss() } } }
             .confirmationDialog("Alles auf diesem iPhone löschen?", isPresented: $isErasing, titleVisibility: .visible) {

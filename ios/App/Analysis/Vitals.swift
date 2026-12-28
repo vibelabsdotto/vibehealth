@@ -155,9 +155,10 @@ nonisolated enum Stress {
         levels.reduce(into: [0, 0, 0]) { sums, point in if let level = point.level { sums[Zone(level).rawValue] += Int(Curve.step / 60) } }
     }
 
-    static func levels(_ day: Day) -> [(date: Date, level: Double?)] {
-        guard let resting = day.restingRate else { return [] }
-        let maximum = Double(day.maximumRate ?? 190), awake = day.night?.end ?? day.curve.start
+    /// `fallback` stands in for the resting rate of a day without a night. `includesNight` starts with falling asleep instead of waking up.
+    static func levels(_ day: Day, fallback: Double? = nil, includesNight: Bool = false) -> [(date: Date, level: Double?)] {
+        guard let resting = day.restingRate ?? fallback else { return [] }
+        let maximum = Double(day.maximumRate ?? 190), awake = includesNight ? day.curve.start : day.night?.end ?? day.curve.start
         return day.curve.values.enumerated().compactMap { index, rate in
             let date = day.curve.start.addingTimeInterval(Double(index) * Curve.step)
             guard date >= awake else { return nil }
