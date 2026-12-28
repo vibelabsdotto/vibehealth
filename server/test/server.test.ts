@@ -140,12 +140,12 @@ describe("MCP", () => {
     const client = await connect(token);
     expect((await client.listTools()).tools.map((tool) => tool.name).sort()).toEqual(["get_day", "get_days", "get_heart_rate", "get_moods", "get_sleep"]);
     const latest = (await result(client, "get_day")).structuredContent;
-    expect(latest).toMatchObject({ date: "2026-12-27", vibe_check: 71, weather: "clear", hrv_ms: 63, mood: [{ at: "2026-12-27T12:00", note: "Langer Spaziergang" }], sleep: { fell_asleep: "2026-12-26T23:30", hours_asleep: 7.5 } });
-    expect((await result(client, "get_days", { from: "2026-12-01", to: "2026-12-27" })).structuredContent.statistics.vibe_check).toEqual({ average: 55.5, lowest: 40, highest: 71, days: 2 });
+    expect(latest).toMatchObject({ date: "2026-12-27", recovery_percent: 71, recovery_color: "green", hrv_ms: 63, mood: [{ at: "2026-12-27T12:00", note: "Langer Spaziergang" }], sleep: { fell_asleep: "2026-12-26T23:30", hours_asleep: 7.5 } });
+    expect((await result(client, "get_days", { from: "2026-12-01", to: "2026-12-27" })).structuredContent.statistics.recovery_percent).toEqual({ average: 55.5, lowest: 40, highest: 71, days: 2 });
     expect((await result(client, "get_sleep", { date: "2026-12-27" })).structuredContent.phases).toHaveLength(2);
     const rate = (await result(client, "get_heart_rate", { date: "2026-12-27", from: "12:00", to: "13:00", minutes: 30 })).structuredContent.heart_rate;
     expect(rate).toEqual([{ at: "12:00", average: 71, lowest: 60, highest: 90 }, { at: "12:30", average: 74, lowest: 60, highest: 90 }]);
-    expect((await result(client, "get_moods", { from: "2026-12-01", to: "2026-12-31", contains: "spazier" })).structuredContent.entries[0]).toMatchObject({ vibe_check_that_day: 71 });
+    expect((await result(client, "get_moods", { from: "2026-12-01", to: "2026-12-31", contains: "spazier" })).structuredContent.entries[0]).toMatchObject({ recovery_percent_that_day: 71 });
     expect((await result(client, "get_day", { date: "2020-01-01" })).isError).toBe(true);
     await client.close();
   });
@@ -194,7 +194,7 @@ describe("MCP", () => {
 
     const client = new Client({ name: "test", version: "1" });
     await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`), { authProvider: provider }));
-    expect((await result(client, "get_day")).structuredContent.vibe_check).toBe(71);
+    expect((await result(client, "get_day")).structuredContent.recovery_percent).toBe(71);
 
     const old = tokens.refresh_token;
     const refresh = (token: string) => fetch(`${base}/token`, { method: "POST", body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: token, client_id: information.client_id }) });

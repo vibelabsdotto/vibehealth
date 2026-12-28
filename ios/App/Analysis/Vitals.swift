@@ -95,8 +95,15 @@ nonisolated enum Load {
         reserve < 0.3 ? 0 : reserve * 0.64 * exp(1.92 * reserve)
     }
 
-    /// Rises quickly at first and never quite reaches 21.
-    static func strain(_ impulse: Double) -> Double { 21 * (1 - exp(-impulse / 110)) }
+    /// Logarithmic: the first minutes of effort count most, the way from 18 to 21 is long.
+    /// The scale was fitted against activities with a known WHOOP strain and lands about one point away from it on average.
+    static func strain(_ impulse: Double) -> Double { min(21 * log(1 + impulse / 4) / log(151), 21) }
+
+    /// The strain that suits a recovery.
+    static func target(_ recovery: Int) -> ClosedRange<Double> {
+        let low = 4 + 0.1 * Double(recovery)
+        return low...(low + 4)
+    }
 
     /// Zones 1–5 start at 50, 60, 70, 80 and 90 % of maximum heart rate.
     static func zone(_ rate: Double, maximum: Double) -> Int? {
@@ -109,6 +116,36 @@ nonisolated enum Load {
             let low = Int((maximum * (0.5 + 0.1 * Double(index))).rounded())
             let high = index == 4 ? Int(maximum) : Int((maximum * (0.6 + 0.1 * Double(index))).rounded()) - 1
             return low...max(low, high)
+        }
+    }
+}
+
+nonisolated enum Energy {
+    /// kcal of all recorded minutes: resting burn (Mifflin-St Jeor, 1990), and during effort what the heart rate says (Keytel, 2005).
+    static func total(_ minutes: [Minute], resting: Double, maximum: Double, body: DayBuilder.Body, year: Int) -> Double? {
+        guard let weight = body.weight, let height = body.height, let born = body.birthYear, let sex = body.sex, !minutes.isEmpty else { return nil }
+        let age = Double(year - born), isMale = sex == .male
+        let base = (10 * weight + 6.25 * height - 5 * age + (isMale ? 5 : -161)) / 1440
+        return minutes.reduce(0) { sum, minute in
+            guard Load.reserve(minute.rate, resting: resting, maximum: maximum) >= 0.3 else { return sum + 1.2 * base }
+            let effort = isMale ? -55.0969 + 0.6309 * minute.rate + 0.1988 * weight + 0.2017 * age
+                : -20.4022 + 0.4472 * minute.rate - 0.1263 * weight + 0.074 * age
+            return sum + max(effort / 4.184, 1.2 * base)
+        }
+    }
+}
+
+/// How far the heart runs above its resting rate while the body does not move much. 0 is calm, 3 is high. Own scale.
+nonisolated enum Stress {
+    static func levels(_ day: Day) -> [(date: Date, level: Double?)] {
+        guard let resting = day.restingRate else { return [] }
+        let maximum = Double(day.maximumRate ?? 190), awake = day.night?.end ?? day.curve.start
+        return day.curve.values.enumerated().compactMap { index, rate in
+            let date = day.curve.start.addingTimeInterval(Double(index) * Curve.step)
+            guard date >= awake else { return nil }
+            let isActive = day.activities.contains { date >= $0.start.addingTimeInterval(-300) && date <= $0.end.addingTimeInterval(900) }
+            guard rate > 0, !isActive else { return (date, nil) }
+            return (date, min(max((Double(rate) - resting - 4) / (0.32 * (maximum - resting)), 0), 1) * 3)
         }
     }
 }

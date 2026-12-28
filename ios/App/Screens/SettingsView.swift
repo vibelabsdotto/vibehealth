@@ -10,20 +10,19 @@ struct SettingsView: View {
 
     var body: some View {
         @Bindable var model = model
-        let palette = Palette[Weather(score: model.day(model.currentKey).score)]
         NavigationStack {
             Form {
                 strap
                 Section {
-                    Toggle("Stimmung festhalten", isOn: $model.isMoodEnabled.animation())
+                    Toggle("Stimmung festhalten", isOn: $model.isMoodEnabled.animation()).tint(Color(hex: 0x1FB457))
                 } footer: {
                     Text(model.isMoodEnabled ? "Du kannst jederzeit einen Eintrag machen. Niemand erinnert dich daran."
                         : "Stimmung taucht nirgends mehr auf. Deine bisherigen Einträge bleiben erhalten, falls du es wieder einschaltest.")
                 }
                 if model.source == .strap {
-                    Section("Server und KI") {
+                    Section("Datensicherung und KI") {
                         NavigationLink { ServerView(model: model) } label: {
-                            LabeledContent("Dein Server", value: ServerView.summary(model.server))
+                            LabeledContent("Datensicherung", value: ServerView.summary(model.server))
                         }
                         if model.server.isSignedIn {
                             NavigationLink("Mit deiner KI verbinden") { ConnectView(server: model.server) }
@@ -31,12 +30,13 @@ struct SettingsView: View {
                     }
                 }
                 Section {
-                    Stepper(value: $model.body.maximumRate, in: 150...220, step: 1) {
-                        LabeledContent("Maximalpuls", value: "\(Int(model.body.maximumRate)) bpm")
+                    NavigationLink { BodyForm(model: model) } label: { LabeledContent("Körperdaten", value: BodyForm.summary(model.body)) }
+                    if model.day(model.currentKey).steps == nil, model.source == .strap {
+                        Button(model.areStepsDenied ? "Schritte: Zugriff in den Einstellungen erlauben" : "Schritte vom iPhone übernehmen") {
+                            if model.areStepsDenied { openURL(URL(string: UIApplication.openSettingsURLString)!) } else { model.enableSteps() }
+                        }
                     }
-                } footer: {
-                    Text("Bestimmt Zonen und Belastung. Ohne Messung passt 220 minus Alter als Anfang. Wird ein höherer Puls gemessen, zählt der.")
-                }
+                } footer: { Text("Maximalpuls bestimmt Zonen und Belastung. Gewicht, Größe, Alter und Geschlecht braucht nur die Kalorienrechnung.") }
                 Section {
                     if model.source == .strap {
                         Button("Beispieldaten ansehen") { switchSource(.sample) }
@@ -55,7 +55,7 @@ struct SettingsView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(palette.ground)
+            .background(Color.paper)
             .navigationTitle("Einstellungen")
             .toolbarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Fertig", systemImage: "xmark") { dismiss() } } }
@@ -72,8 +72,8 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $isPairing) { PairingView(model: model) }
         }
-        .environment(\.palette, palette)
-        .tint(palette.accent)
+        .foregroundStyle(Color.ink)
+        .tint(Color.ink)
     }
 
     static var version: String {

@@ -36,13 +36,10 @@ actor Analyst {
         while key <= today {
             if var day = days[key] ?? (key == today ? Day(key: key) : nil) {
                 let recent = (1...30).compactMap { days[key.advanced(by: -$0)] }
-                // WHOOP weighs its HRV differently. Compare like with like as soon as there are enough nights.
-                let same = recent.filter { $0.origin == day.origin }.compactMap(\.vibeNight)
-                let baseline = same.count >= VibeCheck.nightsNeeded ? same : recent.compactMap(\.vibeNight)
                 let begin = Int((day.night?.start ?? key.date).timeIntervalSince1970)
                 let minutes = try await store.minutes(in: begin..<(begin + 86400))
                 DayBuilder.finish(&day, minutes: minutes, nextNight: days[key.advanced(by: 1)]?.night?.start,
-                                  baseline: baseline, body: body, now: now)
+                                  recent: recent, body: body, now: now)
                 days[key] = day
                 changed.append(day)
             }

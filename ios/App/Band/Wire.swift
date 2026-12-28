@@ -46,6 +46,9 @@ nonisolated struct Sample: Sendable, Equatable {
     var gravity: SIMD3<Float>?
     var worn = true
     var skinTemperatureRaw: Int?
+    /// Raw light values of the pulse oximeter. Kept because the strap forgets them; there is no public formula for a percentage.
+    var redRaw: Int?
+    var infraredRaw: Int?
 }
 
 nonisolated enum HistoryRecord: Sendable {
@@ -70,6 +73,8 @@ nonisolated enum HistoryRecord: Sendable {
             sample.gravity = gravity(frame.f32(40), frame.f32(44), frame.f32(48))
             sample.worn = contact != 0
             sample.skinTemperatureRaw = frame.u16(72).map(Int.init)
+            sample.redRaw = frame.u16(68).map(Int.init)
+            sample.infraredRaw = frame.u16(70).map(Int.init)
             return sample
         case 25:
             let axes = [73, 75, 77].map { frame.i16($0).map { Float($0) / 16384 } }

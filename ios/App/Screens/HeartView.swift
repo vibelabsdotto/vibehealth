@@ -1,47 +1,43 @@
+import Charts
 import SwiftUI
 
 struct HeartView: View {
     let model: AppModel
     let key: DayKey
+    @State private var selected: Date?
     @State private var isFeeling = false
     @State private var impact = UIImpactFeedbackGenerator(style: .heavy)
-    @Environment(\.palette) private var palette
+    @Environment(\.level) private var level
 
     var body: some View {
-        let day = model.day(key), scene = model.scene(key)
-        let isLive = key == model.currentKey && model.heartbeat != nil
-        DetailPage {
-            HorizonHeader(profile: scene.isMeasured ? .smooth(scene.front.heights) : nil, axis: axis(scene), limit: scene.lived, band: 140,
-                          reading: { x in
-                              let date = scene.date(at: x)
-                              return "\(date.formatted(date: .omitted, time: .shortened)) · \(day.curve.rate(at: date).map { "\($0) bpm" } ?? String(localized: "keine Daten"))"
-                          }) {
-                if isLive, let beat = model.heartbeat {
-                    HStack(alignment: .top) {
-                        Figure(label: "Gerade jetzt", value: String(beat.rate), unit: "bpm")
-                            .contentTransition(.identity)
-                        Spacer()
-                        BeatDot(isLive: true, beat: model.lastHeartbeat, size: 18).padding(.top, 34)
-                    }
-                } else {
-                    Figure(label: "Ruhepuls", value: day.restingRate.map { Words.number($0) } ?? "–", unit: day.restingRate == nil ? nil : "bpm")
+        let day = model.day(key), isLive = key == model.currentKey && model.heartbeat != nil
+        DetailPage(title: "Puls") {
+            if isLive, let beat = model.heartbeat {
+                HStack(alignment: .center) {
+                    Figure(value: String(beat.rate), unit: "bpm", line: String(localized: "Gerade jetzt"))
+                    BeatDot(beat: model.lastHeartbeat, size: 18).padding(.trailing, 12)
                 }
+            } else {
+                Figure(value: day.restingRate.map { Words.number($0) }, unit: "bpm", line: day.restingRate == nil ? String(localized: "Für diesen Tag gibt es keinen Puls.") : String(localized: "Ruhepuls"))
             }
         } content: {
             if isLive { feel }
-            if day.curve.isEmpty && day.restingRate == nil {
-                Text("Für diesen Tag gibt es keinen Puls.").font(.sentence)
-            } else {
-                if let range = day.curve.range {
-                    FactRow(title: "Niedrigster Puls", value: String(range.lowerBound), unit: "bpm")
-                    FactRow(title: "Höchster Puls", value: String(range.upperBound), unit: "bpm")
-                } else if day.origin == .whoop {
-                    Text("Aus deinem WHOOP-Konto. Den Pulsverlauf gibt WHOOP nicht heraus.").font(.subheadline)
-                        .foregroundStyle(palette.secondary).padding(.bottom, 8)
+            if !day.curve.isEmpty {
+                Card {
+                    ChartTitle(title: "Tagesverlauf", day: day, selected: selected)
+                    RateChart(day: day, height: 200, selected: $selected).padding(.top, 10)
                 }
-                WeekRow(title: "Ruhepuls", unit: "bpm", values: week(\.restingRate))
-                WeekRow(title: "Herzratenvariabilität", unit: "ms", values: week(\.hrv))
-                WeekRow(title: "Atemzüge in der Nacht", unit: "/ min", values: week(\.respiration), digits: 1)
+                stress(day)
+            } else if day.origin == .whoop {
+                Card { Text("Dieser Tag kommt aus deinem WHOOP-Konto. Den Pulsverlauf gibt WHOOP nicht heraus.").font(.subheadline).foregroundStyle(Color.muted) }
+            }
+            SectionTitle("Werte")
+            Card {
+                Rows {
+                    ForEach([Metric.resting, .hrv, .average, .peak, .vo2max]) { metric in
+                        NavigationLink(value: Navigator.Detail.metric(metric)) { ValueLine(model: model, metric: metric, key: key) }.buttonStyle(.quiet)
+                    }
+                }
             }
         }
         .onChange(of: model.lastHeartbeat) { if isFeeling { impact.impactOccurred() } }
@@ -49,62 +45,56 @@ struct HeartView: View {
 
     /// Hold it and the phone beats like your heart.
     private var feel: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "hand.point.up.left").font(.title3).foregroundStyle(palette.accent)
-            Text(isFeeling ? "Das ist dein Herz." : "Halten, um deinen Puls zu fühlen").font(.body.weight(.medium))
-            Spacer()
+        HStack(spacing: 12) {
+            Image(systemName: isFeeling ? "hand.point.up.left.fill" : "hand.point.up.left").font(.body.weight(.medium)).foregroundStyle(isFeeling ? level.tint : Color.ink)
+            Text(isFeeling ? "Das ist dein Herz." : "Gedrückt halten und deinen Puls spüren").font(.body.weight(.medium))
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 18)
         .frame(minHeight: 56)
-        .background(palette.accent.opacity(isFeeling ? 0.22 : 0.10), in: .capsule)
+        .background(isFeeling ? AnyShapeStyle(level.tint.opacity(0.24)) : AnyShapeStyle(Color.card), in: .rect(cornerRadius: Layout.radius))
         .scaleEffect(isFeeling ? 0.98 : 1)
         .animation(.snappy(duration: 0.2), value: isFeeling)
         .onLongPressGesture(minimumDuration: 120, maximumDistance: 60) {} onPressingChanged: { isPressing in
             isFeeling = isPressing
             if isPressing { impact.prepare() }
         }
-        .padding(.bottom, 14)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { isFeeling.toggle() }
     }
 
-    private func week(_ value: (Day) -> Double?) -> [Double?] { (0..<7).reversed().map { value(model.day(key.advanced(by: -$0))) } }
-
-    private func axis(_ scene: DayScene) -> [(Double, String)] {
-        [6, 12, 18].compactMap { hour in
-            Calendar.current.nextDate(after: scene.start, matching: DateComponents(hour: hour, minute: 0), matchingPolicy: .nextTime)
-                .map { (scene.fraction(of: $0), String(format: "%02d", hour)) }
-        }
-    }
-}
-
-private struct WeekRow: View {
-    var title: LocalizedStringKey
-    var unit: String
-    var values: [Double?]
-    var digits = 0
-    @Environment(\.palette) private var palette
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.rowTitle).foregroundStyle(palette.secondary)
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Text(values.last.flatMap { $0 }.map { Words.number($0, digits: digits) } ?? "–").font(.rowValue)
-                        Text(unit).font(.unit).foregroundStyle(palette.secondary)
+    @ViewBuilder private func stress(_ day: Day) -> some View {
+        let levels = Stress.levels(day)
+        if let mean = day.stress, let end = levels.last?.date, let start = levels.first?.date, end > start {
+            Card {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Stress").font(.headline)
+                    Spacer()
+                    Text("Ø \(Words.number(mean, digits: 1)) von 3").font(.subheadline).monospacedDigit().foregroundStyle(Color.muted)
+                }
+                Chart {
+                    ForEach(levels.filter { $0.level != nil }, id: \.date) { point in
+                        BarMark(x: .value("Zeit", point.date, unit: .minute), yStart: .value("", 0), yEnd: .value("Stress", max(point.level!, 0.05)), width: .fixed(1.5))
+                            .foregroundStyle(.white.opacity(0.28 + 0.24 * point.level!))
                     }
                 }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    TrendGlyph(values: values).frame(width: 128, height: 36)
-                    Text("7 Tage").font(.label).foregroundStyle(palette.secondary)
+                .chartXScale(domain: start...end)
+                .chartYScale(domain: 0...3)
+                .chartYAxis {
+                    AxisMarks(position: .trailing, values: [0, 1, 2, 3]) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 1)).foregroundStyle(Color.hairline)
+                        AxisValueLabel().font(.label).foregroundStyle(Color.muted)
+                    }
                 }
-                .accessibilityHidden(true)
+                .chartXAxis {
+                    hourMarks(from: start, to: end, step: 3)
+                }
+                .frame(height: 110)
+                .padding(.top, 10)
+                .accessibilityLabel("Stress über den Tag")
+                Text("Aktivitäten zählen nicht mit.").font(.footnote).foregroundStyle(Color.muted).padding(.top, 8)
             }
-            .padding(.vertical, 12)
-            Hairline()
         }
-        .accessibilityElement(children: .combine)
     }
 }

@@ -124,11 +124,13 @@ nonisolated struct SampleWorld: Sendable {
 
     // MARK: Ready-made history
 
+    static let body = DayBuilder.Body(maximumRate: 190, weight: 76, height: 180, birthYear: 1996, sex: .male, isMaximumKnown: true)
+
     /// Minutes and finished days up to `end`, without going through per-second samples.
     func history(days count: Int, until end: Date) -> (days: [Day], minutes: [Minute]) {
         let today = DayKey(end)
         var days: [Day] = [], minutes: [Minute] = []
-        var baseline: [VibeCheck.Night] = []
+        let body = Self.body
         for offset in stride(from: -count, through: 0, by: 1) {
             let key = today.advanced(by: offset)
             let plan = plan(key), next = self.plan(key.advanced(by: 1))
@@ -147,10 +149,11 @@ nonisolated struct SampleWorld: Sendable {
             known.hrv = plan.hrv
             known.restingRate = plan.resting
             known.respiration = 14.6 + 0.5 * random.normal()
-            DayBuilder.finish(&known, minutes: dayMinutes, nextNight: next.night.start, baseline: Array(baseline.suffix(30)),
-                              body: .init(), now: end)
+            known.skinRaw = 900 + 5 * random.normal() - 90 * log(plan.hrv / 64)
+            known.steps = max(1200, Int((7600 + 2600 * random.normal()) * end.timeIntervalSince(plan.night.end).clamped(to: 0...54000) / 54000))
+            DayBuilder.finish(&known, minutes: dayMinutes, nextNight: next.night.start, recent: days.suffix(30).reversed(),
+                              body: body, now: end)
             days.append(known)
-            baseline.append(.init(hrv: plan.hrv, restingRate: plan.resting, minutesAsleep: plan.night.minutesAsleep))
             minutes += dayMinutes
         }
         return (days, minutes)
@@ -172,7 +175,7 @@ nonisolated struct SampleWorld: Sendable {
             let body = (log(plan.hrv / 64)) * 1.4
             return Mood(date: date, lightness: min(max(0.58 + body + 0.17 * random.normal(), 0.04), 0.96),
                         tension: min(max(0.4 - body * 0.6 + 0.2 * random.normal(), 0.04), 0.96),
-                        note: notes[Int(random.next() % UInt64(notes.count))], updated: date)
+                        note: notes[(offset * 5 + 2) % notes.count], updated: date)
         }
     }
 
@@ -223,4 +226,8 @@ nonisolated struct SampleWorld: Sendable {
         }
         return result
     }
+}
+
+extension Comparable {
+    nonisolated func clamped(to range: ClosedRange<Self>) -> Self { min(max(self, range.lowerBound), range.upperBound) }
 }

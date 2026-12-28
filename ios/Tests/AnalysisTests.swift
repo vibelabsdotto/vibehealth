@@ -53,13 +53,13 @@ import Testing
     }
 
     @Test func scoreNeedsABaselineAndMovesTheRightWay() throws {
-        let usual = (0..<10).map { VibeCheck.Night(hrv: 60 + Double($0 % 3) * 4, restingRate: 52 + Double($0 % 2), minutesAsleep: 460) }
-        let normal = VibeCheck.Night(hrv: 64, restingRate: 52.5, minutesAsleep: 470)
-        #expect(VibeCheck.evaluate(normal, baseline: Array(usual.prefix(3))).score == nil)
-        let base = try #require(VibeCheck.evaluate(normal, baseline: usual).score)
+        let usual = (0..<10).map { Recovery.Night(hrv: 60 + Double($0 % 3) * 4, restingRate: 52 + Double($0 % 2), minutesAsleep: 460) }
+        let normal = Recovery.Night(hrv: 64, restingRate: 52.5, minutesAsleep: 470)
+        #expect(Recovery.evaluate(normal, baseline: Array(usual.prefix(3))).score == nil)
+        let base = try #require(Recovery.evaluate(normal, baseline: usual).score)
         #expect((50...75).contains(base))
-        let good = try #require(VibeCheck.evaluate(.init(hrv: 85, restingRate: 49, minutesAsleep: 500), baseline: usual).score)
-        let bad = try #require(VibeCheck.evaluate(.init(hrv: 38, restingRate: 60, minutesAsleep: 300), baseline: usual).score)
+        let good = try #require(Recovery.evaluate(.init(hrv: 85, restingRate: 49, minutesAsleep: 500), baseline: usual).score)
+        let bad = try #require(Recovery.evaluate(.init(hrv: 38, restingRate: 60, minutesAsleep: 300), baseline: usual).score)
         #expect(good > base && base > bad && bad < 34)
     }
 
@@ -76,7 +76,7 @@ import Testing
         #expect(history.days.count == 61)
         let scores = history.days.compactMap(\.score)
         print("scores", scores)
-        #expect(scores.count == 61 - VibeCheck.nightsNeeded)
+        #expect(scores.count == 61 - Recovery.nightsNeeded)
         #expect(Set(scores.map { $0 < 34 ? 0 : $0 < 67 ? 1 : 2 }).count == 3)
         print("scores", history.days.compactMap { $0.strain.map { ($0 * 10).rounded() / 10 } })
         #expect(history.days.allSatisfy { ($0.strain ?? 0) > 1 && ($0.strain ?? 0) < 20 })

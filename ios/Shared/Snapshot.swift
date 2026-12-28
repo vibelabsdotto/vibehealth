@@ -5,10 +5,10 @@ import Security
 nonisolated struct Snapshot: Codable, Sendable, Equatable {
     var day: Date
     var score: Int?
+    /// Sleep performance in percent.
+    var sleep: Double?
     var minutesAsleep: Double?
     var strain: Double?
-    var start: Date
-    var rates: [UInt8]
     var isSample: Bool
 
     private static var query: [String: Any] { [

@@ -3,20 +3,20 @@ import SwiftUI
 /// Speaks up only when something needs attention or is under way.
 struct StatusLine: View {
     let model: AppModel
-    @Environment(\.palette) private var palette
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         if let notice {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: notice.symbol).font(.subheadline.weight(.medium)).foregroundStyle(palette.accent)
-                Text(notice.text).font(.subheadline).foregroundStyle(palette.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: notice.symbol).font(.subheadline.weight(.medium)).foregroundStyle(Color.ink)
+                Text(notice.text).font(.subheadline).foregroundStyle(Color.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 if let action = notice.action {
-                    Button(action.title, action: action.run).font(.subheadline.weight(.semibold)).foregroundStyle(palette.accent)
+                    Button(action.title, action: action.run).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                 }
             }
-            .padding(.bottom, 16)
+            .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48)
+            .background(Color.card, in: .rect(cornerRadius: 16))
             .transition(.opacity)
             .animation(.default, value: notice.text)
         }
@@ -40,6 +40,7 @@ struct StatusLine: View {
         case .refused:
             return Notice(symbol: "link", text: String(localized: "Dein Band hängt noch an einer anderen App. Schließ die WHOOP-App ganz, dann geht's weiter."))
         case .away:
+            guard model.source == .strap else { return nil }
             guard let last = model.lastSync else { return Notice(symbol: "wave.3.right", text: String(localized: "Dein Band ist nicht in der Nähe.")) }
             // Being away for a while is normal. Only old data deserves a word.
             guard Date.now.timeIntervalSince(last) > 3600 else { return nil }

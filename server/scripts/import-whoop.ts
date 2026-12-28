@@ -28,9 +28,23 @@ for (const { raw_json } of db.query<{ raw_json: string }, []>("SELECT raw_json F
   const key = localDay(end, (sleep ?? cycle).timezone_offset);
   const stages = sleep?.score?.stage_summary;
   const minutes = (value: number) => value / 60_000;
+  const need = sleep?.score?.sleep_needed;
+  const whole = (value?: number) => (value === undefined || value === null ? undefined : Math.round(value));
   days.set(key, daySchema.parse({
     key,
     origin: "whoop",
+    score: whole(recovery?.score?.recovery_score),
+    spo2: recovery?.score?.spo2_percentage ?? undefined,
+    skinTemperature: recovery?.score?.skin_temp_celsius ?? undefined,
+    sleepPerformance: sleep?.score?.sleep_performance_percentage ?? undefined,
+    consistency: sleep?.score?.sleep_consistency_percentage ?? undefined,
+    sleepNeed: need && {
+      base: minutes(need.baseline_milli + need.need_from_recent_nap_milli), debt: minutes(need.need_from_sleep_debt_milli), strain: minutes(need.need_from_recent_strain_milli),
+    },
+    energy: cycle.score?.kilojoule === undefined ? undefined : cycle.score.kilojoule / 4.184,
+    steps: whole(cycle.step_count),
+    averageRate: cycle.score?.average_heart_rate,
+    peakRate: cycle.score?.max_heart_rate,
     hrv: recovery?.score?.hrv_rmssd_milli,
     restingRate: recovery?.score?.resting_heart_rate,
     respiration: sleep?.score?.respiratory_rate,
@@ -38,6 +52,7 @@ for (const { raw_json } of db.query<{ raw_json: string }, []>("SELECT raw_json F
     night: stages && {
       start, end, spans: [], hasStages: true,
       totals: [stages.total_awake_time_milli, stages.total_rem_sleep_time_milli, stages.total_light_sleep_time_milli, stages.total_slow_wave_sleep_time_milli].map(minutes),
+      wakeups: whole(stages.disturbance_count),
     },
     curve: { start, values: [] },
   }));

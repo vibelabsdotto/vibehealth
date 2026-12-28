@@ -1,7 +1,7 @@
 import Foundation
 
 /// Says what the numbers mean. Every sentence gives one reason that can be checked on the next screen.
-enum Words {
+nonisolated enum Words {
     static func duration(_ minutes: Double) -> String {
         let total = Int(minutes.rounded())
         return total < 60 ? String(localized: "\(total) min") : String(localized: "\(total / 60) h \(total % 60) min")
@@ -19,10 +19,11 @@ enum Words {
 
     static func today(_ day: Day, hasStrap: Bool) -> String {
         guard let score = day.score else { return missing(day, hasStrap: hasStrap) }
-        let verdict: String = switch Weather(score: score) {
-        case .clear: String(localized: "Klare Sicht, du hast Reserven.")
-        case .haze: String(localized: "Etwas Dunst, teil dir den Tag ein.")
-        default: String(localized: "Heute lieber ruhig machen.")
+        let verdict: String = switch Level(score) {
+        case .lockedIn: String(localized: "Heute kannst du alles geben.")
+        case .dialedIn: String(localized: "Du bist bereit für einen harten Tag.")
+        case .steady: String(localized: "Solide Basis, übertreib es nicht.")
+        default: String(localized: "Heute zählt Erholung.")
         }
         // The reason has to point the same way as the verdict.
         let fitting = day.factors.filter { score >= 67 ? $0.effect > 0 : score < 34 ? $0.effect < 0 : true }
@@ -30,15 +31,23 @@ enum Words {
         return verdict + " " + reason(factor)
     }
 
+    static func past(_ day: Day) -> String {
+        guard !day.isEmpty else { return String(localized: "Für diesen Tag gibt es keine Daten.") }
+        guard day.score != nil, let factor = day.factors.first else { return missing(day, hasStrap: true) }
+        return reason(factor).replacingOccurrences(of: String(localized: " liegt "), with: String(localized: " lag "))
+            .replacingOccurrences(of: String(localized: "Dir fehlen"), with: String(localized: "Dir fehlten"))
+            .replacingOccurrences(of: String(localized: " ist wie immer"), with: String(localized: " war wie immer"))
+    }
+
     static func missing(_ day: Day, hasStrap: Bool) -> String {
-        if day.night != nil, day.baselineNights < VibeCheck.nightsNeeded {
-            let left = VibeCheck.nightsNeeded - day.baselineNights
-            return left == 1 ? String(localized: "Noch eine Nacht bis zu deinem ersten Vibe Check.")
-                : String(localized: "Noch \(left) Nächte bis zu deinem ersten Vibe Check.")
+        if day.night != nil, day.baselineNights < Recovery.nightsNeeded {
+            let left = Recovery.nightsNeeded - day.baselineNights
+            return left == 1 ? String(localized: "Noch eine Nacht bis zu deinem ersten Erholungswert.")
+                : String(localized: "Noch \(left) Nächte bis zu deinem ersten Erholungswert.")
         }
         if day.night == nil, !day.curve.isEmpty { return String(localized: "Für letzte Nacht fehlen Schlafdaten.") }
-        return hasStrap ? String(localized: "Noch ist hier Nebel. Sobald dein Band Daten schickt, wird es klar.")
-            : String(localized: "Noch ist hier Nebel. Verbinde dein WHOOP-Band, dann wird daraus dein Tag.")
+        return hasStrap ? String(localized: "Noch keine Daten von letzter Nacht.")
+            : String(localized: "Verbinde dein WHOOP-Band, dann geht es los.")
     }
 
     static func reason(_ factor: Factor) -> String {
@@ -59,7 +68,7 @@ enum Words {
             return beats > 0 ? String(localized: "Dein Ruhepuls liegt \(beats) Schläge über deinem Schnitt.")
                 : String(localized: "Dein Ruhepuls liegt \(-beats) Schläge unter deinem Schnitt.")
         case .sleep:
-            let missing = middle - factor.value
+            let missing = factor.usual.upperBound - factor.value
             if missing > 20 { return String(localized: "Dir fehlen \(duration(missing)) Schlaf.") }
             return String(localized: "Du hast \(duration(factor.value)) geschlafen.")
         }

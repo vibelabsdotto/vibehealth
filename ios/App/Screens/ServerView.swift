@@ -8,8 +8,6 @@ struct ServerView: View {
     @State private var problem: String?
     @State private var isWorking = false
     @State private var isDeleting = false
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.palette) private var palette
 
     private var server: ServerSync { model.server }
 
@@ -18,8 +16,8 @@ struct ServerView: View {
             if server.isSignedIn { account } else { signIn }
         }
         .scrollContentBackground(.hidden)
-        .background(palette.ground)
-        .navigationTitle("Dein Server")
+        .background(Color.paper)
+        .navigationTitle("Datensicherung")
         .toolbarTitleDisplayMode(.inline)
         .onAppear { address = server.address.absoluteString }
         .confirmationDialog("Kopie auf dem Server löschen?", isPresented: $isDeleting, titleVisibility: .visible) {
@@ -55,7 +53,7 @@ struct ServerView: View {
             default: Text("Dein iPhone schickt Tageswerte, Puls pro Minute\(model.isMoodEnabled ? String(localized: ", Stimmung und Notizen") : ""). Lesen kannst nur du und jede KI, die du selbst verbindest.")
             }
         }
-        if let problem { Section { Text(problem).foregroundStyle(.red) } }
+        if let problem { Section { Text(problem).foregroundStyle(Level.recharge.tint) } }
         Section {
             Button("Abmelden") { run { await server.signOut() } }
             Button("Server-Daten löschen", role: .destructive) { isDeleting = true }
@@ -67,30 +65,18 @@ struct ServerView: View {
 
     @ViewBuilder private var signIn: some View {
         Section {
-            SignInWithAppleButton(.signIn) { $0.requestedScopes = [] } onCompletion: { result in
-                switch result {
-                case let .success(authorization):
-                    guard let token = (authorization.credential as? ASAuthorizationAppleIDCredential)?.identityToken,
-                          let text = String(data: token, encoding: .utf8) else { return }
-                    run { try await server.signIn(appleToken: text) }
-                case let .failure(error):
-                    if (error as? ASAuthorizationError)?.code != .canceled {
-                        problem = String(localized: "Die Anmeldung mit Apple hat nicht geklappt. Versuch es gleich noch einmal.")
-                    }
-                }
-            }
-            .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+            AppleSignIn(server: server, problem: $problem)
             .frame(height: 50)
             .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
             .disabled(isWorking)
         } header: {
-            Text(server.state == .expired ? "Deine Anmeldung ist abgelaufen." : "Eine Kopie auf deinem Server")
-                .font(.title3.weight(.semibold)).textCase(nil).foregroundStyle(palette.text)
+            Text(server.state == .expired ? "Deine Anmeldung ist abgelaufen." : "Deine Daten sichern")
+                .font(.title3.weight(.semibold)).textCase(nil).foregroundStyle(Color.ink)
         } footer: {
-            Text("Damit fragst du deine KI nach deinem Schlaf, und ein neues iPhone hat alles wieder. Ohne Anmeldung bleibt alles auf diesem iPhone.")
+            Text("Eine Kopie liegt dann auf deinem Server. Ein neues iPhone hat alles wieder, und deine KI kann sie lesen, wenn du sie verbindest. Ohne Anmeldung bleibt alles auf diesem iPhone.")
         }
-        if let problem { Section { Text(problem).foregroundStyle(.red) } }
+        if let problem { Section { Text(problem).foregroundStyle(Level.recharge.tint) } }
         Section {
             TextField("Code vom Server", text: $code).textInputAutocapitalization(.never).autocorrectionDisabled().monospaced()
             Button("Mit Code anmelden") { run { try await server.signIn(code: code.trimmingCharacters(in: .whitespaces)); code = "" } }
@@ -129,6 +115,42 @@ struct ServerView: View {
     }
 }
 
+struct AppleSignIn: View {
+    let server: ServerSync
+    @Binding var problem: String?
+    var done: () -> Void = {}
+    @State private var isWorking = false
+
+    var body: some View {
+        SignInWithAppleButton(.signIn) { $0.requestedScopes = [] } onCompletion: { result in
+            problem = nil
+            switch result {
+            case let .success(authorization):
+                guard let token = (authorization.credential as? ASAuthorizationAppleIDCredential)?.identityToken,
+                      let text = String(data: token, encoding: .utf8) else { return }
+                isWorking = true
+                Task {
+                    do {
+                        try await server.signIn(appleToken: text)
+                        done()
+                    } catch let failure as ServerSync.Failure { problem = failure.message } catch {
+                        problem = String(localized: "Server gerade nicht erreichbar. Deine Daten bleiben auf diesem iPhone.")
+                    }
+                    isWorking = false
+                }
+            case let .failure(error):
+                if (error as? ASAuthorizationError)?.code != .canceled {
+                    problem = String(localized: "Die Anmeldung mit Apple hat nicht geklappt. Versuch es gleich noch einmal.")
+                }
+            }
+        }
+        .signInWithAppleButtonStyle(.white)
+        .clipShape(.capsule)
+        .opacity(isWorking ? 0.5 : 1)
+        .disabled(isWorking)
+    }
+}
+
 /// Lets an AI read your data through MCP.
 struct ConnectView: View {
     let server: ServerSync
@@ -137,7 +159,6 @@ struct ConnectView: View {
     @State private var clients: [ServerSync.Client]?
     @State private var problem: String?
     @State private var copied: String?
-    @Environment(\.palette) private var palette
 
     private var endpoint: String { server.address.appending(path: "mcp").absoluteString }
 
@@ -153,11 +174,11 @@ struct ConnectView: View {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         let left = max(Int(code.expires - context.date.timeIntervalSince1970), 0)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(code.code).font(.system(.largeTitle, weight: .heavy).width(.condensed)).monospacedDigit().tracking(3)
-                                .foregroundStyle(left > 0 ? palette.text : palette.secondary)
+                            Text(code.code).font(.system(.largeTitle, weight: .heavy)).monospacedDigit().tracking(3)
+                                .foregroundStyle(left > 0 ? Color.ink : Color.muted)
                                 .textSelection(.enabled)
                             Text(left > 0 ? "Gilt noch \(left / 60):\(String(format: "%02d", left % 60)) Minuten" : "Abgelaufen")
-                                .font(.subheadline).monospacedDigit().foregroundStyle(palette.secondary)
+                                .font(.subheadline).monospacedDigit().foregroundStyle(Color.muted)
                         }
                     }
                 }
@@ -167,12 +188,12 @@ struct ConnectView: View {
             }
             Section("Verbunden") {
                 if let clients {
-                    if clients.isEmpty { Text("Noch keine KI verbunden.").foregroundStyle(palette.secondary) }
+                    if clients.isEmpty { Text("Noch keine KI verbunden.").foregroundStyle(Color.muted) }
                     ForEach(clients) { client in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(client.name)
                             Text(client.used.map { String(localized: "Zuletzt \(StatusLine.moment(Date(timeIntervalSince1970: $0)))") } ?? String(localized: "Noch nicht benutzt"))
-                                .font(.subheadline).foregroundStyle(palette.secondary)
+                                .font(.subheadline).foregroundStyle(Color.muted)
                         }
                         .swipeActions { Button("Trennen", role: .destructive) { remove(client) } }
                         .contextMenu { Button("Trennen", systemImage: "xmark", role: .destructive) { remove(client) } }
@@ -190,10 +211,10 @@ struct ConnectView: View {
             } header: { Text("Für Programme ohne Anmeldeseite") } footer: {
                 Text(token == nil ? "Ein fester Schlüssel für Clients, die nur einen Bearer-Token kennen." : "Du siehst den Schlüssel nur jetzt. Wer ihn hat, kann deine Daten lesen.")
             }
-            if let problem { Section { Text(problem).foregroundStyle(.red) } }
+            if let problem { Section { Text(problem).foregroundStyle(Level.recharge.tint) } }
         }
         .scrollContentBackground(.hidden)
-        .background(palette.ground)
+        .background(Color.paper)
         .navigationTitle("Mit deiner KI verbinden")
         .toolbarTitleDisplayMode(.inline)
         .task { await load() }
@@ -208,7 +229,7 @@ struct ConnectView: View {
             Task { try? await Task.sleep(for: .seconds(2)); copied = nil }
         } label: {
             HStack {
-                Text(text).font(.callout.monospaced()).lineLimit(1).truncationMode(.middle).foregroundStyle(palette.text)
+                Text(text).font(.callout.monospaced()).lineLimit(1).truncationMode(.middle).foregroundStyle(Color.ink)
                 Spacer()
                 Image(systemName: copied == text ? "checkmark" : "doc.on.doc").contentTransition(.symbolEffect(.replace))
             }

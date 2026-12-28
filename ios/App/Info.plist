@@ -42,6 +42,8 @@
 	<false/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>VibeHealth liest dein WHOOP 4.0 direkt über Bluetooth aus.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>VibeHealth zählt deine Schritte mit dem iPhone, weil das Band sie nicht herausgibt.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
@@ -57,5 +59,7 @@
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
+	<key>UIUserInterfaceStyle</key>
+	<string>Dark</string>
 </dict>
 </plist>

@@ -5,33 +5,32 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
+            Color.paper.ignoresSafeArea()
             if let model = host.model {
                 if model.hasFinishedSetup {
                     MainView(model: model, host: host).transition(.opacity)
                 } else {
                     OnboardingView(model: model, host: host).transition(.opacity)
                 }
-            } else {
-                Color(.launchFog).ignoresSafeArea()
-                if let failure = host.failure {
-                    ContentUnavailableView("Deine Daten lassen sich nicht öffnen.", systemImage: "externaldrive.badge.exclamationmark",
-                                           description: Text(failure))
-                }
+            } else if let failure = host.failure {
+                ContentUnavailableView("Deine Daten lassen sich nicht öffnen.", systemImage: "externaldrive.badge.exclamationmark", description: Text(failure))
             }
         }
+        .foregroundStyle(Color.ink)
         .animation(.easeInOut(duration: 0.4), value: host.model?.hasFinishedSetup)
+        // The light needs the dark. There is no bright version of this app.
+        .preferredColorScheme(.dark)
     }
 }
 
 /// Moves the user around the app from anywhere.
 @Observable final class Navigator {
-    enum Tab { case today, history, mood }
-    enum Detail: Hashable { case score, sleep, strain, heart }
+    enum Tab { case today, biomarkers, history, mood }
+    enum Detail: Hashable { case recovery, sleep, strain, heart, metric(Metric) }
     var tab = Tab.today
     /// `nil` follows the current day.
     var day: DayKey?
     var path: [Detail] = []
-    var isCheckingIn = false
 
     func open(_ key: DayKey, isCurrent: Bool) {
         day = isCurrent ? nil : key
@@ -46,22 +45,24 @@ struct MainView: View {
     @State private var navigator = Navigator()
 
     var body: some View {
-        let key = navigator.day ?? model.currentKey
         TabView(selection: $navigator.tab) {
-            Tab("Heute", systemImage: "mountain.2", value: Navigator.Tab.today) {
+            Tab("Heute", systemImage: "circle.bottomhalf.filled", value: Navigator.Tab.today) {
                 TodayView(model: model, host: host, navigator: navigator)
             }
-            Tab("Verlauf", systemImage: "chart.bar", value: Navigator.Tab.history) {
+            Tab("Biomarker", systemImage: "waveform.path.ecg", value: Navigator.Tab.biomarkers) {
+                BiomarkersView(model: model, navigator: navigator)
+            }
+            Tab("Verlauf", systemImage: "chart.bar.fill", value: Navigator.Tab.history) {
                 HistoryView(model: model, navigator: navigator)
             }
             if model.isMoodEnabled {
-                Tab("Stimmung", systemImage: "water.waves", value: Navigator.Tab.mood) {
+                Tab("Stimmung", systemImage: "circle.grid.3x3.fill", value: Navigator.Tab.mood) {
                     MoodView(model: model, navigator: navigator)
                 }
             }
         }
-        .modifier(SampleNotice(isShown: model.source == .sample) { Task { await host.open(.strap) } })
-        .tint(Palette[Weather(score: model.day(key).score)].accent)
+        .environment(\.isSample, model.source == .sample)
+        .tint(Color.ink)
         .onChange(of: model.isMoodEnabled) { _, isEnabled in
             if !isEnabled, navigator.tab == .mood { navigator.tab = .today }
         }
@@ -69,19 +70,13 @@ struct MainView: View {
     }
 }
 
-/// Made-up values always say so, on every screen.
-private struct SampleNotice: ViewModifier {
-    var isShown: Bool
-    var end: () -> Void
-
-    func body(content: Content) -> some View {
-        content.tabViewBottomAccessory(isEnabled: isShown) {
-            HStack {
-                Label("Beispieldaten", systemImage: "theatermasks").font(.subheadline.weight(.medium))
-                Spacer()
-                Button("Demo beenden", action: end).font(.subheadline.weight(.semibold))
-            }
-            .padding(.horizontal, 16)
-        }
+extension View {
+    /// Made-up values always say so, on every screen that shows some.
+    func subtitle(_ text: String = "", isSample: Bool) -> some View {
+        navigationSubtitle(isSample ? (text.isEmpty ? String(localized: "Beispieldaten") : String(localized: "\(text), Beispieldaten")) : text)
     }
+}
+
+extension EnvironmentValues {
+    @Entry var isSample = false
 }

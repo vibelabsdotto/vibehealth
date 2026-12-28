@@ -12,6 +12,7 @@ const night = z.object({
   spans: z.array(z.object({ stage: z.number().int().min(0).max(3), start: seconds, end: seconds })).max(2000),
   hasStages: z.boolean(),
   totals: z.array(z.number()).length(4).optional(),
+  wakeups: z.number().int().optional(),
 });
 
 export const daySchema = z.object({
@@ -22,6 +23,20 @@ export const daySchema = z.object({
   hrv: z.number().optional(),
   restingRate: z.number().optional(),
   respiration: z.number().optional(),
+  spo2: z.number().min(0).max(100).optional(),
+  /** °C, only known for days from the WHOOP account. `skinRaw` is the strap's bare sensor value. */
+  skinTemperature: z.number().optional(),
+  skinRaw: z.number().optional(),
+  skinDeviation: z.number().optional(),
+  /** Minutes */
+  sleepNeed: z.object({ base: z.number(), debt: z.number(), strain: z.number() }).optional(),
+  sleepPerformance: z.number().min(0).max(100).optional(),
+  consistency: z.number().min(0).max(100).optional(),
+  energy: z.number().min(0).optional(),
+  steps: z.number().int().min(0).optional(),
+  stress: z.number().min(0).max(3).optional(),
+  averageRate: z.number().optional(),
+  peakRate: z.number().optional(),
   strain: z.number().min(0).max(21).optional(),
   zones: z.array(z.number()).max(5).default([]),
   activities: z.array(z.object({

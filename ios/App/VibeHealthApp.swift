@@ -64,6 +64,7 @@ struct VibeHealthApp: App {
         defaults.set(true, forKey: "setup")
         defaults.set(SimulatedLink.id.uuidString, forKey: "strap")
         defaults.set("WHOOP 4.0", forKey: "strapName")
+        defaults.set(try? JSONEncoder().encode(SampleWorld.body), forKey: "body")
         let store = try Store.onDisk(named: "sample")
         try await store.erase()
         try await fill(store, world: world, days: days)

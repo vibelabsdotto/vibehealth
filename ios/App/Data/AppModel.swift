@@ -1,3 +1,4 @@
+import CoreMotion
 import Foundation
 import Observation
 import SwiftUI
@@ -42,7 +43,7 @@ import SwiftUI
     var hasFinishedSetup: Bool { didSet { defaults.set(hasFinishedSetup, forKey: "setup") } }
     var body: DayBuilder.Body {
         didSet {
-            defaults.set(body.maximumRate, forKey: "maximumRate")
+            defaults.set(try? JSONEncoder().encode(body), forKey: "body")
             refresh(since: DayKey.today.date)
         }
     }
@@ -56,7 +57,7 @@ import SwiftUI
         session = StrapSession(link: link, store: store)
         isMoodEnabled = defaults.object(forKey: "mood") as? Bool ?? true
         hasFinishedSetup = defaults.bool(forKey: "setup")
-        body = .init(maximumRate: defaults.object(forKey: "maximumRate") as? Double ?? 190)
+        body = defaults.data(forKey: "body").flatMap { try? JSONDecoder().decode(DayBuilder.Body.self, from: $0) } ?? .init()
         strapName = defaults.string(forKey: "strapName")
         lastSync = defaults.object(forKey: "lastSync") as? Date
     }
@@ -127,7 +128,10 @@ import SwiftUI
     func buzz() { Task { await session.buzz() } }
     func setForeground(_ active: Bool) {
         Task { await session.setForeground(active) }
-        if active { refresh(since: DayKey.today.date); server.push() }
+        guard active else { return }
+        refresh(since: DayKey.today.date)
+        server.push()
+        if CMPedometer.authorizationStatus() == .authorized { enableSteps() }
     }
 
     func forgetStrap() {
@@ -201,6 +205,38 @@ import SwiftUI
         return total > 0 ? min(max(receiving.reached.timeIntervalSince(receiving.from) / total, 0), 1) : 1
     }
 
+    // MARK: Steps
+
+    private(set) var areStepsDenied = CMPedometer.authorizationStatus() == .denied || CMPedometer.authorizationStatus() == .restricted
+
+    /// Asks for permission the first time.
+    func enableSteps() { Task { await loadSteps() } }
+
+    /// The strap keeps its step count to itself, the iPhone remembers the last seven days.
+    private func loadSteps() async {
+        guard source == .strap, CMPedometer.isStepCountingAvailable() else { return }
+        var changed: [Day] = []
+        for offset in 0..<7 {
+            let key = DayKey.today.advanced(by: -offset), end = min(key.advanced(by: 1).date, .now)
+            guard let steps = await Self.steps(from: key.date, to: end), steps > 0 else { continue }
+            var day = day(key)
+            guard day.steps != steps, day.origin == .strap, !day.isEmpty || offset == 0 else { continue }
+            day.steps = steps
+            changed.append(day)
+        }
+        areStepsDenied = CMPedometer.authorizationStatus() == .denied
+        guard !changed.isEmpty else { return }
+        try? await store.save(days: changed.filter { !$0.isEmpty })
+        merge(changed)
+    }
+
+    nonisolated private static func steps(from start: Date, to end: Date) async -> Int? {
+        let pedometer = CMPedometer()
+        return await withCheckedContinuation { continuation in
+            pedometer.queryPedometerData(from: start, to: end) { data, _ in continuation.resume(returning: data?.numberOfSteps.intValue) }
+        }
+    }
+
     // MARK: Mood
 
     func moods(on key: DayKey) -> [Mood] {
@@ -232,7 +268,7 @@ import SwiftUI
         days = [:]
         moods = []
         lastSync = nil
-        for key in ["lastSync", "setup", "mood", "maximumRate"] { defaults.removeObject(forKey: key) }
+        for key in ["lastSync", "setup", "mood", "body"] { defaults.removeObject(forKey: key) }
         hasFinishedSetup = false
         Snapshot.clear()
     }

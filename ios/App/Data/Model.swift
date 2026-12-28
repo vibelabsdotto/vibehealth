@@ -41,13 +41,32 @@ nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
     }
     var key: DayKey
     var origin = Origin.strap
-    /// Vibe Check, 0–100. Missing until there is a personal baseline.
+    /// Recovery in percent. Missing until there is a personal baseline.
     var score: Int?
     var night: Night?
     var hrv: Double?
     var restingRate: Double?
     var respiration: Double?
+    /// Blood oxygen in percent. The strap only hands out raw light values, so this comes from the WHOOP account.
+    var spo2: Double?
+    /// Skin temperature at night in °C, from the WHOOP account.
+    var skinTemperature: Double?
+    /// The strap's own sensor reading at night. Only comparable with itself.
+    var skinRaw: Double?
+    /// Difference to your usual nights in °C.
+    var skinDeviation: Double?
+    var sleepNeed: SleepNeed?
+    /// Sleep performance and consistency in percent.
+    var sleepPerformance: Double?
+    var consistency: Double?
     var strain: Double?
+    /// Whole-day energy in kcal.
+    var energy: Double?
+    var steps: Int?
+    /// 0 is calm, 3 is high. Average of the waking hours without activities.
+    var stress: Double?
+    var averageRate: Double?
+    var peakRate: Int?
     /// Minutes in heart-rate zones 1–5.
     var zones: [Int] = []
     var activities: [Activity] = []
@@ -59,6 +78,14 @@ nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
 
     var id: DayKey { key }
     var isEmpty: Bool { night == nil && curve.isEmpty && strain == nil }
+}
+
+/// Minutes of sleep the night should have had.
+nonisolated struct SleepNeed: Codable, Sendable, Equatable {
+    var base: Double
+    var debt: Double
+    var strain: Double
+    var total: Double { base + debt + strain }
 }
 
 nonisolated struct Factor: Codable, Sendable, Equatable, Identifiable {
@@ -89,10 +116,15 @@ nonisolated struct Night: Codable, Sendable, Equatable {
     var hasStages: Bool
     /// Minutes per stage in the order of `Stage`, for nights that came without `spans`.
     var totals: [Double]?
+    /// Times awake in between, counted by WHOOP for nights without `spans`.
+    var wakeups: Int?
 
     var minutesInBed: Double { end.timeIntervalSince(start) / 60 }
     var minutesAsleep: Double { Stage.allCases.filter { $0 != .awake }.reduce(0) { $0 + minutes(in: $1) } }
     var efficiency: Double { minutesInBed > 0 ? min(minutesAsleep / minutesInBed, 1) : 0 }
+    /// Deep and REM sleep.
+    var restorative: Double { minutes(in: .deep) + minutes(in: .rem) }
+    var disturbances: Int { wakeups ?? spans.dropFirst().dropLast().count { $0.stage == .awake } }
     func minutes(in stage: Stage) -> Double {
         if let totals, totals.indices.contains(stage.rawValue) { return totals[stage.rawValue] }
         return spans.filter { $0.stage == stage }.reduce(0) { $0 + $1.minutes }

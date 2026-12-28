@@ -3,7 +3,15 @@ import Foundation
 /// Turns samples and minutes into a finished day.
 nonisolated enum DayBuilder {
     struct Body: Sendable, Codable, Equatable {
+        enum Sex: String, Codable, Sendable { case female, male }
         var maximumRate = 190.0
+        /// Needed for energy only.
+        var weight: Double?
+        var height: Double?
+        var birthYear: Int?
+        var sex: Sex?
+        /// True once the maximum was entered or measured, not just assumed.
+        var isMaximumKnown = false
     }
 
     /// Samples of the search window for the night that belongs to `key`: noon before until 2 pm.
@@ -24,18 +32,29 @@ nonisolated enum DayBuilder {
         day.hrv = Statistics.mean(windows.compactMap(Vitals.rmssd))
         day.respiration = Statistics.median(windows.compactMap(Vitals.respiration))
         day.restingRate = Vitals.restingRate(asleep)
+        // Readings off the wrist sit at the bottom of the scale, a charging strap at its end.
+        day.skinRaw = Statistics.median(asleep.compactMap { $0.worn ? $0.skinTemperatureRaw : nil }.filter { (550...2040).contains($0) }.map(Double.init))
     }
 
     /// Everything that depends on the night, the baseline and the hours since waking up.
-    static func finish(_ day: inout Day, minutes: [Minute], nextNight: Date?, baseline: [VibeCheck.Night], body: Body, now: Date) {
-        day.baselineNights = baseline.count
-        day.score = nil
-        day.factors = []
-        if let night = day.vibeNight {
-            let result = VibeCheck.evaluate(night, baseline: baseline)
-            day.score = result.score
-            day.factors = result.factors
+    static func finish(_ day: inout Day, minutes: [Minute], nextNight: Date?, recent: [Day], body: Body, now: Date) {
+        if day.origin == .strap, let night = day.night {
+            let need = SleepPlan.need(base: SleepPlan.base(recent.compactMap { $0.night?.minutesAsleep }),
+                                      yesterday: recent.first { $0.key == day.key.advanced(by: -1) })
+            day.sleepNeed = need
+            day.sleepPerformance = min(night.minutesAsleep / need.total, 1) * 100
+            day.consistency = SleepPlan.consistency(night, before: recent.prefix(4).compactMap(\.night))
         }
+        day.skinDeviation = skinDeviation(day, recent: recent)
+
+        // WHOOP weighs its HRV differently. Compare like with like as soon as there are enough nights.
+        let same = recent.filter { $0.origin == day.origin }.compactMap(\.recoveryNight)
+        let baseline = same.count >= Recovery.nightsNeeded ? same : recent.compactMap(\.recoveryNight)
+        day.baselineNights = baseline.count
+        let result = day.recoveryNight.map { Recovery.evaluate($0, baseline: baseline) }
+        day.factors = result?.factors ?? []
+        // Days from the WHOOP account keep the recovery WHOOP gave them.
+        if day.origin == .strap || day.score == nil { day.score = result?.score }
 
         let begin = day.night?.start ?? day.key.date
         let end = min(nextNight ?? .distantFuture, begin.addingTimeInterval(86400), now)
@@ -43,6 +62,8 @@ nonisolated enum DayBuilder {
         // A few minutes from the strap must not shrink the full day WHOOP has already counted.
         if day.origin == .whoop, day.strain != nil { return }
 
+        day.averageRate = Statistics.mean(minutes.map(\.rate))
+        day.peakRate = minutes.map(\.high).max()
         let awake = (day.night?.end ?? day.key.date).timeIntervalSince1970
         let active = minutes.filter { Double($0.time) >= awake && Double($0.time) < end.timeIntervalSince1970 }
         guard active.count >= 10 else { return }
@@ -55,6 +76,17 @@ nonisolated enum DayBuilder {
         }
         day.activities = activities(active, resting: resting, maximum: maximum)
         day.maximumRate = Int(maximum)
+        day.energy = Energy.total(minutes, resting: resting, maximum: maximum, body: body, year: Calendar.current.component(.year, from: now))
+        day.stress = Statistics.mean(Stress.levels(day).compactMap(\.level))
+    }
+
+    /// WHOOP reports degrees, the strap a bare sensor value with roughly 0.05 °C per step. Either way only the change matters.
+    private static func skinDeviation(_ day: Day, recent: [Day]) -> Double? {
+        func change(_ value: Double?, _ past: [Double]) -> Double? {
+            guard let value, past.count >= Recovery.nightsNeeded, let usual = Statistics.median(past) else { return nil }
+            return value - usual
+        }
+        return change(day.skinTemperature, recent.compactMap(\.skinTemperature)) ?? change(day.skinRaw, recent.compactMap(\.skinRaw)).map { $0 * 0.05 }
     }
 
     /// Ten-minute medians on a five-minute grid: calm enough to be a landscape, true enough to be a chart.
@@ -97,8 +129,8 @@ extension Int {
 
 extension Day {
     /// Present when the night can be compared with others.
-    nonisolated var vibeNight: VibeCheck.Night? {
-        guard let night, let hrv, let restingRate else { return nil }
-        return .init(hrv: hrv, restingRate: restingRate, minutesAsleep: night.minutesAsleep)
+    nonisolated var recoveryNight: Recovery.Night? {
+        guard let night, let hrv, let restingRate, hrv > 0 else { return nil }
+        return .init(hrv: hrv, restingRate: restingRate, minutesAsleep: night.minutesAsleep, minutesNeeded: sleepNeed?.total ?? 480)
     }
 }
