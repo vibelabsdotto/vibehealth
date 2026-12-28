@@ -61,18 +61,20 @@ nonisolated enum DayBuilder {
         let begin = day.night?.start ?? day.key.date
         let end = min(nextNight ?? .distantFuture, begin.addingTimeInterval(86400), now)
         day.curve = minutes.isEmpty ? Curve() : curve(minutes, from: begin, to: end)
-        // A few minutes from the strap must not shrink the full day WHOOP has already counted.
-        if day.origin == .whoop, day.strain != nil { return }
-
-        day.averageRate = Statistics.mean(minutes.map(\.rate))
-        day.peakRate = minutes.map(\.high).max()
+        // A few minutes from the strap must not shrink the full day WHOOP has already counted. Today goes on, though.
+        let counted = day.origin == .whoop ? day.strain : nil
+        if counted != nil, day.key != DayKey(now) { return }
         let awake = (day.night?.end ?? day.key.date).timeIntervalSince1970
         let active = minutes.filter { Double($0.time) >= awake && Double($0.time) < end.timeIntervalSince1970 }
-        guard active.count >= 10 else { return }
         let resting = day.restingRate ?? 60
         let maximum = max(body.maximumRate, Double(active.map(\.high).max() ?? 0))
         let impulses = active.map { Load.impulse(Load.reserve($0.rate, resting: resting, maximum: maximum)) }
-        day.strain = Load.strain(impulses.reduce(0, +))
+        let strain = active.count < 10 ? nil : Load.strain(impulses.reduce(0, +))
+        if let counted, (strain ?? 0) < counted { return }
+        day.averageRate = Statistics.mean(minutes.map(\.rate))
+        day.peakRate = minutes.map(\.high).max()
+        guard let strain else { return }
+        day.strain = strain
         day.zones = active.reduce(into: Array(repeating: 0, count: 5)) { zones, minute in
             if let zone = Load.zone(minute.rate, maximum: maximum) { zones[zone] += 1 }
         }

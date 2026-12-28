@@ -136,6 +136,7 @@ struct CreatureSheet: View {
             .background(Color.paper)
             .navigationTitle(key.date.formatted(.dateTime.weekday(.wide).day().month(.wide)))
             .toolbarTitleDisplayMode(.inline)
+            .subtitle(isSample: model.source == .sample)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { Button("Schließen", systemImage: "xmark") { dismiss() } }
                 ToolbarItem(placement: .topBarTrailing) { Button("Noch ein Eintrag", systemImage: "plus") { edited = .new(on: key, model: model) } }
@@ -315,6 +316,8 @@ struct JournalEditor: View {
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: focus) { if focus == 3 { withAnimation { reader.scrollTo("note", anchor: .center) } } }
         }
+        .toolbarTitleDisplayMode(.inline)
+        .subtitle(isSample: model.source == .sample)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Abbrechen", systemImage: "xmark") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) { Button("Sichern", systemImage: "checkmark", action: save) }

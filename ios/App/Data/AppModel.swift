@@ -136,13 +136,23 @@ import SwiftUI
 
     /// The strap knows that you moved, not what you did.
     func name(_ activity: Activity, on key: DayKey, _ name: String) {
-        var day = day(key)
-        guard let index = day.activities.firstIndex(where: { $0.id == activity.id }) else { return }
-        day.activities[index].name = name
         Task {
-            try? await store.save(days: [day])
-            merge([day])
+            await settle()
+            var day = day(key)
+            guard let index = day.activities.firstIndex(where: { $0.start < activity.end && $0.end > activity.start }) else { return }
+            day.activities[index].name = name
+            await keep([day])
         }
+    }
+
+    /// A running calculation would put back the values it began with.
+    private func settle() async { while let rebuild { await rebuild.value } }
+
+    private func keep(_ changed: [Day]) async {
+        for day in changed { days[day.key] = day }
+        try? await store.save(days: changed.filter { !$0.isEmpty })
+        publishSnapshot()
+        server.push()
     }
 
     // MARK: Strap
@@ -278,19 +288,20 @@ import SwiftUI
     /// The strap keeps its step count to itself, the iPhone remembers the last seven days.
     private func loadSteps() async {
         guard source == .strap, CMPedometer.isStepCountingAvailable() else { return }
-        var changed: [Day] = []
+        var counted: [(key: DayKey, steps: Int)] = []
         for offset in 0..<7 {
             let key = DayKey.today.advanced(by: -offset), end = min(key.advanced(by: 1).date, .now)
-            guard let steps = await Self.steps(from: key.date, to: end), steps > 0 else { continue }
-            var day = day(key)
-            guard day.steps != steps, day.origin == .strap, !day.isEmpty || offset == 0 else { continue }
-            day.steps = steps
-            changed.append(day)
+            if let steps = await Self.steps(from: key.date, to: end), steps > 0 { counted.append((key, steps)) }
         }
         areStepsDenied = CMPedometer.authorizationStatus() == .denied
-        guard !changed.isEmpty else { return }
-        try? await store.save(days: changed.filter { !$0.isEmpty })
-        merge(changed)
+        await settle()
+        let changed = counted.compactMap { key, steps in
+            var day = day(key)
+            guard day.steps != steps, day.origin == .strap, !day.isEmpty || key == .today else { return nil as Day? }
+            day.steps = steps
+            return day
+        }
+        if !changed.isEmpty { await keep(changed) }
     }
 
     nonisolated private static func steps(from start: Date, to end: Date) async -> Int? {

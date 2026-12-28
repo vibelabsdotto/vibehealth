@@ -89,6 +89,12 @@ import Testing
         let rebuilt = try #require(try await analyst.rebuild(since: today.date, known: stored, body: .init(), now: now).last { $0.key == today })
         #expect(rebuilt.origin == .whoop && rebuilt.score == day.score && !rebuilt.curve.isEmpty)
 
+        // What WHOOP had counted by the time of the import is a start, not the end of the day.
+        #expect(rebuilt.strain == day.strain)
+        var early = merged
+        (early.strain, early.averageRate) = (0, nil)
+        #expect(try #require(await analyst.rebuild(since: today.date, known: [early], body: .init(), now: now).last { $0.key == today }?.averageRate) > 30)
+
         // Half a night does not replace a whole one, a whole one does and has a score at once.
         let night = try #require(day.night)
         try await store.save(samples: world.samples(from: night.start.addingTimeInterval(-1800), to: night.start.addingTimeInterval(3 * 3600)), unknown: [])
@@ -97,6 +103,12 @@ import Testing
         try await store.save(samples: world.samples(from: night.start.addingTimeInterval(3 * 3600), to: night.end.addingTimeInterval(3600)), unknown: [])
         let whole = try #require(try await analyst.rebuild(since: today.date, known: stored, body: .init(), now: now).last { $0.key == today })
         #expect(whole.origin == .strap && whole.score != nil)
+
+        // Values from the evening say nothing about a night that a flight has moved half out of its window.
+        var moved = whole
+        moved.night!.start = whole.night!.start.addingTimeInterval(-7200)
+        let after = try await analyst.rebuild(since: today.date.addingTimeInterval(15 * 3600), known: [moved], body: .init(), now: now).last { $0.key == today }
+        #expect(after?.night?.start == moved.night!.start)
     }
 
     @Test func strainScale() {

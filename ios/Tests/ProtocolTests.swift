@@ -119,3 +119,73 @@ import Testing
         #expect(try await store.samples(in: 0..<past).count > 9000)
     }
 }
+
+/// Plays back what a strap does after a transfer was stopped inside a chunk: it finishes the chunk first.
+private nonisolated final class StubbornLink: StrapLink, @unchecked Sendable {
+    let events: AsyncStream<LinkEvent>
+    private let output: AsyncStream<LinkEvent>.Continuation
+    private let queue = DispatchQueue(label: "stubborn")
+    private let samples: [Sample]
+    private var transfers = 0, acknowledged = 0
+    private(set) var answers = 0
+
+    init(samples: [Sample]) {
+        self.samples = samples
+        (events, output) = AsyncStream.makeStream()
+    }
+
+    func start(known: UUID?) {
+        output.yield(.connected(id: SimulatedLink.id, name: "WHOOP"))
+        output.yield(.ready)
+    }
+    func search() {}
+    func stopSearching() {}
+    func connect(_ id: UUID) {}
+    func setLiveHeartRate(_ enabled: Bool) {}
+    func disconnect() {}
+
+    func write(_ frame: Frame) {
+        queue.async { [self] in
+            output.yield(.written(accepted: true))
+            switch Command(rawValue: frame.command) {
+            case .sendHistory:
+                transfers += 1
+                if transfers == 1 {
+                    marker(.start); records(0..<100); marker(.end)
+                } else {
+                    records(150..<200); marker(.end)
+                    marker(.start); records(acknowledged..<200); marker(.end)
+                }
+            case .historyResult:
+                answers += 1
+                acknowledged = answers == 1 ? 100 : 200
+                if answers == 1 { records(100..<150) } else { marker(.complete) }
+            default: break
+            }
+        }
+    }
+
+    private func records(_ range: Range<Int>) { output.yield(.frames(samples[range].map(SimulatedLink.record))) }
+    private func marker(_ marker: HistoryMarker) {
+        output.yield(.frames([Frame(type: PacketType.metadata, sequence: 0, command: marker.rawValue, payload: [UInt8](repeating: 0, count: 18))]))
+    }
+}
+
+extension ProtocolTests {
+    @Test(.timeLimit(.minutes(1))) func halfAChunkIsNeverAcknowledged() async throws {
+        let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite")
+        let now = Int(Date.now.timeIntervalSince1970), link = StubbornLink(samples: (0..<200).map { Sample(time: now - 1000 + $0, heartRate: 60) })
+        let session = StrapSession(link: link, store: store)
+        let run = Task { await session.run(known: SimulatedLink.id) }
+        defer { run.cancel() }
+        for await update in session.updates {
+            if case .receiving(_, let reached, _) = update, link.answers == 0 || Int(reached.timeIntervalSince1970) < now - 850 {
+                try await Task.sleep(for: .milliseconds(300))
+                await session.decide(wantedFrom: .distantPast)
+            }
+            if case .synced = update { break }
+        }
+        #expect(link.answers == 2)
+        #expect(try await store.samples(in: (now - 1000)..<(now - 800)).count == 200)
+    }
+}

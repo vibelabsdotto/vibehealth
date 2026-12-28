@@ -115,11 +115,15 @@ struct VibeWidgetView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(isSample ? String(localized: "Beispiel") : level.name).font(.subheadline.weight(.semibold))
                 if isFilled { Spacer(minLength: 0) }
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(number).font(.system(size: isFilled ? 76 : 64, weight: .heavy)).tracking(-3)
-                    if score != nil { Text("%").font(.system(size: 22, weight: .heavy)).opacity(0.8) }
+                if score == nil {
+                    Text("Deine Erholung steht hier nach der nächsten Nacht.").font(.footnote).opacity(0.8).padding(.top, 4)
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 2) {
+                        Text(number).font(.system(size: isFilled ? 76 : 64, weight: .heavy)).tracking(-3)
+                        Text("%").font(.system(size: 22, weight: .heavy)).opacity(0.8)
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.7).padding(.top, isFilled ? 0 : -6).padding(.bottom, isFilled ? -12 : 0)
                 }
-                .lineLimit(1).minimumScaleFactor(0.7).padding(.top, isFilled ? 0 : -6).padding(.bottom, isFilled ? -12 : 0)
                 if !isFilled { Spacer(minLength: 0) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -142,7 +146,7 @@ struct VibeWidgetView: View {
     private func value(_ title: LocalizedStringKey, _ text: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title).font(.caption.weight(.medium)).opacity(0.8)
-            Text(text ?? "–").font(.title2.weight(.bold)).monospacedDigit()
+            Text(text ?? "–").font(.title2.weight(text == nil ? .regular : .bold)).monospacedDigit().opacity(text == nil ? 0.6 : 1)
         }
     }
 

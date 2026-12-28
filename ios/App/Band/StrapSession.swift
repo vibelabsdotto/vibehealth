@@ -64,6 +64,8 @@ actor StrapSession {
 
     private var isReceiving = false
     private var pending: [HistoryRecord] = []
+    /// The last transfer stopped inside a chunk. Its rest may still arrive and must not pass for a whole one.
+    private var isTorn = false
     private var received = 0
     private var pace = TransferPace()
     private var chunkBegan = Date.distantPast
@@ -216,6 +218,7 @@ actor StrapSession {
     private func wentOffline(_ phase: StrapPhase) async {
         // An unfinished chunk was never acknowledged, so the strap will send it again.
         pending.removeAll()
+        isTorn = false
         isReceiving = false
         isHeld = false
         stage = .offline
@@ -297,8 +300,7 @@ actor StrapSession {
                 try? await Task.sleep(for: .seconds(15))
                 guard !Task.isCancelled, isReceiving else { return }
                 if clock().timeIntervalSince(lastActivity) > 60 {
-                    isReceiving = false
-                    pending.removeAll()
+                    stopHistory()
                     output.yield(.syncFailed("Das Band hat aufgehört zu senden."))
                     return
                 }
@@ -308,6 +310,7 @@ actor StrapSession {
 
     private func stopHistory() {
         watchdog?.cancel()
+        if !pending.isEmpty { isTorn = true }
         pending.removeAll()
         guard isReceiving else { return }
         isReceiving = false
@@ -366,9 +369,18 @@ actor StrapSession {
     private func marker(_ frame: Frame) async {
         guard isReceiving, let marker = HistoryMarker(rawValue: frame.command) else { return }
         switch marker {
-        case .start: break
+        case .start:
+            guard isTorn else { return }
+            isTorn = false
+            pending.removeAll(keepingCapacity: true)
         case .end:
             guard frame.bytes.count >= 25 else { return }
+            if isTorn {
+                // Without an answer the strap keeps the whole chunk and sends it again.
+                isTorn = false
+                pending.removeAll(keepingCapacity: true)
+                return
+            }
             // Echoed byte for byte. On the wire the block runs into the checksum, that is how the strap sends it.
             let token = Array(frame.bytes[17..<25])
             let arrived = clock()

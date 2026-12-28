@@ -61,6 +61,16 @@
         }
       }
     },
+    "Deine Erholung steht hier nach der nächsten Nacht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your recovery shows up here after your next night."
+          }
+        }
+      }
+    },
     "Erholung": {
       "localizations": {
         "en": {

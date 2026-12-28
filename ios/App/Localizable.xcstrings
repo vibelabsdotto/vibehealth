@@ -161,42 +161,12 @@
         }
       }
     },
-    "%@, genau im Ziel": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, right on target"
-          }
-        }
-      }
-    },
     "%@, keine Messung": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@, no reading"
-          }
-        }
-      }
-    },
-    "%@, mehr als deine Erholung hergibt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, more than your recovery allows"
-          }
-        }
-      }
-    },
-    "%@, noch %@ bis zum Ziel": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, %@ to go to your target"
           }
         }
       }
@@ -2054,6 +2024,16 @@
         }
       }
     },
+    "Genau im Ziel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right on target"
+          }
+        }
+      }
+    },
     "Gerade bei %@": {
       "localizations": {
         "en": {
@@ -2370,16 +2350,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "The days your strap has stored are already arriving in the background."
-          }
-        }
-      }
-    },
-    "Im Schnitt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Average"
           }
         }
       }
@@ -2824,6 +2794,16 @@
         }
       }
     },
+    "Mehr als deine Erholung hergibt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More than your recovery supports"
+          }
+        }
+      }
+    },
     "Messwerte und Journal verschwinden von diesem iPhone. Die Kopie auf deinem Server bleibt, du kannst sie dort eigens löschen.": {
       "localizations": {
         "en": {
@@ -3034,22 +3014,22 @@
         }
       }
     },
+    "Noch %@ bis zum Ziel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to go until your target"
+          }
+        }
+      }
+    },
     "Noch %lld Nächte bis zu deinem ersten Erholungswert.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld more nights until your first recovery score."
-          }
-        }
-      }
-    },
-    "Noch Luft": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Room for more"
           }
         }
       }
@@ -4834,6 +4814,26 @@
         }
       }
     },
+    "Ø 30 Tage davor %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avg. of 30 days before %@"
+          }
+        }
+      }
+    },
+    "Ø des Tages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day avg."
+          }
+        }
+      }
+    },
     "Über VibeHealth": {
       "localizations": {
         "en": {
@@ -4910,6 +4910,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usual is %@ to %@."
+          }
+        }
+      }
+    },
+    "üblich %@–%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "usually %@–%@"
           }
         }
       }

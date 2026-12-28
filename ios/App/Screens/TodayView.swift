@@ -229,7 +229,7 @@ struct TodayView: View {
         guard let strain = day.shownStrain, let target else { return nil }
         let words: Rating.Verdict = target.contains(strain) ? .better : strain > target.upperBound ? .worse : .lower
         return Rating(verdict: words, average: target.lowerBound, isAbove: strain > target.upperBound, yesterday: nil, name: target.contains(strain) ? String(localized: "Im Ziel")
-            : strain > target.upperBound ? String(localized: "Über dem Ziel") : isCurrent ? String(localized: "Noch Luft") : String(localized: "Unter dem Ziel"))
+            : strain > target.upperBound ? String(localized: "Über dem Ziel") : isCurrent ? String(localized: "Noch \(Words.number(target.lowerBound - strain, digits: 1)) bis zum Ziel") : String(localized: "Unter dem Ziel"))
     }
 
     private func tile(_ title: LocalizedStringKey, value: String?, unit: String?, meter: Double, target: ClosedRange<Double>?, line: String, rating: Rating?,

@@ -71,7 +71,7 @@ struct SleepView: View {
                 Text(Words.duration(night.minutes(in: stage))).font(.subheadline.weight(.medium)).monospacedDigit().foregroundStyle(Color.muted)
             }
             Meter(value: share, tint: stage.tint)
-            if let metric, let rating = model.rating(metric, key) { RatingLabel(rating: rating, metric: metric) }
+            if let metric, let rating = model.rating(metric, key) { RatingLabel(rating: rating, metric: metric, hasRange: true) }
         }
         .padding(.vertical, 11)
         .accessibilityElement(children: .combine)

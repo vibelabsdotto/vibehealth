@@ -3,8 +3,15 @@ import SwiftUI
 
 @main
 struct VibeHealthApp: App {
-    @State private var host = Host()
+    @State private var host: Host
     @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let host = Host()
+        _host = State(initialValue: host)
+        // When the strap wakes the app in the background there is no window that could start anything.
+        Task { await host.start() }
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -27,8 +34,15 @@ struct VibeHealthApp: App {
     nonisolated static let refreshTask = "to.vibelabs.vibehealth.refresh"
     private(set) var model: AppModel?
     private(set) var failure: String?
+    private var starting: Task<Void, Never>?
 
+    /// The app, its window and a background refresh may all ask. The first one starts, the others wait.
     func start() async {
+        if starting == nil || failure != nil { starting = Task { await launch() } }
+        await starting?.value
+    }
+
+    private func launch() async {
         guard model == nil else { return }
         #if DEBUG
         if let scenario = Scenario.fromArguments {
@@ -53,6 +67,7 @@ struct VibeHealthApp: App {
             }
             failure = nil
             await next.start()
+            if UIApplication.shared.applicationState == .background { next.setForeground(false) }
             withAnimation(.easeInOut(duration: 0.35)) { model = next }
         } catch {
             failure = error.localizedDescription
@@ -88,7 +103,7 @@ struct VibeHealthApp: App {
     }
 
     func refreshInBackground() async {
-        if model == nil { await start() }
+        await start()
         model?.sync()
         try? await Task.sleep(for: .seconds(20))
     }

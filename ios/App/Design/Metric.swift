@@ -79,7 +79,7 @@ nonisolated enum Metric: String, CaseIterable, Identifiable, Hashable, Sendable 
         switch self {
         case .sleep, .deep, .rem, .debt: Words.clock(value)
         case .respiration, .strain, .stress: Words.number(value, digits: 1)
-        case .skin: value.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false)))
+        case .skin: value.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always(includingZero: false))).replacingOccurrences(of: "-", with: "−")
         default: Words.number(value)
         }
     }

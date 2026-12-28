@@ -50,10 +50,9 @@ struct StrainView: View {
 
     private func line(_ day: Day, _ target: ClosedRange<Double>?) -> String {
         guard let strain = day.shownStrain else { return String(localized: "Dafür fehlt noch Puls.") }
-        let word = Words.strain(strain)
-        guard let target else { return word }
-        if strain > target.upperBound { return String(localized: "\(word), mehr als deine Erholung hergibt") }
-        return strain < target.lowerBound ? String(localized: "\(word), noch \(Words.number(target.lowerBound - strain, digits: 1)) bis zum Ziel") : String(localized: "\(word), genau im Ziel")
+        guard let target else { return Words.strain(strain) }
+        if strain > target.upperBound { return String(localized: "Mehr als deine Erholung hergibt") }
+        return strain < target.lowerBound ? String(localized: "Noch \(Words.number(target.lowerBound - strain, digits: 1)) bis zum Ziel") : String(localized: "Genau im Ziel")
     }
 
     private func zones(_ day: Day) -> some View {

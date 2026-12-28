@@ -98,7 +98,7 @@ struct StressCurve: View {
                 } else if let now {
                     reading(now, at: String(localized: "Jetzt"))
                 } else if let mean {
-                    reading(mean, at: String(localized: "Im Schnitt"))
+                    reading(mean, at: String(localized: "Ø des Tages"))
                 }
             }
             .font(.subheadline.weight(.medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)

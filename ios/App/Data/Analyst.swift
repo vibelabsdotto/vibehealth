@@ -15,7 +15,8 @@ actor Analyst {
             let window = DayBuilder.nightWindow(key)
             let samples = try await store.samples(in: window)
             var day = days[key] ?? Day(key: key)
-            if !samples.isEmpty { DayBuilder.addNight(to: &day, samples: samples) }
+            // A night that was over before the first new value stays. After a flight its window would cut it off.
+            if !samples.isEmpty, window.upperBound > Int(first.timeIntervalSince1970) { DayBuilder.addNight(to: &day, samples: samples) }
             days[key] = day
             key = key.advanced(by: 1)
         }

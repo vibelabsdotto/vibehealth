@@ -5,6 +5,7 @@ nonisolated struct Rating: Equatable, Sendable {
     enum Verdict: Sendable { case better, usual, worse, higher, lower, unusuallyHigh, unusuallyLow }
     var verdict: Verdict
     var average: Double
+    var usual: ClosedRange<Double>?
     var isAbove: Bool
     var yesterday: Double?
     /// Its own words, where usual is not the measure.
@@ -95,8 +96,10 @@ extension AppModel {
         guard let value = value(metric, key), let usual = usual(metric, before: key),
               let average = Statistics.mean((1...30).compactMap { self.value(metric, key.advanced(by: -$0)) }) else { return nil }
         // A steady value leaves its narrow range by a hair. Under 3 % nobody would notice.
+        // Neither would anyone see why a value on the edge of its range should be outside.
         let isClose = abs(metric.shown(value) - metric.shown(average)) < 0.03 * abs(average)
-        return Rating(verdict: isClose ? .usual : metric.verdict(value, usual: usual), average: average, isAbove: value > average, yesterday: self.value(metric, key.advanced(by: -1)))
+            || (metric.shown(usual.lowerBound)...metric.shown(usual.upperBound)).contains(metric.shown(value))
+        return Rating(verdict: isClose ? .usual : metric.verdict(value, usual: usual), average: average, usual: usual, isAbove: value > average, yesterday: self.value(metric, key.advanced(by: -1)))
     }
 }
 
@@ -105,12 +108,21 @@ struct RatingLabel: View {
     var rating: Rating
     var metric: Metric
     var hasAverage = true
+    /// Shows what the words are based on instead of the average.
+    var hasRange = false
+
+    private var reference: String? {
+        if hasRange, let usual = rating.usual { return String(localized: "üblich \(metric.text(usual.lowerBound))–\(metric.text(usual.upperBound))") }
+        // The skin value already is the distance to the average.
+        return hasAverage && metric != .skin ? "Ø \(metric.unit == "h" ? metric.full(rating.average) : metric.text(rating.average))" : nil
+    }
+
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: rating.symbol).font(.system(size: 8, weight: .heavy)).frame(width: 10)
             // The average gives way before the words are cut.
             ViewThatFits(in: .horizontal) {
-                if hasAverage { Text("\(rating.words) \(Text("Ø \(metric.unit == "h" ? metric.full(rating.average) : metric.text(rating.average))").foregroundStyle(Color.muted).fontWeight(.regular))") }
+                if let reference { Text("\(rating.words) \(Text(verbatim: reference).foregroundStyle(Color.muted).fontWeight(.regular))") }
                 Text(rating.words)
             }
         }
@@ -126,12 +138,15 @@ struct ComparisonCard: View {
     var key: DayKey
 
     var body: some View {
-        if let value = model.value(metric, key), let rating = model.rating(metric, key) {
+        // The skin value already is the distance to the average.
+        if let value = model.value(metric, key), let rating = model.rating(metric, key), metric != .skin || rating.yesterday != nil {
             Card {
                 HStack(alignment: .top, spacing: 16) {
-                    side("Zu deinem Schnitt", metric.shown(value) - metric.shown(rating.average), base: String(localized: "Ø \(metric.full(rating.average))"), tint: rating.figureTint)
+                    if metric != .skin {
+                        side("Zu deinem Schnitt", metric.shown(value) - metric.shown(rating.average), base: String(localized: "Ø 30 Tage davor \(metric.full(rating.average))"), tint: rating.figureTint)
+                    }
                     if let yesterday = rating.yesterday {
-                        Rectangle().fill(Color.hairline).frame(width: 1)
+                        if metric != .skin { Rectangle().fill(Color.hairline).frame(width: 1) }
                         side("Zum Tag davor", metric.shown(value) - metric.shown(yesterday), base: String(localized: "davor \(metric.full(yesterday))"), tint: tint(metric.shown(value) - metric.shown(yesterday), average: rating.average))
                     }
                 }
