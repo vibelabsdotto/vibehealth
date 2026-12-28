@@ -75,4 +75,47 @@ import Testing
         #expect(try await store.samples(in: (now - 4000)..<(now + 10)).count >= records)
         #expect(try await store.minutes(in: (now - 4000)..<(now + 10)).count >= 59)
     }
+
+    /// A strap from a drawer: nothing is fetched before the user decides, and letting go works however the strap reacts.
+    @Test(.timeLimit(.minutes(1)), arguments: [SimulatedLink.Trimming.works, .isIgnored, .returnsOnRelease])
+    func oldMemoryIsLetGo(trim: SimulatedLink.Trimming) async throws {
+        let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite")
+        let link = SimulatedLink(behavior: .init(discovery: 0, backlog: 300, pace: 0, drawer: 300 * 86400, trim: trim))
+        let session = StrapSession(link: link, store: store)
+        let run = Task { await session.run(known: SimulatedLink.id) }
+        defer { run.cancel() }
+        let now = Date.now
+        var asked = 0, skipped = false, finished = 0
+        for await update in session.updates {
+            switch update {
+            case let .oldMemory(since):
+                asked += 1
+                #expect(now.timeIntervalSince(since) > 299 * 86400)
+                #expect(try await store.samples(in: 0..<Int(now.timeIntervalSince1970) - 86400).isEmpty)
+                await session.decide(wantedFrom: now)
+            case .skipping: skipped = true
+            case .synced: finished += 1
+            case let .syncFailed(reason): Issue.record("\(reason)")
+            default: break
+            }
+            if finished == (trim == .works ? 2 : 1) { break }
+        }
+        #expect(asked == 1)
+        #expect(skipped == (trim == .isIgnored))
+        #expect(try await store.samples(in: 0..<Int(now.timeIntervalSince1970) - 86400).isEmpty)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func oldMemoryIsFetchedOnRequest() async throws {
+        let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite")
+        let link = SimulatedLink(behavior: .init(discovery: 0, backlog: 300, pace: 0, drawer: 300 * 86400))
+        let session = StrapSession(link: link, store: store)
+        let run = Task { await session.run(known: SimulatedLink.id) }
+        defer { run.cancel() }
+        let past = Int(Date.now.timeIntervalSince1970) - 86400
+        for await update in session.updates {
+            if case .oldMemory = update { await session.decide(wantedFrom: .distantPast) }
+            if case .caughtUp = update { break }
+        }
+        #expect(try await store.samples(in: 0..<past).count > 9000)
+    }
 }

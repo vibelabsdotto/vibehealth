@@ -16,14 +16,24 @@ nonisolated enum Command: UInt8, Sendable {
     case versionInfo = 7
     case setClock = 10
     case getClock = 11
+    case abortHistory = 20
     case sendHistory = 22
     case historyResult = 23
+    case forceTrim = 25
     case battery = 26
     case dataRange = 34
     case hello = 35
     case rawRealtime = 63
     case runAlarm = 68
     case haptics = 79
+}
+
+/// Special arguments of `forceTrim`, each sent twice.
+nonisolated enum Trim {
+    /// The strap's memory counts as read up to this very moment.
+    static let toPresent = [UInt8](repeating: 0xFE, count: 8)
+    /// Ends that mode, so later acknowledgements count one by one again.
+    static let release = [UInt8](repeating: 0xFD, count: 8)
 }
 
 nonisolated enum BandEvent: UInt8, Sendable {
@@ -58,6 +68,11 @@ nonisolated enum HistoryRecord: Sendable {
 
     init(_ frame: Frame) {
         self = Self.decode(frame).map(HistoryRecord.sample) ?? .unknown(frame)
+    }
+
+    var date: Date? {
+        guard case let .sample(sample) = self else { return nil }
+        return Date(timeIntervalSince1970: Double(sample.time))
     }
 
     /// The record layout is selected by the version byte, never guessed.

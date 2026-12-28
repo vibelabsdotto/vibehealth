@@ -5,6 +5,7 @@ struct SettingsView: View {
     let host: Host
     @State private var isErasing = false
     @State private var isPairing = false
+    @State private var isDeciding = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -72,6 +73,7 @@ struct SettingsView: View {
                 Text("Messwerte, Stimmung und Notizen verschwinden von diesem iPhone. Die Kopie auf deinem Server bleibt, du kannst sie dort eigens löschen.")
             }
             .sheet(isPresented: $isPairing) { PairingView(model: model) }
+            .sheet(isPresented: $isDeciding) { OldMemorySheet(model: model) }
         }
         .foregroundStyle(Color.ink)
         .tint(Color.ink)
@@ -96,13 +98,16 @@ struct SettingsView: View {
                 if let battery = model.battery, model.phase == .connected {
                     LabeledContent("Akku", value: model.isCharging ? String(localized: "\(Int(battery)) %, lädt") : "\(Int(battery)) %")
                 }
-                if let receiving = model.receiving {
+                if model.oldMemory != nil {
+                    Button("Alte Daten auf dem Band") { isDeciding = true }
+                } else if let receiving = model.receiving {
                     LabeledContent("Überträgt gerade", value: String(localized: "bis \(StatusLine.moment(receiving.reached))")).monospacedDigit()
                 } else {
                     LabeledContent("Letzte Übertragung", value: model.lastSync.map(StatusLine.moment) ?? String(localized: "noch keine"))
                 }
                 if model.phase == .connected {
-                    if model.receiving == nil { Button("Jetzt übertragen", action: model.sync) }
+                    if model.isReceivingOldMemory { Button("Übertragung stoppen", action: model.stopTransfer) }
+                    if model.receiving == nil, model.oldMemory == nil { Button("Jetzt übertragen", action: model.sync) }
                     Button("Band vibrieren lassen", action: model.buzz)
                 }
                 if model.source == .strap { Button("Band trennen", role: .destructive, action: model.forgetStrap) }

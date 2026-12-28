@@ -22,6 +22,10 @@ import SwiftUI
     private(set) var isCharging = false
     private(set) var isWorn = true
     private(set) var receiving: (from: Date, reached: Date)?
+    /// Where the strap's memory begins, while it waits for a word on what should happen to it.
+    private(set) var oldMemory: Date?
+    /// How far unwanted old records have passed by.
+    private(set) var skipping: Date?
     private(set) var syncProblem: String?
     private(set) var lastSync: Date?
 
@@ -55,7 +59,7 @@ import SwiftUI
         self.defaults = defaults
         self.server = server
         analyst = Analyst(store: store)
-        session = StrapSession(link: link, store: store)
+        session = StrapSession(link: link, store: store, wantedFrom: defaults.object(forKey: "wantedFrom") as? Date)
         isMoodEnabled = defaults.object(forKey: "mood") as? Bool ?? true
         hasFinishedSetup = defaults.bool(forKey: "setup")
         body = defaults.data(forKey: "body").flatMap { try? JSONDecoder().decode(DayBuilder.Body.self, from: $0) } ?? .init()
@@ -136,6 +140,15 @@ import SwiftUI
     func stopSearching() { Task { await session.stopSearching() } }
     func choose(_ id: UUID) { Task { await session.choose(id) } }
     func sync() { syncProblem = nil; Task { await session.sync() } }
+    /// Fetch the strap's old memory after all, or let go of it for good and start with now.
+    func decideOldMemory(fetch: Bool) {
+        let from = fetch ? Date.distantPast : .now
+        defaults.set(from, forKey: "wantedFrom")
+        oldMemory = nil
+        receiving = nil
+        Task { await session.decide(wantedFrom: from) }
+    }
+    func stopTransfer() { Task { await session.hold() } }
     func buzz() { Task { await session.buzz() } }
     func setForeground(_ active: Bool) {
         Task { await session.setForeground(active) }
@@ -151,6 +164,8 @@ import SwiftUI
         strapName = nil
         battery = nil
         heartbeat = nil
+        oldMemory = nil
+        defaults.removeObject(forKey: "wantedFrom")
         Task { await session.forget() }
     }
 
@@ -158,7 +173,7 @@ import SwiftUI
         switch update {
         case let .phase(phase):
             self.phase = phase
-            if phase != .connected { heartbeat = nil; receiving = nil }
+            if phase != .connected { heartbeat = nil; receiving = nil; skipping = nil }
         case let .chosen(id, name):
             strapName = name
             defaults.set(id.uuidString, forKey: "strap")
@@ -188,7 +203,13 @@ import SwiftUI
                 lastRefresh = .now
                 refresh(since: max(from, reached.addingTimeInterval(-86400)), until: reached)
             }
+        case let .oldMemory(since):
+            oldMemory = since
+            receiving = nil
+        case let .skipping(reached): skipping = reached
+        case .caughtUp: defaults.removeObject(forKey: "wantedFrom")
         case .synced:
+            skipping = nil
             let from = receiving?.from ?? DayKey.today.date
             receiving = nil
             syncProblem = nil
@@ -202,6 +223,7 @@ import SwiftUI
             }
         case let .syncFailed(reason):
             receiving = nil
+            skipping = nil
             syncProblem = reason
         }
     }
@@ -222,6 +244,8 @@ import SwiftUI
               Load.reserve(rate, resting: resting, maximum: maximum) < 0.45 else { return nil }
         return Stress.level(rate, resting: resting, maximum: maximum)
     }
+
+    var isReceivingOldMemory: Bool { receiving.map { Date.now.timeIntervalSince($0.reached) > StrapSession.oldAfter } ?? false }
 
     /// Share of the backlog that has arrived. The strap does not announce how much is left, but its records carry a time.
     var receivingProgress: Double? {

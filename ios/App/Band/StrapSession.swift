@@ -26,7 +26,13 @@ nonisolated enum StrapUpdate: Sendable {
     case doubleTap
     /// History is arriving. `reached` is the newest second stored so far.
     case receiving(from: Date, reached: Date, pace: TransferPace)
+    /// The strap's memory begins long ago. Nothing is fetched until `decide` says what should happen to it.
+    case oldMemory(since: Date)
+    /// Unwanted old records are passing by.
+    case skipping(reached: Date)
     case synced(records: Int)
+    /// All old memory has been fetched.
+    case caughtUp
     case syncFailed(String)
 }
 
@@ -38,6 +44,8 @@ nonisolated struct TransferPace: Codable, Sendable, Equatable {
     var strap = 0.0
     var phone = 0.0
     var packetSize = 0
+    /// How letting go of old memory went.
+    var skip: String?
 }
 
 /// Speaks the strap's protocol: bond, handshake, history, live heart rate.
@@ -65,6 +73,11 @@ actor StrapSession {
     private var drainedThrough = Date.distantPast
     private var lastActivity = Date.distantPast
     private var lastSync = Date.distantPast
+    /// Records from before this moment are not wanted. `nil` while nobody has decided, the distant past to fetch everything.
+    private var wantedFrom: Date?
+    private var isHeld = false
+    private var skip = Skip.idle
+    private var jumpsWhenReady = false
     private var historyLacksHeartRate = false
     private var liveBuffer: [Sample] = []
     private var isForeground = true
@@ -73,9 +86,26 @@ actor StrapSession {
     private var bondTimeout: Task<Void, Never>?
     private var watchdog: Task<Void, Never>?
 
-    init(link: any StrapLink, store: Store, clock: @escaping @Sendable () -> Date = { .now }) {
+    /// Older than this means the strap lay in a drawer, not that its owner was away for a few days.
+    static let oldAfter: TimeInterval = 7 * 86400
+
+    private enum Skip: String {
+        case idle
+        /// The strap was told to count its memory as read.
+        case jumped
+        /// Its normal way of counting is back.
+        case released
+        /// One more transfer shows whether the old memory stayed away.
+        case checking
+        case settled
+        /// The jump had no effect. Old records are fetched and thrown away.
+        case draining
+    }
+
+    init(link: any StrapLink, store: Store, wantedFrom: Date? = nil, clock: @escaping @Sendable () -> Date = { .now }) {
         self.link = link
         self.store = store
+        self.wantedFrom = wantedFrom
         self.clock = clock
         (updates, output) = AsyncStream.makeStream()
     }
@@ -114,14 +144,34 @@ actor StrapSession {
     func forget() {
         hasChosen = false
         stage = .offline
+        wantedFrom = nil
+        skip = .idle
         link.disconnect()
         output.yield(.phase(.idle))
     }
 
     /// Fetches history now, unless it is already running.
     func sync() {
-        guard stage == .ready, !isReceiving else { return }
+        guard stage == .ready, !isReceiving, !isHeld else { return }
         beginHistory()
+    }
+
+    /// Stops a running transfer. What has not been acknowledged stays on the strap.
+    func hold() {
+        guard let since = firstRecord ?? newestRecord else { return }
+        stopHistory()
+        isHeld = true
+        output.yield(.oldMemory(since: since))
+    }
+
+    /// What should happen to old memory: `.distantPast` fetches it all, any other moment lets go of everything before it.
+    func decide(wantedFrom date: Date) {
+        wantedFrom = date
+        isHeld = false
+        jumpsWhenReady = date > .distantPast
+        guard stage == .ready else { return }
+        stopHistory()
+        beginTransfer()
     }
 
     /// Two short pulses. The strap wants both commands for one reliable buzz.
@@ -167,6 +217,7 @@ actor StrapSession {
         // An unfinished chunk was never acknowledged, so the strap will send it again.
         pending.removeAll()
         isReceiving = false
+        isHeld = false
         stage = .offline
         bondTimeout?.cancel()
         watchdog?.cancel()
@@ -209,7 +260,7 @@ actor StrapSession {
             try? await Task.sleep(for: .milliseconds(1500))
             guard stage == .handshake else { return }
             stage = .ready
-            beginHistory()
+            beginTransfer()
         }
     }
 
@@ -237,7 +288,7 @@ actor StrapSession {
         received = 0
         firstRecord = nil
         lastActivity = clock()
-        pace = TransferPace(packetSize: pace.packetSize)
+        pace = TransferPace(packetSize: pace.packetSize, skip: skip == .idle ? nil : skip.rawValue)
         chunkBegan = clock()
         send(.sendHistory, [0])
         watchdog?.cancel()
@@ -255,6 +306,63 @@ actor StrapSession {
         }
     }
 
+    private func stopHistory() {
+        watchdog?.cancel()
+        pending.removeAll()
+        guard isReceiving else { return }
+        isReceiving = false
+        send(.abortHistory, [0])
+    }
+
+    // MARK: Old memory
+
+    private func beginTransfer() {
+        guard jumpsWhenReady else { return beginHistory() }
+        jumpsWhenReady = false
+        jump(to: .jumped)
+    }
+
+    /// Only ever on the user's word: whatever the strap still holds is gone afterwards.
+    private func jump(to next: Skip) {
+        skip = next
+        // A heartbeat or an event must not start a transfer in between.
+        isHeld = true
+        Task {
+            // Each step gets a moment, the strap answers them one after the other.
+            try? await Task.sleep(for: .milliseconds(800))
+            guard stage == .ready else { return }
+            send(.forceTrim, Trim.toPresent)
+            try? await Task.sleep(for: .milliseconds(800))
+            guard stage == .ready else { return }
+            isHeld = false
+            beginHistory()
+        }
+    }
+
+    private enum Verdict { case keep, drop, stop }
+
+    /// Decides about a complete chunk before anything of it is stored.
+    private func judge(_ newest: Date) -> Verdict {
+        if let wantedFrom, newest < wantedFrom.addingTimeInterval(-60) {
+            if skip == .released || skip == .checking {
+                // Releasing brought the old memory back. Jump again and leave it at that.
+                stopHistory()
+                jump(to: .settled)
+                return .stop
+            }
+            skip = .draining
+            pace.skip = skip.rawValue
+            return .drop
+        }
+        if wantedFrom != .distantPast, clock().timeIntervalSince(newest) > Self.oldAfter {
+            stopHistory()
+            isHeld = true
+            output.yield(.oldMemory(since: newest))
+            return .stop
+        }
+        return .keep
+    }
+
     private func marker(_ frame: Frame) async {
         guard isReceiving, let marker = HistoryMarker(rawValue: frame.command) else { return }
         switch marker {
@@ -267,10 +375,25 @@ actor StrapSession {
             pace.chunks += 1
             pace.records += pending.count
             pace.strap += arrived.timeIntervalSince(chunkBegan)
+            if let newest = pending.lazy.compactMap(\.date).max() {
+                switch judge(newest) {
+                case .keep: break
+                case .stop: return
+                case .drop:
+                    pending.removeAll(keepingCapacity: true)
+                    newestRecord = newest
+                    output.yield(.skipping(reached: newest))
+                }
+            }
+            let isWanted = !pending.isEmpty
             guard await commit() else {
                 isReceiving = false
                 output.yield(.syncFailed("Auf dem iPhone ist kein Platz mehr."))
                 return
+            }
+            if isWanted, skip == .jumped {
+                skip = .released
+                send(.forceTrim, Trim.release)
             }
             // Only now may the strap forget these records.
             send(.historyResult, [1] + token)
@@ -282,11 +405,29 @@ actor StrapSession {
             watchdog?.cancel()
             lastSync = clock()
             output.yield(.synced(records: received))
+            if wantedFrom == .distantPast, let newestRecord, clock().timeIntervalSince(newestRecord) < 600 {
+                // Everything old is here. The next drawer gets its own question.
+                wantedFrom = nil
+                output.yield(.caughtUp)
+            }
+            if skip == .jumped || skip == .released || skip == .checking { return checkSkip() }
             // The strap may hand out a deep backlog in portions. Go on at once while there is more.
-            if received > 0, let newestRecord, newestRecord > drainedThrough, clock().timeIntervalSince(newestRecord) > 600 {
+            if received > 0 || skip == .draining, let newestRecord, newestRecord > drainedThrough, clock().timeIntervalSince(newestRecord) > 600 {
                 drainedThrough = newestRecord
                 beginHistory()
             }
+        }
+    }
+
+    /// Looks once more soon after a jump instead of finding out in the morning.
+    private func checkSkip() {
+        guard skip != .checking else { return skip = .settled }
+        let hasReleased = skip == .released
+        if hasReleased { skip = .checking }
+        Task {
+            try? await Task.sleep(for: .seconds(hasReleased ? 2 : 75))
+            guard stage == .ready, !isReceiving, !isHeld else { return }
+            beginHistory()
         }
     }
 
@@ -316,7 +457,7 @@ actor StrapSession {
     }
 
     private func syncIfDue(after interval: TimeInterval) {
-        guard stage == .ready, !isReceiving, clock().timeIntervalSince(lastSync) > interval else { return }
+        guard stage == .ready, !isReceiving, !isHeld, clock().timeIntervalSince(lastSync) > interval else { return }
         beginHistory()
     }
 

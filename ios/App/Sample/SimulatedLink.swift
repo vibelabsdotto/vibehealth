@@ -17,6 +17,14 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
         var drawer: TimeInterval?
         /// Goes silent in the middle of the transfer.
         var breaksOff = false
+        /// How the strap reacts when it is told to count its memory as read.
+        var trim = Trimming.works
+    }
+
+    enum Trimming: Sendable {
+        case works, isIgnored
+        /// Going back to normal counting brings the old memory back.
+        case returnsOnRelease
     }
 
     static let id = UUID(uuidString: "00000000-0000-4000-8000-000000000040")!
@@ -26,8 +34,12 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
     private let behavior: Behavior
     private let world: SampleWorld
     private var stored: [Sample] = []
-    private var cursor = 0
+    /// Everything before `acknowledged` is forgotten, `read` is where the running transfer stands.
+    private var acknowledged = 0
+    private var read = 0
     private var chunk = 0
+    private var countsToPresent = false
+    private var isSending = false
     private var liveRate = true
     private var timer: DispatchSourceTimer?
 
@@ -70,19 +82,30 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
                 startLive()
             case .getClock: respond(command, origin, UInt32(Date.now.timeIntervalSince1970).littleEndianBytes)
             case .sendHistory:
-                if stored.isEmpty, cursor == 0 {
+                if stored.isEmpty {
                     if let drawer = behavior.drawer {
                         let left = Date.now.addingTimeInterval(-drawer)
                         stored = world.samples(from: left.addingTimeInterval(-9000), to: left)
                         stored += world.samples(from: left, to: left.addingTimeInterval(20 * 3600)).map { Sample(time: $0.time, gravity: SIMD3(0, 0, 1), worn: false) }
                     }
                     stored += world.samples(from: .now.addingTimeInterval(-behavior.backlog), to: .now)
+                } else if let last = stored.last {
+                    stored += world.samples(from: Date(timeIntervalSince1970: Double(last.time + 1)), to: .now)
                 }
+                read = acknowledged
+                isSending = true
                 marker(.start)
                 sendChunk()
             case .historyResult:
-                cursor += chunk
+                guard isSending else { return }
+                read += chunk
+                acknowledged = countsToPresent ? stored.count : read
                 queue.asyncAfter(deadline: .now() + behavior.pace) { [self] in sendChunk() }
+            case .abortHistory: isSending = false
+            case .forceTrim:
+                guard behavior.trim != .isIgnored else { return }
+                countsToPresent = Array(frame.bytes[7..<15]) == Trim.toPresent
+                if countsToPresent { acknowledged = stored.count } else if behavior.trim == .returnsOnRelease { acknowledged = 0; read = 0; chunk = 0 }
             default: respond(command, origin, [1])
             }
         }
@@ -114,14 +137,17 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
 
     private func marker(_ marker: HistoryMarker) {
         // Time, subseconds, reserved, trim cursor.
-        let payload = UInt32(Date.now.timeIntervalSince1970).littleEndianBytes + [0, 0, 0, 0, 0, 0] + UInt32(cursor).littleEndianBytes
+        let payload = UInt32(Date.now.timeIntervalSince1970).littleEndianBytes + [0, 0, 0, 0, 0, 0] + UInt32(read).littleEndianBytes
         emit([Frame(type: PacketType.metadata, sequence: 0, command: marker.rawValue, payload: payload)])
     }
 
     private func sendChunk() {
-        if behavior.breaksOff, cursor > 0 { return }
-        guard cursor < stored.count else { return marker(.complete) }
-        let batch = stored[cursor..<min(cursor + 600, stored.count)]
+        guard isSending, !behavior.breaksOff || read == 0 else { return }
+        guard read < stored.count else {
+            isSending = false
+            return marker(.complete)
+        }
+        let batch = stored[read..<min(read + 600, stored.count)]
         chunk = batch.count
         emit(batch.map(Self.record))
         marker(.end)
