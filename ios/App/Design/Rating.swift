@@ -113,7 +113,7 @@ struct RatingLabel: View {
             }
         }
         .font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(rating.tint)
-        .lineLimit(1)
+        .lineLimit(1).minimumScaleFactor(0.65)
     }
 }
 

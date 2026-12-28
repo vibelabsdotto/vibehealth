@@ -17,10 +17,10 @@ struct SettingsView: View {
                 Section("Heute") { LookPicker(level: Level(model.day(model.currentKey).score), score: model.day(model.currentKey).score) }
                 Section {
                     Toggle("Journal und Stimmung", isOn: $model.isMoodEnabled.animation()).tint(Color(hex: 0x1FB457))
-                } footer: {
+                } footer: { Group {
                     Text(model.isMoodEnabled ? "Stimmung, Dankbarkeit und Notizen, dazu jeden Tag ein eigenes Wesen. Niemand erinnert dich daran."
                         : "Das Journal taucht nirgends mehr auf. Deine bisherigen Einträge bleiben erhalten, falls du es wieder einschaltest.")
-                }
+                }.foregroundStyle(Color.muted) }
                 if model.source == .strap {
                     Section("Datensicherung und KI") {
                         NavigationLink { ServerView(model: model) } label: {
@@ -38,7 +38,7 @@ struct SettingsView: View {
                             if model.areStepsDenied { openURL(URL(string: UIApplication.openSettingsURLString)!) } else { model.enableSteps() }
                         }
                     }
-                } footer: { Text("Maximalpuls bestimmt Zonen und Belastung. Gewicht, Größe, Alter und Geschlecht braucht nur die Kalorienrechnung.") }
+                } footer: { Text("Maximalpuls bestimmt Zonen und Belastung. Gewicht, Größe, Alter und Geschlecht braucht nur die Kalorienrechnung.").foregroundStyle(Color.muted) }
                 Section {
                     if model.source == .strap {
                         Button("Beispieldaten ansehen") { switchSource(.sample) }
@@ -46,15 +46,15 @@ struct SettingsView: View {
                     } else {
                         Button("Demo beenden") { switchSource(.strap) }
                     }
-                } footer: {
+                } footer: { Group {
                     if model.source == .strap { Text("Beispieldaten liegen getrennt. Deine eigenen Daten bleiben, wie sie sind.") }
-                }
+                }.foregroundStyle(Color.muted) }
                 Section {
                     LabeledContent("Version", value: Self.version)
                     Button("Quellcode auf GitHub") { openURL(URL(string: "https://github.com/vibelabsdotto/vibehealth")!) }
-                } header: { Text("Über VibeHealth") } footer: {
+                } header: { Text("Über VibeHealth") } footer: { Group {
                     Text("Ein offenes Projekt unter MIT-Lizenz. Das Wissen über das Band stammt aus den Projekten NOOP und my-whoop. VibeHealth gehört nicht zu WHOOP und ist kein Medizinprodukt.")
-                }
+                }.foregroundStyle(Color.muted) }
             }
             .scrollContentBackground(.hidden)
             .background(Color.paper)

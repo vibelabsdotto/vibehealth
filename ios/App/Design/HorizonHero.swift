@@ -188,26 +188,41 @@ struct HorizonHero<Title: View>: View {
                 let y = proxy.frame(in: .scrollView).minY
                 return content.offset(y: still ? 0 : y > 0 ? -y * 0.7 : -y * 0.8)
             }
-            Ground(heights: Heights(values: line.heights), known: line.known, growth: rise)
-            if !line.isEmpty {
-                dot
-                caption
+            if isQuiet { calmSea } else {
+                Ground(heights: Heights(values: line.heights), known: line.known, growth: rise)
+                if !line.isEmpty {
+                    dot
+                    caption
+                }
+                ForEach(line.marks, id: \.x) { mark in
+                    Text(mark.text).font(.label).monospacedDigit().foregroundStyle(Color.faint).fixedSize().position(x: width * mark.x, y: Self.height - 14)
+                }
+                .accessibilityHidden(true)
             }
-            ForEach(line.marks, id: \.x) { mark in
-                Text(mark.text).font(.label).monospacedDigit().foregroundStyle(Color.faint).fixedSize().position(x: width * mark.x, y: Self.height - 14)
-            }
-            .accessibilityHidden(true)
         }
-        .frame(height: Self.height, alignment: .top)
+        .frame(height: isQuiet ? 290 : Self.height, alignment: .top)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .contentShape(Rectangle())
         .gesture(HorizontalPan(isEnabled: !line.isEmpty) { x in scrub = min(max(x / width, 0), line.until) } onEnd: { withAnimation(.easeOut(duration: 0.2)) { scrub = nil } })
         .sensoryFeedback(.selection, trigger: scrub.map { Int($0 * 72) }) { $0 != nil && $1 != nil }
     }
 
+    /// Nothing measured yet. The horizon lies flat and close.
+    private var isQuiet: Bool { line.isEmpty && score == nil && nights == nil }
+    private var calmSea: some View {
+        VStack(spacing: 0) {
+            Spacer()
+            Rectangle().fill(Color.ink.opacity(0.55)).frame(height: 2.4)
+                .overlay { if beat != nil { BeatDot(beat: beat, size: 11) } }
+            Color.black.frame(height: 24)
+        }
+        .frame(height: 290)
+        .accessibilityHidden(true)
+    }
+
     /// Names the line, just above its quiet start.
     private var caption: some View {
-        let peak = line.heights.prefix(DayLine.count * 3 / 10).max() ?? 0
+        let peak = line.heights.prefix(DayLine.count * 2 / 5).max() ?? 0
         return Text(name).font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(Color.ink.opacity(0.85))
             .dynamicTypeSize(...DynamicTypeSize.xLarge).fixedSize()
             .offset(x: 20, y: Self.point(0, peak, width: width).y - 27).opacity(rise > 0.98 && scrub == nil ? 1 : 0)

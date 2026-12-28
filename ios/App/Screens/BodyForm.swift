@@ -13,7 +13,7 @@ struct BodyForm: View {
                 if let born = model.body.birthYear, !model.body.isMaximumKnown {
                     Button("220 minus Alter übernehmen (\(220 - (year - born)))") { model.body.maximumRate = Double(220 - (year - born)); model.body.isMaximumKnown = true }
                 }
-            } footer: { Text("Wird ein höherer Puls gemessen, zählt der.") }
+            } footer: { Text("Wird ein höherer Puls gemessen, zählt der.").foregroundStyle(Color.muted) }
             Section {
                 Picker("Geburtsjahr", selection: $model.body.birthYear) {
                     Text("Offen").tag(Int?.none)
@@ -26,7 +26,7 @@ struct BodyForm: View {
                 }
                 number("Größe", unit: "cm", value: $model.body.height)
                 number("Gewicht", unit: "kg", value: $model.body.weight)
-            } footer: { Text("Nur für die Kalorien. Diese Angaben verlassen dein iPhone nicht.") }
+            } footer: { Text("Nur für die Kalorien. Diese Angaben verlassen dein iPhone nicht.").foregroundStyle(Color.muted) }
         }
         .scrollContentBackground(.hidden)
         .background(Color.paper)

@@ -46,13 +46,13 @@ struct ServerView: View {
             LabeledContent("Letzter Abgleich", value: server.lastSuccess.map(StatusLine.moment) ?? String(localized: "noch keiner"))
             LabeledContent("Adresse", value: server.address.host() ?? "")
             Button("Jetzt abgleichen", action: server.push).disabled(server.state == .syncing)
-        } footer: {
+        } footer: { Group {
             switch server.state {
             case .offline: Text("Deine Daten sind auf diesem iPhone gespeichert. Der Abgleich folgt, sobald du online bist.")
             case .unreachable: Text("Server gerade nicht erreichbar. Deine Daten bleiben auf diesem iPhone.")
             default: Text("Dein iPhone schickt Tageswerte, Puls pro Minute\(model.isMoodEnabled ? String(localized: " und dein Journal") : ""). Lesen kannst nur du und jede KI, die du selbst verbindest.")
             }
-        }
+        }.foregroundStyle(Color.muted) }
         if let problem { Section { Text(problem).foregroundStyle(Level.recharge.tint) } }
         Section {
             Button("Abmelden") { run { await server.signOut() } }
@@ -73,15 +73,15 @@ struct ServerView: View {
         } header: {
             Text(server.state == .expired ? "Deine Anmeldung ist abgelaufen." : "Deine Daten sichern")
                 .font(.title3.weight(.semibold)).textCase(nil).foregroundStyle(Color.ink)
-        } footer: {
+        } footer: { Group {
             Text("Eine Kopie liegt dann auf deinem Server. Ein neues iPhone hat alles wieder, und deine KI kann sie lesen, wenn du sie verbindest. Ohne Anmeldung bleibt alles auf diesem iPhone.")
-        }
+        }.foregroundStyle(Color.muted) }
         if let problem { Section { Text(problem).foregroundStyle(Level.recharge.tint) } }
         Section {
-            TextField("Code vom Server", text: $code).textInputAutocapitalization(.never).autocorrectionDisabled().monospaced()
+            TextField("Code vom Server", text: $code).textInputAutocapitalization(.never).autocorrectionDisabled()
             Button("Mit Code anmelden") { run { try await server.signIn(code: code.trimmingCharacters(in: .whitespaces)); code = "" } }
                 .disabled(code.trimmingCharacters(in: .whitespaces).isEmpty || isWorking)
-        } header: { Text("Eigener Server") } footer: { Text("Der Einrichtungscode steht in den Einstellungen deines Servers.") }
+        } header: { Text("Eigener Server") } footer: { Text("Der Einrichtungscode steht in den Einstellungen deines Servers.").foregroundStyle(Color.muted) }
         Section {
             TextField("Adresse", text: $address).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .onSubmit(saveAddress)
@@ -166,26 +166,31 @@ struct ConnectView: View {
         Form {
             Section {
                 copyRow(endpoint, label: "Adresse kopieren")
-            } header: { Text("1. Adresse eintragen") } footer: {
+            } header: { Text("1. Adresse eintragen") } footer: { Group {
                 Text("In Claude: Einstellungen, Connectors, eigenen Connector hinzufügen. In ChatGPT und anderen heißt es ähnlich.")
-            }
+            }.foregroundStyle(Color.muted) }
             Section {
                 if let code, Date(timeIntervalSince1970: code.expires) > .now {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         let left = max(Int(code.expires - context.date.timeIntervalSince1970), 0)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(code.code).font(.system(.largeTitle, weight: .heavy)).monospacedDigit().tracking(3)
-                                .foregroundStyle(left > 0 ? Color.ink : Color.muted)
-                                .textSelection(.enabled)
+                            Button { copy(code.code) } label: {
+                                HStack {
+                                    Text(code.code).font(.system(.largeTitle, weight: .heavy)).monospacedDigit().tracking(3).foregroundStyle(left > 0 ? Color.ink : Color.muted)
+                                    Spacer()
+                                    Image(systemName: copied == code.code ? "checkmark" : "doc.on.doc").contentTransition(.symbolEffect(.replace))
+                                }
+                            }
+                            .disabled(left == 0).accessibilityHint("Code kopieren")
                             Text(left > 0 ? "Gilt noch \(left / 60):\(String(format: "%02d", left % 60)) Minuten" : "Abgelaufen")
                                 .font(.subheadline).monospacedDigit().foregroundStyle(Color.muted)
                         }
                     }
                 }
                 Button(code == nil ? "Code anzeigen" : "Neuer Code") { run { code = try await server.connectCode() } }
-            } header: { Text("2. Mit Code bestätigen") } footer: {
+            } header: { Text("2. Mit Code bestätigen") } footer: { Group {
                 Text("Deine KI öffnet eine Seite, die nach diesem Code fragt. So kommt niemand ohne dein iPhone an deine Daten.")
-            }
+            }.foregroundStyle(Color.muted) }
             Section("Verbunden") {
                 if let clients {
                     if clients.isEmpty { Text("Noch keine KI verbunden.").foregroundStyle(Color.muted) }
@@ -208,9 +213,9 @@ struct ConnectView: View {
                 } else {
                     Button("Schlüssel erstellen") { run { token = try await server.accessToken(name: String(localized: "Schlüssel")); await load() } }
                 }
-            } header: { Text("Für Programme ohne Anmeldeseite") } footer: {
+            } header: { Text("Für Programme ohne Anmeldeseite") } footer: { Group {
                 Text(token == nil ? "Ein fester Schlüssel für Clients, die nur einen Bearer-Token kennen." : "Du siehst den Schlüssel nur jetzt. Wer ihn hat, kann deine Daten lesen.")
-            }
+            }.foregroundStyle(Color.muted) }
             if let problem { Section { Text(problem).foregroundStyle(Level.recharge.tint) } }
         }
         .scrollContentBackground(.hidden)
@@ -222,12 +227,14 @@ struct ConnectView: View {
         .sensoryFeedback(.success, trigger: copied) { $1 != nil }
     }
 
+    private func copy(_ text: String) {
+        UIPasteboard.general.string = text
+        copied = text
+        Task { try? await Task.sleep(for: .seconds(2)); copied = nil }
+    }
+
     private func copyRow(_ text: String, label: LocalizedStringKey) -> some View {
-        Button {
-            UIPasteboard.general.string = text
-            copied = text
-            Task { try? await Task.sleep(for: .seconds(2)); copied = nil }
-        } label: {
+        Button { copy(text) } label: {
             HStack {
                 Text(text).font(.callout.monospaced()).lineLimit(1).truncationMode(.middle).foregroundStyle(Color.ink)
                 Spacer()

@@ -874,6 +874,16 @@
         }
       }
     },
+    "Code kopieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy code"
+          }
+        }
+      }
+    },
     "Code vom Server": {
       "localizations": {
         "en": {
@@ -4359,7 +4369,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versus the day before"
+            "value": "Versus day before"
           }
         }
       }

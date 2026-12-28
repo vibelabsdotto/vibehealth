@@ -101,7 +101,7 @@ struct StressCurve: View {
                     reading(mean, at: String(localized: "Im Schnitt"))
                 }
             }
-            .font(.subheadline.weight(.medium)).monospacedDigit()
+            .font(.subheadline.weight(.medium)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             HStack(spacing: 8) {
                 GeometryReader { proxy in
                     Canvas { context, size in draw(context, size, points, start: start, end: end, pointed: scrub == nil ? nil : pointed) }

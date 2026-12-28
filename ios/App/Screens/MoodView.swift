@@ -383,7 +383,7 @@ private struct Direction: View {
             Text(name)
             if isAfter { Image(systemName: symbol).imageScale(.small) }
         }
-        .font(.footnote.weight(.medium)).foregroundStyle(Color.muted).lineLimit(1).fixedSize()
+        .font(.footnote.weight(.medium)).foregroundStyle(Color.muted).lineLimit(1).fixedSize().dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 

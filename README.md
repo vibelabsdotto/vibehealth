@@ -1,8 +1,132 @@
 # VibeHealth
 
-A native iPhone app for the WHOOP 4.0 strap, written in Swift, with a self-hosted server and an MCP endpoint for your own data.
+Your WHOOP 4.0 without the WHOOP app. A native iPhone app talks to the strap directly over Bluetooth and turns its raw data into recovery, sleep, strain, stress and every biomarker. A small server of your own keeps a copy, and an MCP endpoint lets your AI read it.
 
-Early development.
+![Today, sleep, stress and journal](docs/app.png)
+
+*All pictures show sample data.*
+
+- **No subscription, no WHOOP cloud.** Everything is worked out on the iPhone.
+- **Two looks.** *Horizon* draws your pulse as a skyline under the light of your recovery, *Level* fills the screen as far as you are recovered. Switch in the settings.
+- **Better or worse than usual.** Every value is measured against your own last 30 days.
+- **A journal that gives something back.** Mood, three things you are grateful for and a free note wake up a creature that is made of that day: recovery is its colour, stress its skin, sleep its eyes, your mood its face. It can be switched off, then it appears nowhere.
+- **German and English.**
+
+## What it measures
+
+| | From the strap | How |
+| --- | --- | --- |
+| Heart rate, HRV, resting heart rate, respiration | yes | beats and beat intervals, HRV as RMSSD during sleep |
+| Sleep and its stages | yes | estimated from heart rate and movement |
+| Recovery | after 4 nights | HRV, resting heart rate and sleep against your own baseline, calibrated on real WHOOP values, about six points off on average |
+| Strain, zones, calories | yes | heart rate reserve on a scale from 0 to 21 |
+| Stress | yes | heart rate above resting, from 0 to 3 |
+| Activities | yes | raised heart rate with movement. The strap does not know the sport, you tap its name |
+| Skin temperature | approximate | deviation from your usual |
+| Blood oxygen | no | the strap only hands out raw values. Imported WHOOP days show it |
+| Steps | no | counted by the iPhone |
+
+VibeHealth is not a medical device.
+
+## Connect a strap
+
+1. Close the WHOOP app completely, and NOOP if you use it. The strap talks to one app at a time.
+2. Wear the strap or hold it next to the iPhone, open VibeHealth and tap **Connect strap**.
+3. Confirm the pairing if iOS asks. Your pulse appears within seconds, and the strap hands over the days it has stored.
+
+The strap remembers the days it was away from its phone. The app fetches them in the background, stores them first and only then tells the strap to let them go.
+
+<a id="whoop-history"></a>
+
+### WHOOP history
+
+A strap that spent months in a drawer hands over its old memory first, which takes hours. The app asks whether you want it. It is usually better to let it go and to bring your past days from your WHOOP account, where they are already analysed:
+
+1. Install [whoop-cli](https://github.com/TomasWard1/whoop-cli), sign in and run `whoop api sync`. It stores your history in a local database.
+2. Send it to your own VibeHealth server:
+
+   ```sh
+   cd server && bun install
+   SETUP_CODE=… bun scripts/import-whoop.ts ~/.local/share/whoop-cli/whoop.db https://health.example.com
+   ```
+
+3. Sign in to that server in the app under **Settings → Backup and AI**. The days appear in the app and count as the baseline for your recovery.
+
+## Build the app
+
+You need a Mac with Xcode 27 and an iPhone with iOS 27.
+
+```sh
+brew install xcodegen
+xcodebuild -downloadComponent MetalToolchain
+cd ios && xcodegen && open VibeHealth.xcodeproj
+```
+
+Set your own team and bundle identifiers in `project.yml`, then run it on your iPhone. Bluetooth does not work in the simulator, but **Look around first** opens the app with sample data. In debug builds `-scenario <name>` opens states that are hard to reach by hand, see [Scenario.swift](ios/App/Sample/Scenario.swift).
+
+`ios/scripts/testflight.sh` archives, uploads and waits for TestFlight. `ios/scripts/translate.py` collects new strings for the English half.
+
+| Folder | What is in it |
+| --- | --- |
+| `App/Band` | Bluetooth, frames and checksums, the transfer of the strap's memory |
+| `App/Analysis` | sleep, recovery, strain and stress from raw data |
+| `App/Data` | database, server sync, app model |
+| `App/Design`, `App/Screens` | everything you see |
+| `Widget` | home and lock screen widgets |
+
+## Host the server
+
+A single container with SQLite, no other services.
+
+```sh
+docker build -t vibehealth server
+docker run -d -p 3000:3000 -v vibehealth:/data \
+  -e PUBLIC_URL=https://health.example.com \
+  -e SETUP_CODE=$(openssl rand -hex 16) \
+  vibehealth
+```
+
+| Variable | |
+| --- | --- |
+| `PUBLIC_URL` | the address with https, needed for sign-in |
+| `SETUP_CODE` | a long secret that signs in your own app |
+| `APPLE_BUNDLE_ID` | only if you changed the app's identifier |
+
+Put it behind a proxy with TLS, Coolify and similar tools do that for you. In the app open **Settings → Backup and AI**, enter your address and the setup code. If you build with your own Apple team, **Sign in with Apple** works as well. The first Apple account to sign in owns the server, all others are turned away.
+
+Nothing can be read without signing in. The app gets its own token, AI clients go through OAuth 2.1 with PKCE and need a one-time code from your iPhone. Only hashes of tokens are stored.
+
+```sh
+cd server
+bun install && bun test
+SETUP_CODE=… bun scripts/check-live.ts https://health.example.com
+```
+
+The last line checks a running server from the outside: every door is closed without signing in, then it connects like an AI client and calls every tool.
+
+## Connect your AI
+
+The MCP endpoint is `https://health.example.com/mcp`.
+
+1. In Claude open **Settings → Connectors → Add custom connector** and paste the address. ChatGPT and others work alike.
+2. A page of your server asks for a code. The app shows it under **Settings → Backup and AI → Connect your AI**.
+3. Ask away: *How did I sleep this week? On which days was I in a good mood, and what did they have in common?*
+
+For Claude Code:
+
+```sh
+claude mcp add --transport http vibehealth https://health.example.com/mcp
+```
+
+Clients that only know a bearer token get a fixed key from the same page in the app.
+
+| Tool | |
+| --- | --- |
+| `get_day` | everything about one day |
+| `get_days` | a range with average, lowest and highest |
+| `get_sleep` | one night with its stages |
+| `get_heart_rate` | heart rate over time |
+| `get_moods` | mood, gratitude and notes, not there while the journal is switched off |
 
 ## Credits
 

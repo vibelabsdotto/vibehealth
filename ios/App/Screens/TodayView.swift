@@ -179,7 +179,8 @@ struct TodayView: View {
     /// Better or worse than usual, and than the day before.
     @ViewBuilder private var recoveryRating: some View {
         if let rating = model.rating(.recovery, key) {
-            HStack(spacing: 8) {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 RatingLabel(rating: rating, metric: .recovery, hasAverage: false)
                 Text("Ø \(Words.number(rating.average)) %").foregroundStyle(Color.muted)
                 if let yesterday = rating.yesterday { Text(isCurrent ? "Gestern \(Words.number(yesterday)) %" : "Davor \(Words.number(yesterday)) %").foregroundStyle(Color.muted) }
@@ -301,7 +302,7 @@ struct TodayView: View {
                     Text(isCurrent ? String(localized: "Heute") : key.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
                         .font(.subheadline.weight(.semibold))
                 }
-                .foregroundStyle(Color.ink)
+                .foregroundStyle(Color.ink).dynamicTypeSize(...DynamicTypeSize.large)
             }
             .accessibilityHint("Öffnet den Kalender")
         }
@@ -314,17 +315,17 @@ struct TodayView: View {
                     }
                     if model.source == .sample { Text("Beispieldaten").font(.caption2).foregroundStyle(Color.muted) }
                 }
-                .foregroundStyle(Color.ink)
+                .foregroundStyle(Color.ink).dynamicTypeSize(...DynamicTypeSize.large)
                 .transition(.opacity.combined(with: .offset(y: 6)))
             } else if model.source == .sample, !isCurrent {
-                Text("Beispieldaten").font(.caption.weight(.medium)).foregroundStyle(Color.ink.opacity(0.8))
+                Text("Beispieldaten").font(.caption.weight(.medium)).foregroundStyle(Color.ink.opacity(0.8)).dynamicTypeSize(...DynamicTypeSize.large)
             } else if model.source == .sample {
                 Button { Task { await host.open(.strap) } } label: {
                     VStack(spacing: 0) {
                         Text("Beispieldaten").font(.caption2.weight(.medium)).foregroundStyle(Color.ink.opacity(0.8))
                         Text("Beenden").font(.subheadline.weight(.semibold))
                     }
-                    .foregroundStyle(Color.ink).frame(minHeight: 44).contentShape(Rectangle())
+                    .foregroundStyle(Color.ink).dynamicTypeSize(...DynamicTypeSize.large).frame(minHeight: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.quiet)
             }
@@ -339,7 +340,7 @@ struct TodayView: View {
                         Image(systemName: model.isCharging ? "battery.100percent.bolt" : BatterySymbol.name(battery)).font(.footnote)
                         Text("\(Int(battery)) %").font(.subheadline.weight(.semibold)).monospacedDigit()
                     }
-                    .foregroundStyle(battery < 15 && !model.isCharging ? Color(hex: 0xFF8A3D) : Color.ink)
+                    .foregroundStyle(battery < 15 && !model.isCharging ? Color(hex: 0xFF8A3D) : Color.ink).dynamicTypeSize(...DynamicTypeSize.large)
                 }
                 .accessibilityElement(children: .combine).accessibilityLabel("Akku vom Band")
             }
