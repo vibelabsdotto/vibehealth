@@ -4849,7 +4849,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avg. of 30 days before %@"
+            "value": "30-day avg %@"
           }
         }
       }
@@ -4949,7 +4949,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "usually %@–%@ h"
+            "value": "typical %@–%@ h"
           }
         }
       }

@@ -93,7 +93,8 @@ struct TodayView: View {
                 recoveryRating.padding(.horizontal, 4).padding(.bottom, 8)
                 if isCurrent { StatusLine(model: model) }
                 if day.isEmpty { empty } else {
-                    HStack(spacing: Layout.gap) {
+                    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Layout.gap)) : AnyLayout(HStackLayout(spacing: Layout.gap))
+                    layout {
                         sleepTile(day)
                         strainTile(day)
                     }

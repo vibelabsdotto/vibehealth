@@ -209,7 +209,7 @@ struct HorizonHero<Title: View>: View {
                 if !line.isEmpty {
                     ForEach(line.sports, id: \.self) { x in
                         Image(systemName: "figure.run").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink.opacity(0.7))
-                            .position(x: width * x, y: Self.point(x, line.height(at: x), in: size).y - 14)
+                            .position(x: width * x, y: Self.point(x, stride(from: x - 0.04, through: x + 0.04, by: 0.01).map(line.height(at:)).max()!, in: size).y - 14)
                             .opacity(rise > 0.98 && scrub == nil ? 1 : 0).accessibilityHidden(true)
                     }
                     dot

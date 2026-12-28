@@ -2,7 +2,7 @@
 
 Your WHOOP 4.0 without the WHOOP app. A native iPhone app talks to the strap directly over Bluetooth and turns its raw data into recovery, sleep, strain, stress and every biomarker. A small server of your own keeps a copy, and an MCP endpoint lets your AI read it.
 
-![Today, sleep stages, strain, the journal with a vibe for every day, one vibe up close](docs/app.png)
+![Today on a green day, sleep stages, today on a yellow day, the journal with a vibe for every day, one vibe up close](docs/app.png)
 
 *All pictures show sample data.*
 

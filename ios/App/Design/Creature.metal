@@ -270,7 +270,7 @@ namespace {
         float crisp = max(1.4 * pixel / r, 0.012), own = smoothstep(0.08, 0.24, -inner) * (1 - bare);
         // None where something grows out, or they would splinter along the seam.
         float calm = 1 - smoothstep(0.003, 0.03, h - inner);
-        float box = pane(n.xy, mix(2.22, 2.10, bare), 0.745, float2(mix(0.24, 0.43, bare), mix(0.07, 0.118, bare)), mix(0.05, 0.075, bare), 0.62 * bare);
+        float box = pane(n.xy, mix(2.22, 2.04, bare), 0.745, float2(mix(0.24, 0.36, bare), mix(0.07, 0.118, bare)), mix(0.05, 0.075, bare), 0.62 * bare);
         float fade = smoothstep(0.56, 0.86, far) * smoothstep(-0.95, 0.10, side.y - side.x - 0.6);
         result = mix(result, float3(1), (1 - smoothstep(-crisp, crisp, box)) * mix(0.34, 1.0, fade) * max(smoothstep(0.0, 0.5, bare) * calm, own));
         float window = pane(n.xy, 0.94, 0.815, float2(0.165, 0.046), 0.046, -0.6);
