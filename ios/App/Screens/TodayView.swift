@@ -40,7 +40,7 @@ struct TodayView: View {
             .onChange(of: key) { position.scrollTo(edge: .top) }
             .ignoresSafeArea(edges: .top)
             .background(Color.paper)
-            .onScrollGeometryChange(for: Double.self) { [start = look == .horizon ? HorizonHero<EmptyView>.fadeStart(model.line(key)) : LevelHero.fadeStart(score: day.score, height: heroHeight)] in
+            .onScrollGeometryChange(for: Double.self) { [start = look == .horizon ? HorizonHero<EmptyView>.fadeStart(model.line(key), height: horizonHeight) : LevelHero.fadeStart(score: day.score, height: heroHeight)] in
                 min(max(($0.contentOffset.y + $0.contentInsets.top - start) / 36, 0), 1)
             } action: { _, amount in
                 fade.amount = amount
@@ -76,7 +76,8 @@ struct TodayView: View {
 
     private func change(to next: DayKey) { navigator.day = next == model.currentKey ? nil : next }
     /// Leaves room for sleep, strain and the week above the tab bar.
-    private var heroHeight: CGFloat { min(max(screenHeight - 312, 470), 660) }
+    private var heroHeight: CGFloat { min(max(screenHeight - 262, 470), 690) }
+    private var horizonHeight: CGFloat { HorizonHero<EmptyView>.height(on: screenHeight) }
     private func sentence(_ day: Day) -> String { isCurrent ? Words.today(day, hasStrap: model.strapName != nil) : Words.past(day) }
     private func nights(_ day: Day) -> Int? { day.score != nil || day.night == nil ? nil : min(day.baselineNights + 1, Recovery.nightsNeeded) }
 
@@ -85,7 +86,7 @@ struct TodayView: View {
     private func horizon(_ day: Day, _ level: Level) -> some View {
         let line = model.line(key)
         return VStack(alignment: .leading, spacing: 0) {
-            HorizonHero(line: line, level: level, score: day.score, nights: nights(day), note: saysInSky(day, line) ? sentence(day) : nil, rise: rise, rate: isCurrent ? model.heartbeat?.rate : nil, beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, fade: fade,
+            HorizonHero(line: line, level: level, height: horizonHeight, score: day.score, nights: nights(day), note: saysInSky(day, line) ? sentence(day) : nil, rise: rise, rate: isCurrent ? model.heartbeat?.rate : nil, beat: isCurrent ? model.lastHeartbeat : nil, isMoving: !isTitleShown, fade: fade,
                         read: { read(line, day, at: $0) }) {
                 VStack(alignment: .leading, spacing: 0) {
                     HeroTitle(isOpen: !day.isEmpty).foregroundStyle(Color.ink.opacity(0.85))
@@ -108,7 +109,7 @@ struct TodayView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                if model.isMoodEnabled, !day.isEmpty || isCurrent { CreatureCard(model: model, key: key) }
+                if model.isMoodEnabled, !day.isEmpty || isCurrent { CreatureCard(model: model, key: key).padding(.top, 26) }
                 if !day.isEmpty {
                     night(day)
                     stress(day)
@@ -161,7 +162,7 @@ struct TodayView: View {
                         strainTile(day)
                     }
                 }
-                if model.isMoodEnabled, !day.isEmpty || isCurrent { CreatureCard(model: model, key: key) }
+                if model.isMoodEnabled, !day.isEmpty || isCurrent { CreatureCard(model: model, key: key).padding(.top, 26) }
                 if day.curve.tellsADay {
                     Button { navigator.path = [.heart] } label: { DayBars(day: day) }.buttonStyle(.quiet)
                 }
@@ -312,27 +313,30 @@ struct TodayView: View {
             .accessibilityHint("Öffnet den Kalender")
         }
         ToolbarItem(placement: .principal) {
-            if isTitleShown, let score = day.score {
-                VStack(spacing: 0) {
-                    HStack(spacing: 6) {
-                        Circle().fill(level.tint).frame(width: 8, height: 8)
-                        Text("\(score) %").font(.headline).monospacedDigit()
-                    }
-                    if model.source == .sample { Text("Beispieldaten").font(.caption2).foregroundStyle(Color.muted) }
-                }
-                .foregroundStyle(Color.ink).dynamicTypeSize(...DynamicTypeSize.large)
-                .transition(.opacity.combined(with: .offset(y: 6)))
-            } else if model.source == .sample, !isCurrent {
-                Text("Beispieldaten").font(.caption.weight(.medium)).foregroundStyle(Color.ink.opacity(0.8)).dynamicTypeSize(...DynamicTypeSize.large)
-            } else if model.source == .sample {
-                Button { Task { await host.open(.strap) } } label: {
+            // Both lie on top of each other while one replaces the other.
+            ZStack {
+                if isTitleShown, let score = day.score {
                     VStack(spacing: 0) {
-                        Text("Beispieldaten").font(.caption2.weight(.medium)).foregroundStyle(Color.ink.opacity(0.8))
-                        Text("Beenden").font(.subheadline.weight(.semibold))
+                        HStack(spacing: 6) {
+                            Circle().fill(level.tint).frame(width: 8, height: 8)
+                            Text("\(score) %").font(.headline).monospacedDigit()
+                        }
+                        if model.source == .sample { Text("Beispieldaten").font(.caption2).foregroundStyle(Color.muted) }
                     }
-                    .foregroundStyle(Color.ink).dynamicTypeSize(...DynamicTypeSize.large).frame(minHeight: 44).contentShape(Rectangle())
+                    .foregroundStyle(Color.ink).dynamicTypeSize(...DynamicTypeSize.large)
+                    .transition(.opacity)
+                } else if model.source == .sample, !isCurrent {
+                    Text("Beispieldaten").font(.caption.weight(.medium)).foregroundStyle(Color.ink.opacity(0.8)).dynamicTypeSize(...DynamicTypeSize.large)
+                } else if model.source == .sample {
+                    Button { Task { await host.open(.strap) } } label: {
+                        VStack(spacing: 0) {
+                            Text("Beispieldaten").font(.caption2.weight(.medium)).foregroundStyle(Color.ink.opacity(0.8))
+                            Text("Beenden").font(.subheadline.weight(.semibold))
+                        }
+                        .foregroundStyle(Color.ink).dynamicTypeSize(...DynamicTypeSize.large).frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.quiet)
                 }
-                .buttonStyle(.quiet)
             }
         }
         if !isCurrent {

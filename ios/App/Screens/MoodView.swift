@@ -18,6 +18,16 @@ extension Mood {
     }
 }
 
+nonisolated extension Mood {
+    /// The mood of a day with several entries. Face and words both come from here.
+    static func mean(_ moods: [Mood]) -> Mood? {
+        guard var mean = moods.last else { return nil }
+        mean.lightness = moods.map(\.lightness).reduce(0, +) / Double(moods.count)
+        mean.tension = moods.map(\.tension).reduce(0, +) / Double(moods.count)
+        return mean
+    }
+}
+
 extension AppModel {
     func creature(_ key: DayKey) -> Creature { Creature(day: day(key), moods: moods(on: key)) }
 }
@@ -41,16 +51,16 @@ struct CreatureCard: View {
                     }
                     .frame(width: 124, height: 124).padding(.vertical, -8).padding(.leading, -12)
                     VStack(alignment: .leading, spacing: 3) {
-                        if let last = moods.last {
+                        if let mood = Mood.mean(moods) {
                             Text(isToday ? "Dein Vibe von heute" : "Dein Vibe").font(.footnote.weight(.medium)).foregroundStyle(Color.muted)
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(last.words).font(.headline)
+                                Text(mood.words).font(.headline)
                                 Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.muted)
                             }
                             if let thing = moods.flatMap(\.gratitude).first { Gratitude(text: thing).lineLimit(2).padding(.top, 3) }
                         } else {
                             Text(isToday ? "Wie geht's dir?" : "Wie ging's dir?").font(.headline)
-                            Text("Aus deinem Tag entsteht dein Vibe.").font(.subheadline).foregroundStyle(Color.muted)
+                            Text("Aus deinem Tag entsteht dein Vibe.").font(.subheadline).foregroundStyle(Color.muted)
                             Text("Eintragen").font(.subheadline.weight(.semibold)).foregroundStyle(Color.paper)
                                 .padding(.horizontal, 16).frame(minHeight: 36).background(Color.ink, in: .capsule).padding(.top, 8)
                         }
@@ -115,7 +125,7 @@ struct CreatureSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Layout.gap) {
                     creature.frame(maxWidth: .infinity)
-                    Text(moods.last?.words ?? String(localized: "Noch kein Vibe")).font(.title.weight(.bold)).frame(maxWidth: .infinity).padding(.top, -30).padding(.bottom, 12)
+                    Text(Mood.mean(moods)?.words ?? String(localized: "Noch kein Vibe")).font(.title.weight(.bold)).frame(maxWidth: .infinity).padding(.top, -30).padding(.bottom, 12)
                     ForEach(moods) { mood in Button { edited = mood } label: { EntryCard(mood: mood, isOnly: moods.count == 1) }.buttonStyle(.quiet) }
                     if moods.isEmpty { Button("Wie ging's dir?") { edited = .new(on: key, model: model) }.buttonStyle(.prominent).padding(.vertical, 6) }
                     SectionTitle("Woraus er besteht")
@@ -207,7 +217,7 @@ struct Ingredient: Identifiable {
         if let sleep = day.sleepPerformance { parts.append(Ingredient(trait: "Augen und Bauch", source: String(localized: "Schlaf"), value: Metric.performance.full(sleep), tint: Stage.light.tint)) }
         if let stress = day.stress { parts.append(Ingredient(trait: "Haut", source: String(localized: "Stress"), value: Words.number(stress, digits: 1), tint: Stress.Zone(stress).tint)) }
         if let strain = day.strain { parts.append(Ingredient(trait: "Haltung", source: String(localized: "Belastung"), value: Words.number(strain, digits: 1), tint: .ink)) }
-        if let mood = moods.last { parts.append(Ingredient(trait: "Gesicht", source: String(localized: "Stimmung"), value: mood.words, tint: Color(hex: 0xFF9EA8))) }
+        if let mood = Mood.mean(moods) { parts.append(Ingredient(trait: "Gesicht", source: moods.count > 1 ? String(localized: "Stimmung, Mittel aus \(moods.count) Einträgen") : String(localized: "Stimmung"), value: mood.words, tint: Color(hex: 0xFF9EA8))) }
         if thanks > 0 { parts.append(Ingredient(trait: "Lichter", source: String(localized: "Dankbarkeit"), value: "\(min(thanks, 3))", tint: LightDot.tint)) }
         return parts
     }
@@ -329,7 +339,7 @@ struct JournalEditor: View {
                 let size = proxy.size
                 ZStack(alignment: .topLeading) {
                     DotField(x: mood.tension, y: mood.lightness, tint: Level(model.day(DayKey(mood.date)).score).tint, pull: isFinished ? 1 : 0)
-                        .animation(.easeIn(duration: 0.22), value: isFinished)
+                        .animation(.easeOut(duration: 0.24), value: isFinished)
                     HStack {
                         Direction(name: "Ruhig", symbol: "arrow.left").padding(.trailing, 8).padding(.vertical, 6).background(Color.card).background(Color.paper)
                         Spacer()
@@ -409,7 +419,7 @@ struct DotField: View, Animatable {
                 for column in 0..<count {
                     var center = CGPoint(x: (CGFloat(column) + 0.5) * step, y: (CGFloat(row) + 0.5) * step)
                     let distance = hypot(center.x - spot.x, center.y - spot.y) / step, near = exp(-distance * distance / 14)
-                    let lean = pull * 10 / max(distance * step, 10)
+                    let lean = pull * 16 / max(distance * step, 16)
                     center = CGPoint(x: center.x + (spot.x - center.x) * lean, y: center.y + (spot.y - center.y) * lean)
                     let radius = step * (0.07 + 0.15 * near)
                     context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius)),
@@ -448,7 +458,7 @@ private struct CreatureMoment: View {
                 .position(x: center.x + away.x * distance, y: center.y + away.y * distance)
             VStack(spacing: 6) {
                 Text("Das ist dein Vibe.").font(.title.weight(.bold))
-                Text("\(key.date.formatted(.dateTime.weekday(.wide))) · \(mood.words)").font(.subheadline).foregroundStyle(Color.muted)
+                Text("\(key.date.formatted(.dateTime.weekday(.wide))) · \(Mood.mean(model.moods(on: key))?.words ?? mood.words)").font(.subheadline).foregroundStyle(Color.muted)
             }
             .multilineTextAlignment(.center).frame(width: frame.width).opacity(isNamed ? 1 : 0).offset(y: center.y + 142 + (isNamed ? 0 : 6))
             VStack {
@@ -465,23 +475,25 @@ private struct CreatureMoment: View {
         .task { await play(length: model.moods(on: key).count > 1 ? 1.1 : 2.1) }
     }
 
-    /// The first time of a day it takes its time, afterwards it is quick. The shares are those of the shader, see `whole` and `wake`.
+    /// The first time of a day it takes its time, afterwards it is quick. The shares are those of the shader, see `impact` and `wake`.
     private func play(length: Double) async {
-        withAnimation(.easeOut(duration: 0.18)) { isDark = true }
+        // The dots lean towards the pearl before the field goes dark.
+        withAnimation(.easeOut(duration: 0.26).delay(0.08)) { isDark = true }
         guard !reduceMotion else {
-            withAnimation(.easeOut(duration: 0.2)) { (assembly, distance, isNamed, isWhole) = (1, 0, true, true) }
+            distance = 0
+            withAnimation(.easeOut(duration: 0.3)) { (isSkipped, isNamed, isWhole) = (true, true, true) }
             return
         }
-        withAnimation(.timingCurve(0.22, 0.75, 0.25, 1, duration: 0.5)) { distance = 0 }
-        try? await Task.sleep(for: .milliseconds(180))
+        withAnimation(.timingCurve(0.30, 0.12, 0.20, 1, duration: 0.46).delay(0.08)) { distance = 0 }
+        try? await Task.sleep(for: .milliseconds(260))
         withAnimation(.linear(duration: length)) { assembly = 1 }
-        try? await Task.sleep(for: .seconds(0.56 * length))
+        try? await Task.sleep(for: .seconds(0.41 * length))
         guard !isSkipped else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.65)
-        try? await Task.sleep(for: .seconds(0.18 * length))
+        try? await Task.sleep(for: .seconds(0.26 * length))
         guard !isSkipped else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.2)
-        try? await Task.sleep(for: .seconds(0.14 * length))
+        try? await Task.sleep(for: .seconds(0.30 * length))
         withAnimation(.easeOut(duration: 0.3)) { isNamed = true }
         try? await Task.sleep(for: .milliseconds(180))
         withAnimation(.easeOut(duration: 0.22)) { isWhole = true }
@@ -647,7 +659,7 @@ private struct DayEntry: View {
                 CreatureView(creature: model.creature(key), isAlive: false).frame(width: 76, height: 76)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(key.date.formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.footnote.weight(.medium)).foregroundStyle(Color.muted)
-                    Text(moods.last?.words ?? "").font(.headline)
+                    Text(Mood.mean(moods)?.words ?? "").font(.headline)
                     if !thanks.isEmpty {
                         Gratitude(text: thanks.joined(separator: ", ")).lineLimit(2)
                     }

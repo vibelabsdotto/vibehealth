@@ -654,12 +654,12 @@
         }
       }
     },
-    "Aus deinem Tag entsteht dein Vibe.": {
+    "Aus deinem Tag entsteht dein Vibe.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your day becomes your vibe."
+            "value": "Your day becomes your vibe."
           }
         }
       }
@@ -1570,16 +1570,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "You are not wearing your strap"
-          }
-        }
-      }
-    },
-    "Durchschnitt": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Average"
           }
         }
       }
@@ -3854,6 +3844,16 @@
         }
       }
     },
+    "Stimmung, Mittel aus %lld Einträgen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mood, average of %lld entries"
+          }
+        }
+      }
+    },
     "Stoppen": {
       "localizations": {
         "en": {
@@ -4809,7 +4809,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "avg %@"
+            "value": "Avg %@"
           }
         }
       }

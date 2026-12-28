@@ -24,9 +24,7 @@ nonisolated struct Creature: Equatable, Sendable {
         stress = day.stress
         strain = day.strain
         sleep = day.sleepPerformance ?? day.night.map { min($0.minutesAsleep / 480, 1) * 100 }
-        if !moods.isEmpty {
-            mood = (moods.map(\.lightness).reduce(0, +) / Double(moods.count), moods.map(\.tension).reduce(0, +) / Double(moods.count))
-        }
+        mood = Mood.mean(moods).map { ($0.lightness, $0.tension) }
         gratitude = min(moods.reduce(0) { $0 + $1.gratitude.count }, 3)
         // The date alone decides about shape and ornament, so every day keeps its own.
         number = Int((day.key.date.timeIntervalSinceReferenceDate / 86400).rounded())
@@ -47,8 +45,8 @@ nonisolated struct Creature: Equatable, Sendable {
         let rim = Self.mix(stressed < 0.5 ? (0.24, 0.65, 1) : (0.21, 0.87, 0.55), stressed < 0.5 ? (0.21, 0.87, 0.55) : (1, 0.57, 0.19), stressed < 0.5 ? stressed * 2 : stressed * 2 - 1)
         let belly = Self.mix((0.42, 0.24, 0.96), (0.36, 0.72, 1), slept)
         let harmonics = [0.055, 0.04, 0.02, 0.05].map { $0 * generator.next(in: -1...1) }
-        // A curl on a pear looks like something else, so it gets arms.
-        let shape = number * 2 % 5, feature = shape == 2 && number * 5 % 6 == 3 ? 5 : number * 5 % 6
+        // A pear with a curl or a pile of bumps looks like something else. It gets feelers, and a leaf.
+        let shape = number * 2 % 5, plain = number * 5 % 6, feature = shape == 2 ? [0, 1, 2, 6, 7, 5][abs(plain)] : plain
         return [body.0, body.1, body.2, rim.0, rim.1, rim.2, belly.0, belly.1, belly.2,
                 stressed, min(max((strain ?? 8) / 21, 0), 1), min(max((0.82 - slept) / 0.45, 0), 1),
                 mood?.lightness ?? 0.5, mood?.tension ?? 0.3, mood == nil ? 0 : 1, Double(gratitude),

@@ -11,6 +11,26 @@
         }
       }
     },
+    "Beispiel: Erholung %@ %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample: recovery %@%%"
+          }
+        }
+      }
+    },
+    "Beispieldaten, Erholung %lld Prozent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sample data, recovery %lld percent"
+          }
+        }
+      }
+    },
     "Belastung": {
       "localizations": {
         "en": {
@@ -27,6 +47,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Strain %@"
+          }
+        }
+      }
+    },
+    "Bsp.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo"
           }
         }
       }

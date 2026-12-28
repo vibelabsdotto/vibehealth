@@ -124,7 +124,7 @@ private struct Ground: View, Animatable {
 
     var body: some View {
         Canvas { context, size in
-            let points = heights.values.enumerated().map { HorizonHero<EmptyView>.point(Double($0) / Double(max(heights.values.count - 1, 1)), $1 * growth, width: size.width) }
+            let points = heights.values.enumerated().map { HorizonHero<EmptyView>.point(Double($0) / Double(max(heights.values.count - 1, 1)), $1 * growth, in: size) }
             guard points.count == known.count else { return }
             var body = Path.monotone(points)
             body.addLine(to: CGPoint(x: size.width, y: size.height))
@@ -149,6 +149,7 @@ private struct Ground: View, Animatable {
 struct HorizonHero<Title: View>: View {
     var line: DayLine
     var level: Level
+    var height: CGFloat
     var score: Int?
     var nights: Int?
     /// Stands in the sky when there is no number.
@@ -163,22 +164,24 @@ struct HorizonHero<Title: View>: View {
     @ViewBuilder var title: Title
     @State private var scrub: Double?
     @State private var width: CGFloat = 393
+    private var size: CGSize { CGSize(width: width, height: height) }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static var height: CGFloat { 472 }
-    static func point(_ x: Double, _ height: Double, width: CGFloat) -> CGPoint { CGPoint(x: width * x, y: 440 - 114 * height) }
+    /// Tall enough that sleep and strain end where the tab bar begins.
+    static func height(on screen: CGFloat) -> CGFloat { 472 + min(max(screen - 818, 0), 70) }
+    static func point(_ x: Double, _ height: Double, in size: CGSize) -> CGPoint { CGPoint(x: size.width * x, y: size.height - 32 - 114 * height) }
 
     /// How far to scroll until the line comes close to the number, which itself moves at a fifth of the speed.
-    static func fadeStart(_ line: DayLine) -> CGFloat {
+    static func fadeStart(_ line: DayLine, height: CGFloat) -> CGFloat {
         let below = line.heights.prefix(DayLine.count * 3 / 5).max() ?? 0
-        return max((440 - 114 * below - numberBottom - 16) / 0.8 - 36, 4)
+        return max((height - 32 - 114 * below - numberBottom - 16) / 0.8 - 36, 4)
     }
     private static var numberBottom: Double { 308 }
 
     var body: some View {
         let still = reduceMotion
         ZStack(alignment: .topLeading) {
-            Aura(level: level, amount: (0.62 + 0.38 * Double(score ?? 0) / 100) * rise, beat: beat, isMoving: isMoving).frame(height: 560)
+            Aura(level: level, amount: (0.62 + 0.38 * Double(score ?? 0) / 100) * rise, beat: beat, isMoving: isMoving).frame(height: height + 88)
                 .visualEffect { content, proxy in content.offset(y: still ? 0 : -proxy.frame(in: .scrollView).minY) }
             VStack(alignment: .leading, spacing: 0) {
                 heading.frame(height: 58, alignment: .bottomLeading)
@@ -192,18 +195,18 @@ struct HorizonHero<Title: View>: View {
                 return content.offset(y: still ? 0 : y > 0 ? -y * 0.7 : -y * 0.8)
             }
             if isQuiet { calmSea } else {
-                Ground(heights: Heights(values: line.heights), known: line.known, growth: rise)
+                Ground(heights: Heights(values: line.heights), known: line.known, growth: rise).frame(height: height)
                 if !line.isEmpty {
                     dot
                     caption
                 }
                 ForEach(line.marks, id: \.x) { mark in
-                    Text(mark.text).font(.label).monospacedDigit().foregroundStyle(Color.faint).fixedSize().position(x: width * mark.x, y: Self.height - 14)
+                    Text(mark.text).font(.label).monospacedDigit().foregroundStyle(Color.faint).fixedSize().position(x: width * mark.x, y: height - 14)
                 }
                 .accessibilityHidden(true)
             }
         }
-        .frame(height: isQuiet ? 290 : Self.height, alignment: .top)
+        .frame(height: isQuiet ? 290 : height, alignment: .top)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .contentShape(Rectangle())
         .gesture(HorizontalPan(isEnabled: !line.isEmpty) { x in scrub = min(max(x / width, 0), line.until) } onEnd: { withAnimation(.easeOut(duration: 0.2)) { scrub = nil } })
@@ -228,7 +231,7 @@ struct HorizonHero<Title: View>: View {
         let peak = line.heights.prefix(DayLine.count * 2 / 5).max() ?? 0
         return Text(name).font(.footnote.weight(.medium)).monospacedDigit().foregroundStyle(Color.ink.opacity(0.85))
             .dynamicTypeSize(...DynamicTypeSize.xLarge).fixedSize()
-            .offset(x: 20, y: Self.point(0, peak, width: width).y - 27).opacity(rise > 0.98 && scrub == nil ? 1 : 0)
+            .offset(x: 20, y: Self.point(0, peak, in: size).y - 27).opacity(rise > 0.98 && scrub == nil ? 1 : 0)
             // Gone before the number sinks into it.
             .visualEffect { content, proxy in content.opacity(1 - max(0, min(-proxy.frame(in: .scrollView).minY / 26, 1))) }
             .allowsHitTesting(false).accessibilityHidden(true)
@@ -242,9 +245,9 @@ struct HorizonHero<Title: View>: View {
     }
 
     private var dot: some View {
-        let x = scrub ?? line.until, spot = Self.point(x, line.height(at: x), width: width)
+        let x = scrub ?? line.until, spot = Self.point(x, line.height(at: x), in: size)
         return ZStack {
-            if scrub != nil { Rectangle().fill(Color.white.opacity(0.5)).frame(width: 1, height: Self.height - 30 - spot.y).offset(y: (Self.height - 30 - spot.y) / 2) }
+            if scrub != nil { Rectangle().fill(Color.white.opacity(0.5)).frame(width: 1, height: height - 30 - spot.y).offset(y: (height - 30 - spot.y) / 2) }
             BeatDot(beat: beat, size: 11)
         }
         .position(x: min(max(spot.x, 10), width - 10), y: spot.y)

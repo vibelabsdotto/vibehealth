@@ -52,22 +52,24 @@ struct VibeWidgetView: View {
     @Environment(\.showsWidgetContainerBackground) private var showsBackground
 
     private var score: Int? { entry.current?.score }
+    /// Sample data says so everywhere, also where there is hardly any room.
+    private var isSample: Bool { entry.current?.isSample == true }
     private var level: Level { Level(score) }
     private var number: String { score.map(String.init) ?? "–" }
-    private var spoken: Text { score.map { Text("Erholung \($0) Prozent, \(level.name)") } ?? Text("Erholung noch offen") }
+    private var spoken: Text { score.map { isSample ? Text("Beispieldaten, Erholung \($0) Prozent") : Text("Erholung \($0) Prozent, \(level.name)") } ?? Text("Erholung noch offen") }
 
     var body: some View {
         switch family {
         case .accessoryInline:
-            (score == nil ? Text("Erholung noch offen") : Text("Erholung \(number) %")).containerBackground(.clear, for: .widget)
+            (score == nil ? Text("Erholung noch offen") : isSample ? Text("Beispiel: Erholung \(number) %") : Text("Erholung \(number) %")).containerBackground(.clear, for: .widget)
         case .accessoryCircular:
-            Gauge(value: Double(score ?? 0), in: 0...100) { Text("%") } currentValueLabel: { Text(number).fontWeight(.heavy) }
+            Gauge(value: Double(score ?? 0), in: 0...100) { isSample ? Text("Bsp.") : Text("%") } currentValueLabel: { Text(number).fontWeight(.heavy) }
                 .gaugeStyle(.accessoryCircular).accessibilityLabel(spoken).containerBackground(.clear, for: .widget)
         case .accessoryRectangular:
             HStack(spacing: 10) {
                 Text(number).font(.system(size: 42, weight: .heavy)).tracking(-1.5).widgetAccentable()
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(score == nil ? String(localized: "Erholung") : level.name).font(.headline)
+                    Text(isSample ? String(localized: "Beispiel") : score == nil ? String(localized: "Erholung") : level.name).font(.headline)
                     if let sleep = entry.current?.sleep { Text("Schlaf \(Int(sleep.rounded())) %") }
                     if let strain = entry.current?.strain { Text("Belastung \(strain.formatted(.number.precision(.fractionLength(1))))") }
                 }
@@ -111,7 +113,7 @@ struct VibeWidgetView: View {
     private func words(_ ink: Color) -> some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(entry.current?.isSample == true ? String(localized: "Beispiel") : level.name).font(.subheadline.weight(.semibold))
+                Text(isSample ? String(localized: "Beispiel") : level.name).font(.subheadline.weight(.semibold))
                 if isFilled { Spacer(minLength: 0) }
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text(number).font(.system(size: isFilled ? 76 : 64, weight: .heavy)).tracking(-3)

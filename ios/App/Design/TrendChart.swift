@@ -43,7 +43,7 @@ struct TrendChart: View {
         let shown = selected.flatMap { date in slots.last { $0.key.date <= date } }
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text(shown?.title ?? String(localized: "Durchschnitt")).font(.subheadline.weight(.medium)).foregroundStyle(Color.muted)
+                Text(shown?.title ?? String(localized: "Ø \(span(slots))")).font(.subheadline.weight(.medium)).foregroundStyle(Color.muted)
                 Spacer()
                 Amount(value: (shown == nil ? mean : shown?.value).map(metric.text), unit: metric.unit, font: .system(.title3, weight: .bold).monospacedDigit())
             }
@@ -54,6 +54,12 @@ struct TrendChart: View {
             }
         }
         .sensoryFeedback(.selection, trigger: shown?.key) { $0 != nil && $1 != nil }
+    }
+
+    /// The days behind the average, or "month" would leave open which one.
+    private func span(_ slots: [Slot]) -> String {
+        guard let first = slots.first?.key.date, first < end.date else { return end.date.formatted(.dateTime.day().month(.abbreviated)) }
+        return (first..<end.date).formatted(.interval.day().month(.abbreviated))
     }
 
     private func chart(_ slots: [Slot], known: [Double], shown: Slot?) -> some View {
