@@ -1,0 +1,279 @@
+import SwiftUI
+
+/// What the horizon is made of: the pulse over 24 hours, or the last two weeks where a day has no pulse of its own.
+struct DayLine: Equatable {
+    static let count = 145
+    enum Source: Equatable { case pulse(start: Date), recovery(first: DayKey, days: Int) }
+
+    var source: Source
+    /// 0 at the bottom of the scale, 1 at its top.
+    var heights: [Double]
+    /// Where a value was measured. Elsewhere there is ground but no line.
+    var known: [Bool]
+
+    var isEmpty: Bool { !known.contains(true) }
+    /// Where the line ends, 0 to 1.
+    var until: Double { known.lastIndex(of: true).map { Double($0) / Double(Self.count - 1) } ?? 0 }
+
+    func height(at x: Double) -> Double {
+        let position = min(max(x, 0), 1) * Double(heights.count - 1), index = min(Int(position), heights.count - 2)
+        return heights[index] + (heights[index + 1] - heights[index]) * (position - Double(index))
+    }
+
+    init(day: Day) {
+        let start = day.curve.start
+        source = .pulse(start: start)
+        let rates = (0..<Self.count).map { day.curve.rate(at: start.addingTimeInterval(Double($0) * 600)).map(Double.init) }
+        known = rates.map { $0 != nil }
+        let all = rates.compactMap(\.self), low = (Statistics.percentile(all, 0.03) ?? 50) - 2, high = max(Statistics.percentile(all, 0.995) ?? 140, low + 76)
+        heights = Self.calm(Self.filled(rates, with: low).map { min(max(($0 - low) / (high - low), 0), 1) })
+        settle()
+    }
+
+    /// `scores` ends with the day on screen.
+    init(scores: [Double?], first: DayKey) {
+        source = .recovery(first: first, days: scores.count)
+        // Leaves a little ground behind the last day, so that its dot does not stick to the edge.
+        let last = Double(scores.count - 1), end = 0.93
+        let spots = (0..<Self.count).map { min(Double($0) / Double(Self.count - 1) / end, 1) * last }
+        let full = Self.filled(scores, with: 0)
+        known = spots.enumerated().map { index, spot in
+            Double(index) / Double(Self.count - 1) <= end + 0.001 && scores[Int(spot.rounded())] != nil
+        }
+        heights = Self.calm(spots.map { spot in
+            let index = min(Int(spot), full.count - 2)
+            return 0.08 + 0.84 * (full[index] + (full[index + 1] - full[index]) * (spot - Double(index))) / 100
+        })
+        settle()
+    }
+
+    private static func filled(_ values: [Double?], with fallback: Double) -> [Double] {
+        var last = values.first { $0 != nil } ?? nil
+        return values.map { value in
+            if let value { last = value }
+            return last ?? fallback
+        }
+    }
+
+    /// Two passes of a short mean: calm enough to look at, close enough to recognise the day.
+    private static func calm(_ values: [Double]) -> [Double] {
+        var values = values
+        for _ in 0..<2 {
+            values = values.indices.map { index in
+                let window = values[max(0, index - 2)...min(values.count - 1, index + 2)]
+                return window.reduce(0, +) / Double(window.count)
+            }
+        }
+        return values
+    }
+
+    /// Behind the last value the ground sinks slowly. The rest of the day is still open.
+    private mutating func settle() {
+        guard let last = known.lastIndex(of: true) else { heights = Array(repeating: 0, count: Self.count); return }
+        for index in heights.indices where index > last {
+            let progress = min(Double(index - last) / 18, 1)
+            heights[index] = heights[last] * (1 - progress * progress * (3 - 2 * progress)) + 0.02
+        }
+    }
+
+    /// Labels under the line: hours, or days.
+    var marks: [(x: Double, text: String)] {
+        switch source {
+        case let .pulse(start):
+            let first = Calendar.current.startOfDay(for: start)
+            return [6, 12, 18, 30, 36, 42].compactMap { hour in
+                let x = first.addingTimeInterval(Double(hour) * 3600).timeIntervalSince(start) / 86400
+                return x > 0.03 && x < 0.97 ? (x, String(format: "%02d", hour % 24)) : nil
+            }
+        case let .recovery(first, days):
+            return stride(from: 1, to: days, by: 4).map { ((Double($0) / Double(days - 1)) * 0.93, first.advanced(by: $0).date.formatted(.dateTime.day().month(.defaultDigits))) }
+        }
+    }
+}
+
+extension AppModel {
+    func line(_ key: DayKey) -> DayLine {
+        let day = day(key)
+        return !day.curve.tellsADay ? DayLine(scores: values(.recovery, through: key, count: 14), first: key.advanced(by: -13)) : DayLine(day: day)
+    }
+}
+
+/// Lets one day's line flow into the next.
+nonisolated struct Heights: VectorArithmetic {
+    var values: [Double] = []
+    static let zero = Heights()
+    private static func join(_ left: Self, _ right: Self, _ work: (Double, Double) -> Double) -> Self {
+        let count = max(left.values.count, right.values.count)
+        return Heights(values: (0..<count).map { work($0 < left.values.count ? left.values[$0] : 0, $0 < right.values.count ? right.values[$0] : 0) })
+    }
+    static func + (left: Self, right: Self) -> Self { join(left, right, +) }
+    static func - (left: Self, right: Self) -> Self { join(left, right, -) }
+    mutating func scale(by factor: Double) { values = values.map { $0 * factor } }
+    var magnitudeSquared: Double { values.reduce(0) { $0 + $1 * $1 } }
+}
+
+extension Path {
+    /// Fritsch–Carlson interpolation. Never overshoots, so no peak is higher than what was measured.
+    nonisolated static func monotone(_ points: [CGPoint]) -> Path {
+        var path = Path()
+        guard let first = points.first else { return path }
+        path.move(to: first)
+        guard points.count > 2 else {
+            points.dropFirst().forEach { path.addLine(to: $0) }
+            return path
+        }
+        let slopes = zip(points, points.dropFirst()).map { ($1.y - $0.y) / max($1.x - $0.x, .ulpOfOne) }
+        var tangents = [slopes[0]]
+        for index in 1..<slopes.count {
+            let left = slopes[index - 1], right = slopes[index]
+            tangents.append(left * right <= 0 ? 0 : 2 * left * right / (left + right))
+        }
+        tangents.append(slopes[slopes.count - 1])
+        for index in 0..<slopes.count {
+            let from = points[index], to = points[index + 1], third = (to.x - from.x) / 3
+            path.addCurve(to: to, control1: CGPoint(x: from.x + third, y: from.y + tangents[index] * third),
+                          control2: CGPoint(x: to.x - third, y: to.y - tangents[index + 1] * third))
+        }
+        return path
+    }
+}
+
+/// Black ground with a white edge.
+private struct Ground: View, Animatable {
+    var heights: Heights
+    var known: [Bool]
+    var growth: Double
+    var animatableData: AnimatablePair<Heights, Double> {
+        get { AnimatablePair(heights, growth) }
+        set { heights = newValue.first; growth = newValue.second }
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            let points = heights.values.enumerated().map { HorizonHero<EmptyView>.point(Double($0) / Double(max(heights.values.count - 1, 1)), $1 * growth, width: size.width) }
+            guard points.count == known.count else { return }
+            var body = Path.monotone(points)
+            body.addLine(to: CGPoint(x: size.width, y: size.height))
+            body.addLine(to: CGPoint(x: 0, y: size.height))
+            context.fill(body, with: .color(.black))
+            // Only what was measured gets a line, so gaps stay visible.
+            var start: Int?
+            for index in 0...known.count {
+                let isKnown = index < known.count && known[index]
+                if isKnown, start == nil { start = index }
+                if !isKnown, let first = start {
+                    context.stroke(.monotone(Array(points[first..<index])), with: .color(.ink), style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+                    start = nil
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The light of your state ends where your day begins. Scrolling lifts the day in front of the number.
+struct HorizonHero<Title: View>: View {
+    var line: DayLine
+    var level: Level
+    var score: Int?
+    var nights: Int?
+    var rise: Double
+    var beat: Date?
+    var isMoving: Bool
+    var read: (Double) -> (when: String, what: String)
+    @ViewBuilder var title: Title
+    @State private var scrub: Double?
+    @State private var width: CGFloat = 393
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static var height: CGFloat { 488 }
+    static func point(_ x: Double, _ height: Double, width: CGFloat) -> CGPoint { CGPoint(x: width * x, y: 454 - 120 * height) }
+
+    var body: some View {
+        let still = reduceMotion
+        ZStack(alignment: .topLeading) {
+            Aura(level: level, amount: (0.62 + 0.38 * Double(score ?? 0) / 100) * rise, beat: beat, isMoving: isMoving).frame(height: 560)
+                .visualEffect { content, proxy in content.offset(y: still ? 0 : -proxy.frame(in: .scrollView).minY) }
+            VStack(alignment: .leading, spacing: 0) {
+                heading.frame(height: 58, alignment: .bottomLeading)
+                    // Makes room for the buttons before it reaches them.
+                    .visualEffect { content, proxy in content.opacity(still ? 1 : 1 - max(0, min((108 - proxy.frame(in: .scrollView).minY) / 34, 1))) }
+                number
+            }
+            .padding(.horizontal, 20).padding(.top, 108)
+            .visualEffect { content, proxy in
+                let y = proxy.frame(in: .scrollView).minY
+                return content.offset(y: still ? 0 : y > 0 ? -y * 0.7 : -y * 0.8)
+            }
+            Ground(heights: Heights(values: line.heights), known: line.known, growth: rise)
+            if !line.isEmpty { dot }
+            ForEach(line.marks, id: \.x) { mark in
+                Text(mark.text).font(.label).monospacedDigit().foregroundStyle(Color.faint).fixedSize().position(x: width * mark.x, y: Self.height - 14)
+            }
+            .accessibilityHidden(true)
+        }
+        .frame(height: Self.height, alignment: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .contentShape(Rectangle())
+        .gesture(HorizontalPan(isEnabled: !line.isEmpty) { x in scrub = min(max(x / width, 0), line.until) } onEnd: { withAnimation(.easeOut(duration: 0.2)) { scrub = nil } })
+        .sensoryFeedback(.selection, trigger: scrub.map { Int($0 * 72) }) { $0 != nil && $1 != nil }
+    }
+
+    private var dot: some View {
+        let x = scrub ?? line.until, spot = Self.point(x, line.height(at: x), width: width)
+        return ZStack {
+            if scrub != nil { Rectangle().fill(Color.white.opacity(0.5)).frame(width: 1, height: Self.height - 30 - spot.y).offset(y: (Self.height - 30 - spot.y) / 2) }
+            BeatDot(beat: beat, size: 11)
+        }
+        .position(x: min(max(spot.x, 10), width - 10), y: spot.y)
+        .opacity(rise > 0.98 ? 1 : 0)
+        .allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var heading: some View {
+        if let scrub {
+            let reading = read(scrub)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(reading.when).font(.headline).foregroundStyle(Color.ink.opacity(0.85))
+                Text(reading.what).font(.title.weight(.bold))
+            }
+            .monospacedDigit()
+        } else {
+            title
+        }
+    }
+
+    private var number: some View {
+        ScoreNumber(score: score, nights: nights, rise: rise, size: 176)
+            .padding(.top, 14)
+            .opacity(scrub == nil ? 1 : 0.3)
+            .animation(.easeOut(duration: 0.2), value: scrub == nil)
+    }
+}
+
+/// The number of the day, or how many nights are still missing.
+struct ScoreNumber: View {
+    var score: Int?
+    var nights: Int?
+    var rise = 1.0
+    var size: CGFloat
+
+    var body: some View {
+        let size = score == 100 ? size * 0.86 : size
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            // The wide space keeps the tight tracking from cutting into the last digit. The negative padding takes it back.
+            if let score {
+                Text("\(Int((Double(score) * rise).rounded()))\u{2005}").font(.number(size)).tracking(-size * 0.052).padding(.trailing, -size * 0.17)
+                    .contentTransition(.numericText(value: Double(score) * rise))
+                Text("%").font(.number(size * 0.3)).opacity(0.82).padding(.leading, 4)
+            } else if let nights {
+                Text("\(nights)\u{2005}").font(.number(size)).tracking(-size * 0.052).padding(.trailing, -size * 0.17)
+                Text("von \(Recovery.nightsNeeded + 1) Nächten").font(.title2.weight(.bold)).opacity(0.82).padding(.leading, 6)
+            }
+        }
+        .lineLimit(1)
+        // The digits themselves are what counts, not the room above and below them.
+        .frame(height: size * 0.73, alignment: .center)
+        .dynamicTypeSize(.large)
+    }
+}

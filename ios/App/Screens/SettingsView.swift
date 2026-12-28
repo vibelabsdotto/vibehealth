@@ -13,6 +13,7 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 strap
+                Section("Heute") { LookPicker(level: Level(model.day(model.currentKey).score), score: model.day(model.currentKey).score) }
                 Section {
                     Toggle("Stimmung festhalten", isOn: $model.isMoodEnabled.animation()).tint(Color(hex: 0x1FB457))
                 } footer: {

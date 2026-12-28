@@ -63,7 +63,7 @@ struct CheckIn: View {
 
     var body: some View {
         let moods = model.moods(on: key)
-        Card {
+        Block {
             Text("Stimmung").font(.headline).padding(.bottom, moods.isEmpty ? 0 : 4)
             Rows {
                 ForEach(moods) { mood in Button { edited = mood } label: { MoodLine(mood: mood) }.buttonStyle(.quiet) }

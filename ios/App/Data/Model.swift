@@ -149,6 +149,8 @@ nonisolated struct Curve: Codable, Sendable, Equatable {
     var values: [UInt8] = []
 
     var isEmpty: Bool { !values.contains { $0 > 0 } }
+    /// Enough to draw a day. A few stray minutes say nothing about it.
+    var tellsADay: Bool { values.count { $0 > 0 } >= 6 }
     var end: Date { start.addingTimeInterval(Double(values.count) * Self.step) }
 
     func rate(at date: Date) -> Int? {

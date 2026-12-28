@@ -3,7 +3,7 @@ import Foundation
 
 /// Launch arguments such as `-scenario noBluetooth` open the app in a state that is hard to reach by hand.
 enum Scenario: String {
-    case clear, haze, overcast, today, fresh, firstNights, noNight, noBluetooth, denied, away, shared, notFound, refused, receiving, syncFailed, server, setup
+    case clear, haze, overcast, today, fresh, firstNights, noNight, noBluetooth, denied, away, shared, notFound, refused, imported, receiving, syncFailed, server, setup
 
     static var fromArguments: Scenario? { UserDefaults.standard.string(forKey: "scenario").flatMap(Scenario.init) }
 
@@ -38,6 +38,22 @@ enum Scenario: String {
             if self == .server { defaults.set(true, forKey: "setup") }
             return AppModel(source: .strap, store: store, link: SimulatedLink(behavior: behavior, world: world), defaults: defaults,
                             server: ServerSync(isAvailable: true, defaults: defaults))
+        case .imported:
+            // Only what a WHOOP account hands out: no pulse over the day, no course of the night.
+            behavior.isInRange = false
+            guard let model = try? await Host.sample(world: world, days: 0, behavior: behavior), let store = try? Store.onDisk(named: "sample") else { return nil }
+            let days = world.history(days: days, until: .now).days.map { day in
+                var day = day
+                day.origin = .whoop
+                day.curve.values = []
+                if let night = day.night {
+                    day.night?.totals = [Stage.awake, .rem, .light, .deep].map(night.minutes)
+                    day.night?.spans = []
+                }
+                return day
+            }
+            try? await store.save(days: days, sent: true)
+            return model
         case .noNight:
             return try? await Host.sample(world: world, days: 0, behavior: behavior)
         default:
