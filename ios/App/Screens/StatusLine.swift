@@ -18,7 +18,6 @@ struct StatusLine: View {
             .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48)
             .background(Color.card, in: .rect(cornerRadius: 16))
             .transition(.opacity)
-            .animation(.default, value: notice.text)
         }
     }
 

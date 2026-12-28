@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First contact: the light is grey, finds your pulse, then takes your colour.
+/// First contact: a promise, a quiet search, and then your own pulse on the horizon.
 struct OnboardingView: View {
     let model: AppModel
     let host: Host
@@ -30,9 +30,8 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, 24).padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-        .background { Aura(level: hasPulse ? .lockedIn : .unknown, amount: amount, beat: model.lastHeartbeat).ignoresSafeArea() }
+        .background { OpeningHorizon(stage: stage, beat: model.lastHeartbeat, ground: ground) }
         .animation(.easeInOut(duration: 0.4), value: step)
-        .animation(.easeInOut(duration: 1.1), value: amount)
         .animation(.easeInOut(duration: 0.6), value: model.heartbeat == nil)
         .environment(\.level, hasPulse ? .lockedIn : .unknown)
         .foregroundStyle(Color.ink)
@@ -40,7 +39,22 @@ struct OnboardingView: View {
     }
 
     private var hasPulse: Bool { model.phase == .connected && model.lastHeartbeat != nil }
-    private var amount: Double { step == .welcome ? 0.35 : hasPulse ? 0.75 : 0.2 }
+    private var stage: OpeningHorizon.Stage {
+        switch step {
+        case .welcome: .promise
+        case .pairing: hasPulse ? .live : .searching
+        case .mood, .server: hasPulse ? .live : .quiet
+        }
+    }
+
+    private var ground: Double {
+        switch step {
+        case .welcome: 0.50
+        case .pairing: hasPulse ? 0.40 : 0.50
+        case .mood: 0.17
+        case .server: 0.42
+        }
+    }
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -159,8 +173,8 @@ struct PairingSteps: View {
 
     private func message(_ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.title.weight(.bold))
-            Text(text).font(.body).foregroundStyle(Color.ink.opacity(0.8))
+            Text(title).font(.title.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+            Text(text).font(.body).foregroundStyle(Color.ink.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
         }
         .transition(.opacity)
     }
