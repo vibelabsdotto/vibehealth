@@ -50,6 +50,13 @@ nonisolated final class Store: Sendable {
         migrator.registerMigration("3") { db in
             try db.execute(sql: "ALTER TABLE mood ADD COLUMN gratitude TEXT;")
         }
+        migrator.registerMigration("4") { db in
+            // Temperatures so far came from a field that holds something else.
+            try db.execute(sql: """
+                ALTER TABLE sample ADD COLUMN steps INTEGER; ALTER TABLE minute ADD COLUMN steps INTEGER;
+                UPDATE sample SET temperature = NULL;
+                """)
+        }
         return migrator
     }
 
@@ -58,12 +65,12 @@ nonisolated final class Store: Sendable {
     func save(samples: [Sample], unknown: [Frame]) async throws {
         try await database.write { db in
             let statement = try db.makeStatement(sql: """
-                INSERT INTO sample (time, rate, rr, x, y, z, worn, temperature, red, infrared) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO sample (time, rate, rr, x, y, z, worn, temperature, red, infrared, steps) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (time) DO UPDATE SET
                   rate = COALESCE(excluded.rate, rate),
                   rr = CASE WHEN length(excluded.rr) > 0 THEN excluded.rr ELSE rr END,
                   x = excluded.x, y = excluded.y, z = excluded.z, worn = excluded.worn, temperature = excluded.temperature,
-                  red = excluded.red, infrared = excluded.infrared
+                  red = excluded.red, infrared = excluded.infrared, steps = excluded.steps
                 """)
             for sample in samples { try statement.execute(arguments: sample.arguments) }
             for frame in unknown {
@@ -80,7 +87,7 @@ nonisolated final class Store: Sendable {
     func save(live samples: [Sample]) async throws {
         try await database.write { db in
             let statement = try db.makeStatement(sql: """
-                INSERT INTO sample (time, rate, rr, x, y, z, worn, temperature, red, infrared) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO sample (time, rate, rr, x, y, z, worn, temperature, red, infrared, steps) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (time) DO UPDATE SET rate = COALESCE(rate, excluded.rate),
                   rr = CASE WHEN length(rr) > 0 THEN rr ELSE excluded.rr END
                 """)
@@ -91,11 +98,11 @@ nonisolated final class Store: Sendable {
 
     private static func summarize(_ db: Database, from first: Int, through last: Int) throws {
         try db.execute(sql: """
-            INSERT INTO minute (time, rate, low, high, motion)
-            SELECT time / 60 * 60, AVG(rate), MIN(rate), MAX(rate), COALESCE(MAX(z) - MIN(z), 0)
+            INSERT INTO minute (time, rate, low, high, motion, steps)
+            SELECT time / 60 * 60, AVG(rate), MIN(rate), MAX(rate), COALESCE(MAX(z) - MIN(z), 0), MAX(steps)
             FROM sample WHERE time >= ? AND time < ? AND rate IS NOT NULL AND worn = 1 GROUP BY time / 60
             ON CONFLICT (time) DO UPDATE SET rate = excluded.rate, low = excluded.low, high = excluded.high,
-              motion = excluded.motion, sent = 0
+              motion = excluded.motion, steps = COALESCE(excluded.steps, steps), sent = 0
             """, arguments: [first / 60 * 60, last / 60 * 60 + 60])
     }
 
@@ -123,6 +130,18 @@ nonisolated final class Store: Sendable {
             for minute in minutes {
                 try statement.execute(arguments: [minute.time, minute.rate, minute.low, minute.high, minute.motion, sent])
             }
+        }
+    }
+
+    /// Steps the strap has counted in this time. The counter runs on through gaps, and a step down means it began anew.
+    func steps(in range: Range<Int>) async throws -> Int? {
+        try await database.read { db in
+            try Int.fetchOne(db, sql: """
+                SELECT SUM(MAX(steps - before, 0)) FROM (
+                  SELECT time, steps, LAG(steps) OVER (ORDER BY time) AS before FROM minute
+                  WHERE time >= ? AND time < ? AND steps IS NOT NULL
+                ) WHERE time >= ? AND before IS NOT NULL
+                """, arguments: [range.lowerBound - 86400, range.upperBound, range.lowerBound])
         }
     }
 
@@ -246,7 +265,7 @@ nonisolated final class Store: Sendable {
 nonisolated extension Sample {
     fileprivate var arguments: StatementArguments {
         let intervals = Data(rr.flatMap { UInt16(clamping: $0).littleEndianBytes })
-        return [time, heartRate, intervals, gravity?.x, gravity?.y, gravity?.z, worn, skinTemperatureRaw, redRaw, infraredRaw]
+        return [time, heartRate, intervals, gravity?.x, gravity?.y, gravity?.z, worn, skinTemperatureRaw, redRaw, infraredRaw, stepCounter]
     }
 
     fileprivate init(row: Row) {
@@ -257,7 +276,7 @@ nonisolated extension Sample {
         }
         self.init(time: row["time"], heartRate: row["rate"],
                   rr: stride(from: 0, to: bytes.count - 1, by: 2).map { Int(bytes[$0]) | Int(bytes[$0 + 1]) << 8 },
-                  gravity: gravity, worn: row["worn"], skinTemperatureRaw: row["temperature"], redRaw: row["red"], infraredRaw: row["infrared"])
+                  gravity: gravity, worn: row["worn"], skinTemperatureRaw: row["temperature"], stepCounter: row["steps"], redRaw: row["red"], infraredRaw: row["infrared"])
     }
 }
 

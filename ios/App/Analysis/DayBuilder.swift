@@ -34,8 +34,7 @@ nonisolated enum DayBuilder {
         day.hrv = Statistics.mean(windows.compactMap(Vitals.rmssd))
         day.respiration = Statistics.median(windows.compactMap(Vitals.respiration))
         day.restingRate = Vitals.restingRate(asleep)
-        // Readings off the wrist sit at the bottom of the scale, a charging strap at its end.
-        day.skinRaw = Statistics.median(asleep.compactMap { $0.worn ? $0.skinTemperatureRaw : nil }.filter { (550...2040).contains($0) }.map(Double.init))
+        day.skinRaw = Statistics.median(asleep.compactMap { $0.worn ? $0.skinTemperatureRaw : nil }.map(Double.init).filter(plausibleSkin.contains))
     }
 
     /// Everything that depends on the night, the baseline and the hours since waking up.
@@ -90,13 +89,16 @@ nonisolated enum DayBuilder {
         day.stress = Statistics.mean(Stress.levels(day).compactMap(\.level))
     }
 
-    /// WHOOP reports degrees, the strap a bare sensor value with roughly 0.05 °C per step. Either way only the change matters.
+    /// A strap on the table or on its charger reads something else. So do nights of early builds, which looked at the wrong field.
+    private static let plausibleSkin = 280.0...400.0
+
+    /// WHOOP reports degrees, the strap a bare sensor value of about a tenth of a degree per step. Either way only the change matters.
     private static func skinDeviation(_ day: Day, recent: [Day]) -> Double? {
         func change(_ value: Double?, _ past: [Double]) -> Double? {
             guard let value, past.count >= Recovery.nightsNeeded, let usual = Statistics.median(past) else { return nil }
             return value - usual
         }
-        return change(day.skinTemperature, recent.compactMap(\.skinTemperature)) ?? change(day.skinRaw, recent.compactMap(\.skinRaw)).map { $0 * 0.05 }
+        return change(day.skinTemperature, recent.compactMap(\.skinTemperature)) ?? change(day.skinRaw, recent.compactMap(\.skinRaw).filter(plausibleSkin.contains)).map { $0 * 0.1 }
     }
 
     /// Ten-minute medians on a five-minute grid: calm enough to be a landscape, true enough to be a chart.

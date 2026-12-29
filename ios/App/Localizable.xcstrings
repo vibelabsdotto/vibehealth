@@ -1134,6 +1134,16 @@
         }
       }
     },
+    "Dein Band zählt mit und liegt dabei meist etwas zu hoch, darum rechnet die App rund ein Sechstel herunter. Hat dein iPhone mehr gezählt, gilt das iPhone.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your strap counts along and usually reads a little high, so the app takes off about a sixth. If your iPhone counted more, the iPhone wins."
+          }
+        }
+      }
+    },
     "Dein Band überträgt": {
       "localizations": {
         "en": {
@@ -2140,16 +2150,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weight"
-          }
-        }
-      }
-    },
-    "Gezählt vom iPhone. Das WHOOP 4.0 gibt seine Schritte nicht über Bluetooth heraus.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Counted by your iPhone. The WHOOP 4.0 does not share its steps over Bluetooth."
           }
         }
       }
@@ -4620,6 +4620,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back to the default address"
+          }
+        }
+      }
+    },
+    "Zähler im Band": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counter in the strap"
+          }
+        }
+      }
+    },
+    "Zähler im iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counter in the iPhone"
           }
         }
       }

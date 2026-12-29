@@ -27,7 +27,15 @@ private struct MetricPage: View {
             if metric == .skin, let absolute = day.skinTemperature {
                 Card { FactRow(title: "Gemessen", value: Words.number(absolute, digits: 1), unit: "°C") }
             }
-            if metric == .steps, value == nil { StepsButton(model: model) }
+            if metric == .steps {
+                if value == nil || day.bandSteps != nil && day.phoneSteps == nil, model.source == .strap { StepsButton(model: model) }
+                if day.bandSteps != nil || day.phoneSteps != nil {
+                    Card {
+                        if let band = day.bandSteps { FactRow(title: "Zähler im Band", value: metric.text(Double(band)), unit: nil) }
+                        if let phone = day.phoneSteps { FactRow(title: "Zähler im iPhone", value: metric.text(Double(phone)), unit: nil) }
+                    }
+                }
+            }
             if metric == .energy || metric == .vo2max, value == nil { NavigationLink("Körperdaten eintragen") { BodyForm(model: model) }.buttonStyle(.prominent) }
             ComparisonCard(model: model, metric: metric, key: key)
             if let value, let usual {

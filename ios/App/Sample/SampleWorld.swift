@@ -149,8 +149,10 @@ nonisolated struct SampleWorld: Sendable {
             known.hrv = plan.hrv
             known.restingRate = plan.resting
             known.respiration = 14.6 + 0.5 * random.normal()
-            known.skinRaw = 900 + 5 * random.normal() - 90 * log(plan.hrv / 64)
+            known.skinRaw = 334 + 2.5 * random.normal() - 45 * log(plan.hrv / 64)
             known.steps = max(1200, Int((7600 + 2600 * random.normal()) * end.timeIntervalSince(plan.night.end).clamped(to: 0...54000) / 54000))
+            known.bandSteps = known.steps.map { Int(Double($0) * 1.21) }
+            known.phoneSteps = known.steps.map { Int(Double($0) * 0.84) }
             DayBuilder.finish(&known, minutes: dayMinutes, nextNight: next.night.start, recent: days.suffix(30).reversed(),
                               body: body, now: end)
             days.append(known)

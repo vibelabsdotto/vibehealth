@@ -63,6 +63,9 @@ nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
     /// Whole-day energy in kcal.
     var energy: Double?
     var steps: Int?
+    /// What the two counters say on their own. `steps` is what becomes of them.
+    var bandSteps: Int?
+    var phoneSteps: Int?
     /// 0 is calm, 3 is high. Average of the waking hours without activities.
     var stress: Double?
     var averageRate: Double?
@@ -78,6 +81,16 @@ nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
 
     var id: DayKey { key }
     var isEmpty: Bool { night == nil && curve.isEmpty && strain == nil }
+
+    /// Against steps counted by hand the strap was a good fifth too high (OpenStrap, 2026). The iPhone misses every step without it.
+    /// So the strap is brought down first, and then the higher count is the truer one.
+    mutating func countSteps(band: Int? = nil, phone: Int? = nil) {
+        // Until now the iPhone was the only source.
+        if bandSteps == nil, phoneSteps == nil { phoneSteps = steps }
+        if let band { bandSteps = band }
+        if let phone { phoneSteps = phone }
+        steps = [bandSteps.map { Int((Double($0) / 1.21).rounded()) }, phoneSteps].compactMap(\.self).max()
+    }
 }
 
 /// Minutes of sleep the night should have had.

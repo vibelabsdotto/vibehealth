@@ -58,7 +58,7 @@ targets:
         UIBackgroundModes: [bluetooth-central, fetch, processing]
         BGTaskSchedulerPermittedIdentifiers: [to.vibelabs.vibehealth.refresh]
         NSBluetoothAlwaysUsageDescription: VibeHealth liest dein WHOOP 4.0 direkt über Bluetooth aus.
-        NSMotionUsageDescription: VibeHealth zählt deine Schritte mit dem iPhone, weil das Band sie nicht herausgibt.
+        NSMotionUsageDescription: VibeHealth vergleicht die Schritte deines Bands mit denen deines iPhones.
         UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:

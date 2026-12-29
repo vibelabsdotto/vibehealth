@@ -32,7 +32,7 @@ import Testing
     }
 
     @Test func historyRecordRoundTrip() {
-        let sample = Sample(time: 1_798_000_000, heartRate: 58, rr: [1030, 1051], gravity: SIMD3(0.1, 0.2, 0.97), skinTemperatureRaw: 812, redRaw: 0, infraredRaw: 0)
+        let sample = Sample(time: 1_798_000_000, heartRate: 58, rr: [1030, 1051], gravity: SIMD3(0.1, 0.2, 0.97), skinTemperatureRaw: 331, stepCounter: 5210, redRaw: 0, infraredRaw: 0)
         guard case let .sample(decoded) = HistoryRecord(SimulatedLink.record(sample)) else { Issue.record("not decoded"); return }
         #expect(decoded == sample)
     }

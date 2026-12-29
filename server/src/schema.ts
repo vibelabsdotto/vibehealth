@@ -34,6 +34,9 @@ export const daySchema = z.object({
   consistency: z.number().min(0).max(100).optional(),
   energy: z.number().min(0).optional(),
   steps: z.number().int().min(0).optional(),
+  /** The two counters behind `steps`, as they are. */
+  bandSteps: z.number().int().min(0).optional(),
+  phoneSteps: z.number().int().min(0).optional(),
   stress: z.number().min(0).max(3).optional(),
   averageRate: z.number().optional(),
   peakRate: z.number().optional(),

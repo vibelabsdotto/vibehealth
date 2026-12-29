@@ -122,7 +122,7 @@ nonisolated enum Metric: String, CaseIterable, Identifiable, Hashable, Sendable 
         case .debt: String(localized: "Fehlender Schlaf der Nacht davor, der deinen Bedarf erhöht.")
         case .strain: String(localized: "Von 0 bis 21: wie stark Herz und Kreislauf über den Tag gefordert waren. Die Skala ist logarithmisch, die letzten Punkte sind die schwersten.")
         case .energy: String(localized: "Gesamtverbrauch des Tages aus Grundumsatz und Puls. Dafür braucht die App Gewicht, Größe, Alter und Geschlecht.")
-        case .steps: String(localized: "Gezählt vom iPhone. Das WHOOP 4.0 gibt seine Schritte nicht über Bluetooth heraus.")
+        case .steps: String(localized: "Dein Band zählt mit und liegt dabei meist etwas zu hoch, darum rechnet die App rund ein Sechstel herunter. Hat dein iPhone mehr gezählt, gilt das iPhone.")
         }
     }
 

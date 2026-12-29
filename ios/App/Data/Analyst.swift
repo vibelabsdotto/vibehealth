@@ -41,6 +41,8 @@ actor Analyst {
                 let minutes = try await store.minutes(in: begin..<(begin + 86400))
                 DayBuilder.finish(&day, minutes: minutes, nextNight: days[key.advanced(by: 1)]?.night?.start,
                                   recent: recent, body: body, now: now)
+                let midnight = Int(key.date.timeIntervalSince1970), next = Int(key.advanced(by: 1).date.timeIntervalSince1970)
+                if let counted = try await store.steps(in: midnight..<next) { day.countSteps(band: counted) }
                 days[key] = day
                 changed.append(day)
             }

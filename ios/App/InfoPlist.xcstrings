@@ -2,7 +2,7 @@
   "sourceLanguage" : "de",
   "strings" : {
     "NSBluetoothAlwaysUsageDescription" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "VibeHealth reads your WHOOP 4.0 directly over Bluetooth." } } } },
-    "NSMotionUsageDescription" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "VibeHealth counts your steps with your iPhone, because the strap does not share them." } } } }
+    "NSMotionUsageDescription" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "VibeHealth compares your strap's steps with your iPhone's." } } } }
   },
   "version" : "1.0"
 }

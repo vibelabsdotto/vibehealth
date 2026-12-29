@@ -46,7 +46,10 @@ nonisolated struct Sample: Sendable, Equatable {
     var rr: [Int] = []
     var gravity: SIMD3<Float>?
     var worn = true
+    /// Tenths of a degree, most likely. Only the difference to other nights is used.
     var skinTemperatureRaw: Int?
+    /// The strap's own running count since some unknown moment. Only differences mean anything.
+    var stepCounter: Int?
     /// Raw light values of the pulse oximeter. Kept because the strap forgets them; there is no public formula for a percentage.
     var redRaw: Int?
     var infraredRaw: Int?
@@ -78,7 +81,8 @@ nonisolated enum HistoryRecord: Sendable {
             sample.rr = (0..<Int(min(count, 5))).compactMap { frame.u16(23 + 2 * $0) }.map(Int.init).filter { $0 > 0 }
             sample.gravity = gravity(frame.f32(40), frame.f32(44), frame.f32(48))
             sample.worn = contact != 0
-            sample.skinTemperatureRaw = frame.u16(72).map(Int.init)
+            sample.skinTemperatureRaw = frame.u16(76).map(Int.init)
+            sample.stepCounter = frame.u32(92).map(Int.init).flatMap { $0 < 1_000_000 ? $0 : nil }
             sample.redRaw = frame.u16(68).map(Int.init)
             sample.infraredRaw = frame.u16(70).map(Int.init)
             return sample

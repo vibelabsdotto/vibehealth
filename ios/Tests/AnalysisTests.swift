@@ -62,6 +62,29 @@ import Testing
         }
     }
 
+    @Test func stepsComeFromDifferences() async throws {
+        let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite")
+        let midnight = 1_798_000_020
+        // Before midnight, two walks with a gap between them, then the counter begins anew.
+        let counts = [(-300, 5000), (-60, 5040), (60, 5100), (120, 5150), (7200, 5900), (7260, 20), (7320, 80)]
+        try await store.save(samples: counts.map { Sample(time: midnight + $0.0, heartRate: 70, stepCounter: $0.1) }, unknown: [])
+        #expect(try await store.steps(in: midnight..<midnight + 86400) == 60 + 50 + 750 + 60)
+        #expect(try await store.steps(in: midnight - 172_800..<midnight - 86400) == nil)
+        try await store.save(live: [Sample(time: midnight + 7325, heartRate: 71)])
+        #expect(try await store.steps(in: midnight..<midnight + 86400) == 920)
+    }
+
+    @Test func higherOfBothCountersWins() {
+        var day = Day(key: key)
+        day.steps = 4000
+        day.countSteps(band: 605)
+        #expect(day.steps == 4000 && day.phoneSteps == 4000)
+        day.countSteps(band: 12_100)
+        #expect(day.steps == 10_000)
+        day.countSteps(phone: 11_000)
+        #expect(day.steps == 11_000)
+    }
+
     @Test func noNightWithoutWearing() {
         let still = (0..<40_000).map { Sample(time: 1_790_000_000 + $0, gravity: SIMD3(0, 0, 1), worn: false) }
         #expect(SleepAnalysis.night(in: still) == nil)

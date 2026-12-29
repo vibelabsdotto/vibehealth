@@ -134,6 +134,7 @@ Clients that only know a bearer token get a fixed key from the same page in the 
 VibeHealth would not exist without the people who worked out how the strap talks:
 
 - [NOOP](https://github.com/ryanbr/noop) and its contributors, for the open WHOOP companion app and the detailed protocol documentation this project relies on.
+- [OpenStrap](https://github.com/OpenStrap/protocol), for finding the step counter and the skin temperature in the strap's records.
 - [my-whoop](https://github.com/johnmiddleton12/my-whoop) by johnmiddleton12, for the original WHOOP 4.0 Bluetooth work that NOOP builds on.
 
 VibeHealth is written from scratch. It uses the documented protocol facts, not NOOP's code, design or assets.

@@ -311,7 +311,7 @@ import SwiftUI
     /// Asks for permission the first time.
     func enableSteps() { Task { await loadSteps() } }
 
-    /// The strap keeps its step count to itself, the iPhone remembers the last seven days.
+    /// The iPhone remembers its steps of the last seven days.
     private func loadSteps() async {
         guard source == .strap, CMPedometer.isStepCountingAvailable() else { return }
         var counted: [(key: DayKey, steps: Int)] = []
@@ -323,8 +323,8 @@ import SwiftUI
         await settle()
         let changed = counted.compactMap { key, steps in
             var day = day(key)
-            guard day.steps != steps, day.origin == .strap, !day.isEmpty || key == .today else { return nil as Day? }
-            day.steps = steps
+            guard day.phoneSteps != steps, day.origin == .strap, !day.isEmpty || key == .today else { return nil as Day? }
+            day.countSteps(phone: steps)
             return day
         }
         if !changed.isEmpty { await keep(changed) }
