@@ -24,6 +24,8 @@ nonisolated enum StrapUpdate: Sendable {
     case charging(Bool)
     case worn(Bool)
     case doubleTap
+    /// A transfer has begun or ended, whatever it brought.
+    case transferring(Bool)
     /// History is arriving. `reached` is the newest second stored so far.
     case receiving(from: Date, reached: Date)
     /// The strap's memory begins long ago. Nothing is fetched until `decide` says what should happen to it.
@@ -53,7 +55,7 @@ actor StrapSession {
     private var sequence: UInt8 = 0
     private var hasChosen = false
 
-    private var isReceiving = false
+    private var isReceiving = false { didSet { if isReceiving != oldValue { output.yield(.transferring(isReceiving)) } } }
     private var pending: [HistoryRecord] = []
     /// The last transfer stopped inside a chunk. Its rest may still arrive and must not pass for a whole one.
     private var isTorn = false

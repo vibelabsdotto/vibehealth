@@ -39,6 +39,7 @@ import SwiftUI
     private let defaults: UserDefaults
     private var lastRefresh = Date.distantPast
     private var isForeground: Bool?
+    private var transferTime = UIBackgroundTaskIdentifier.invalid
     private var rebuild: Task<Void, Never>?
     private var waiting: (since: Date, until: Date?)?
 
@@ -232,6 +233,7 @@ import SwiftUI
             isWorn = worn
             if !worn { heartbeat = nil }
         case .doubleTap: break
+        case let .transferring(isRunning): keepAwake(isRunning)
         case let .receiving(from, reached):
             skipping = nil
             let isFirst = receiving == nil
@@ -266,6 +268,12 @@ import SwiftUI
             skipping = nil
             syncProblem = reason
         }
+    }
+
+    /// Between two packets iOS may put the app to sleep. The strap then waits for an answer and gives up, so a transfer asks for time.
+    private func keepAwake(_ isRunning: Bool) {
+        if transferTime != .invalid { UIApplication.shared.endBackgroundTask(transferTime) }
+        transferTime = isRunning ? UIApplication.shared.beginBackgroundTask { [weak self] in self?.keepAwake(false) } : .invalid
     }
 
     private func refreshLive() {
