@@ -15,8 +15,8 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
         var pace: Double = 0.02
         /// Seconds since the strap was put into a drawer. Its memory then holds that afternoon, a while off the wrist, and today.
         var drawer: TimeInterval?
-        /// Goes silent in the middle of the transfer.
-        var breaksOff = false
+        /// So many transfers go silent in the middle.
+        var stalls = 0
         /// The battery was empty. Without a clock the strap saves nothing, and it takes only the longer form of the command.
         var hasLostClock = false
     }
@@ -32,8 +32,10 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
     private var acknowledged = 0
     private var read = 0
     private var chunk = 0
+    private var sent = 0
     private var hasClock: Bool
     private var isSending = false
+    private var transfers = 0
     private var liveRate = true
     private var timer: DispatchSourceTimer?
 
@@ -59,7 +61,13 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
 
     func stopSearching() {}
     func connect(_ id: UUID) { after(0.8) { $0.attach() } }
-    func setLiveHeartRate(_ enabled: Bool) { queue.async { self.liveRate = enabled } }
+    func setLiveHeartRate(_ enabled: Bool) {
+        queue.async { [self] in
+            // The real strap falls silent when this happens during a transfer.
+            if enabled != liveRate { isSending = false }
+            liveRate = enabled
+        }
+    }
 
     func disconnect() {
         queue.async { self.timer?.cancel() }
@@ -93,6 +101,8 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
                 }
                 read = acknowledged
                 isSending = true
+                transfers += 1
+                sent = 0
                 marker(.start)
                 sendChunk()
             case .historyResult:
@@ -137,7 +147,8 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
     }
 
     private func sendChunk() {
-        guard isSending, !behavior.breaksOff || read == 0 else { return }
+        guard isSending, transfers > behavior.stalls || sent == 0 else { return }
+        sent += 1
         guard read < stored.count else {
             isSending = false
             return marker(.complete)

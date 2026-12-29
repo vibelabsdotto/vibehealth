@@ -1244,6 +1244,16 @@
         }
       }
     },
+    "Dein iPhone ist voll": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your iPhone is full"
+          }
+        }
+      }
+    },
     "Dein iPhone schickt Tageswerte, Puls pro Minute%@. Lesen kannst nur du und jede KI, die du selbst verbindest.": {
       "localizations": {
         "en": {
@@ -2814,6 +2824,16 @@
         }
       }
     },
+    "Mach etwas Platz, dann geht's von allein weiter. Dein Band merkt sich alles.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free up some space and it carries on by itself. Your strap remembers everything."
+          }
+        }
+      }
+    },
     "Maximalpuls": {
       "localizations": {
         "en": {
@@ -3044,16 +3064,6 @@
         }
       }
     },
-    "Nichts ging verloren.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing was lost."
-          }
-        }
-      }
-    },
     "Niedrig": {
       "localizations": {
         "en": {
@@ -3210,16 +3220,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not enough heart rate yet"
-          }
-        }
-      }
-    },
-    "Nochmal": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retry"
           }
         }
       }
@@ -4940,16 +4940,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Above target"
-          }
-        }
-      }
-    },
-    "Übertragung abgebrochen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transfer interrupted"
           }
         }
       }

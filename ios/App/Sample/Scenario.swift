@@ -3,7 +3,7 @@ import Foundation
 
 /// Launch arguments such as `-scenario noBluetooth` open the app in a state that is hard to reach by hand.
 enum Scenario: String {
-    case clear, haze, overcast, today, fresh, firstNights, noNight, noBluetooth, denied, away, shared, notFound, refused, imported, drawer, receiving, syncFailed, server, setup
+    case clear, haze, overcast, today, fresh, firstNights, noNight, noBluetooth, denied, away, shared, notFound, refused, imported, drawer, receiving, stalling, server, setup
 
     static var fromArguments: Scenario? { UserDefaults.standard.string(forKey: "scenario").flatMap(Scenario.init) }
 
@@ -20,7 +20,7 @@ enum Scenario: String {
         case .shared: behavior.isShared = true
         case .notFound: behavior.discovery = nil
         case .refused: behavior.refuses = true
-        case .syncFailed: behavior.breaksOff = true
+        case .stalling: behavior.stalls = 2
         case .receiving: behavior.backlog = 3 * 86400; behavior.pace = 0.05; days = 0
         default: break
         }

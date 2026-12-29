@@ -35,7 +35,10 @@ nonisolated enum StrapUpdate: Sendable {
     case synced(records: Int)
     /// All old memory has been fetched.
     case caughtUp
-    case syncFailed(String)
+    /// The strap went silent in the middle. It has already been asked again.
+    case stalled
+    /// The iPhone could not store what arrived. The strap keeps it.
+    case storageFull
     /// False when the strap reports that it writes nothing to its memory.
     case saving(Bool)
     /// One line for the strap's diary. Never holds measurements.
@@ -57,7 +60,8 @@ actor StrapSession {
     private var sequence: UInt8 = 0
     private var hasChosen = false
 
-    private var isReceiving = false { didSet { if isReceiving != oldValue { output.yield(.transferring(isReceiving)) } } }
+    /// Every new attempt counts as a beginning, because each one needs its own time in the background.
+    private var isReceiving = false { didSet { if isReceiving || oldValue { output.yield(.transferring(isReceiving)) } } }
     private var pending: [HistoryRecord] = []
     /// The last transfer stopped inside a chunk. Its rest may still arrive and must not pass for a whole one.
     private var isTorn = false
@@ -75,6 +79,9 @@ actor StrapSession {
     /// Records from before this moment are not wanted. `nil` while nobody has decided, the distant past to fetch everything.
     private var wantedFrom: Date?
     private var isHeld = false
+    /// Transfers in a row that went silent.
+    private var stalls = 0
+    private let patience: TimeInterval
     /// Transfers in a row that brought nothing at all.
     private var emptyTransfers = 0
     /// True once the strap's own memory has brought current heart rate. Until then the live stream is the only source.
@@ -93,10 +100,11 @@ actor StrapSession {
     /// Older than this means the strap lay in a drawer, not that its owner was away for a few days.
     static let oldAfter: TimeInterval = 7 * 86400
 
-    init(link: any StrapLink, store: Store, wantedFrom: Date? = nil, clock: @escaping @Sendable () -> Date = { .now }) {
+    init(link: any StrapLink, store: Store, wantedFrom: Date? = nil, patience: TimeInterval = 20, clock: @escaping @Sendable () -> Date = { .now }) {
         self.link = link
         self.store = store
         self.wantedFrom = wantedFrom
+        self.patience = patience
         self.clock = clock
         (updates, output) = AsyncStream.makeStream()
     }
@@ -180,7 +188,8 @@ actor StrapSession {
     func setWatched(_ watched: Bool) { isWatched = watched }
 
     /// In the background the per-second stream would keep the phone awake for nothing, unless it is the only source.
-    private func chooseSource() { link.setLiveHeartRate(isForeground || !historyDelivers) }
+    /// Switched in the middle of a transfer, the strap stops sending, so that waits for the end.
+    private func chooseSource() { if !isReceiving { link.setLiveHeartRate(isForeground || !historyDelivers) } }
 
     // MARK: Events
 
@@ -212,6 +221,8 @@ actor StrapSession {
         isTorn = false
         isReceiving = false
         isHeld = false
+        stalls = 0
+        chooseSource()
         if stage != .offline { note("disconnected") }
         stage = .offline
         bondTimeout?.cancel()
@@ -296,16 +307,22 @@ actor StrapSession {
         watchdog?.cancel()
         watchdog = Task {
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(15))
+                try? await Task.sleep(for: .seconds(patience / 4))
                 guard !Task.isCancelled, isReceiving else { return }
-                if clock().timeIntervalSince(lastActivity) > 60 {
-                    note("silent after \(chunks) chunks")
-                    stopHistory()
-                    output.yield(.syncFailed("Das Band hat aufgehört zu senden."))
-                    return
-                }
+                // A strap that needs longer gets longer, up to two minutes.
+                if clock().timeIntervalSince(lastActivity) > min(patience * Double(stalls + 1), 120) { return askAgain() }
             }
         }
+    }
+
+    /// Nothing is lost when the strap goes silent. It still has everything that was not acknowledged.
+    private func askAgain() {
+        note("silent after \(chunks) chunks")
+        stalls += 1
+        if !pending.isEmpty { isTorn = true }
+        output.yield(.stalled)
+        send(.abortHistory, [0])
+        beginHistory()
     }
 
     private func stopHistory() {
@@ -315,6 +332,7 @@ actor StrapSession {
         guard isReceiving else { return }
         isReceiving = false
         send(.abortHistory, [0])
+        chooseSource()
     }
 
     // MARK: Old memory
@@ -367,8 +385,10 @@ actor StrapSession {
                 }
             }
             guard await commit() else {
-                isReceiving = false
-                output.yield(.syncFailed("Auf dem iPhone ist kein Platz mehr."))
+                stopHistory()
+                // Tries again in a minute.
+                lastSync = clock().addingTimeInterval(-14 * 60)
+                output.yield(.storageFull)
                 return
             }
             // Only now may the strap forget these records.
@@ -376,6 +396,7 @@ actor StrapSession {
         case .complete:
             guard await commit() else { return }
             isReceiving = false
+            stalls = 0
             watchdog?.cancel()
             let waited = clock().timeIntervalSince(lastSync)
             lastSync = clock()
@@ -385,7 +406,6 @@ actor StrapSession {
             if emptyTransfers > 1 {
                 // A worn strap always has something after a quarter of an hour. This one saves nothing, most likely for want of a valid clock.
                 historyDelivers = false
-                chooseSource()
                 setClock()
                 output.yield(.saving(false))
             } else if emptyTransfers == 0 { output.yield(.saving(true)) }
@@ -402,7 +422,7 @@ actor StrapSession {
                 wantedFrom = nil
                 output.yield(.caughtUp)
             }
-            if goesOn { beginHistory() }
+            if goesOn { beginHistory() } else { chooseSource() }
         }
     }
 
@@ -421,7 +441,6 @@ actor StrapSession {
         received += samples.count
         if !historyDelivers, let last = samples.last(where: { $0.heartRate != nil }), clock().timeIntervalSince1970 - Double(last.time) < 3600 {
             historyDelivers = true
-            chooseSource()
         }
         if let first = samples.first, let last = samples.last {
             let from = firstRecord ?? Date(timeIntervalSince1970: Double(first.time))

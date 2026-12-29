@@ -95,9 +95,9 @@ struct StatusLine: View {
                           progress: model.receivingProgress, action: stop)
         }
         if !model.isWorn { return Notice(symbol: "applewatch.slash", title: String(localized: "Du trägst dein Band gerade nicht"), text: last) }
-        if model.syncProblem != nil {
-            return Notice(symbol: "exclamationmark.arrow.circlepath", title: String(localized: "Übertragung abgebrochen"), text: String(localized: "Nichts ging verloren."),
-                          action: ("Nochmal", model.sync))
+        if model.isStorageFull {
+            return Notice(symbol: "exclamationmark.circle", title: String(localized: "Dein iPhone ist voll"),
+                          text: String(localized: "Mach etwas Platz, dann geht's von allein weiter. Dein Band merkt sich alles."))
         }
         if !model.isSaving {
             return Notice(symbol: "exclamationmark.circle", title: String(localized: "Dein Band speichert gerade nichts"),

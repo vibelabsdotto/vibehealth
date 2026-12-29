@@ -68,7 +68,7 @@ import Testing
         var records = 0
         for await update in session.updates {
             if case let .synced(count) = update { records = count; break }
-            if case let .syncFailed(reason) = update { Issue.record("\(reason)"); break }
+            if case .stalled = update { Issue.record("stalled"); break }
         }
         #expect((3595...3605).contains(records))
         let now = Int(Date.now.timeIntervalSince1970)
@@ -93,7 +93,7 @@ import Testing
                 #expect(try await store.samples(in: 0..<today).isEmpty)
                 await session.decide(wantedFrom: now)
             case .skipping: skipped = true
-            case let .syncFailed(reason): Issue.record("\(reason)")
+            case .stalled: Issue.record("stalled")
             default: break
             }
             if case .synced = update { break }
@@ -116,6 +116,40 @@ import Testing
             if case let .synced(count) = update { records = count; break }
         }
         #expect((295...310).contains(records))
+    }
+
+    /// Nobody has to press a button when the strap goes silent.
+    @Test(.timeLimit(.minutes(1))) func silentTransferIsRepeated() async throws {
+        let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite")
+        let session = StrapSession(link: SimulatedLink(behavior: .init(discovery: 0, backlog: 3600, pace: 0, stalls: 2)), store: store, patience: 0.4)
+        let run = Task { await session.run(known: SimulatedLink.id) }
+        defer { run.cancel() }
+        var stalls = 0
+        for await update in session.updates {
+            if case .stalled = update { stalls += 1 }
+            if case .synced = update { break }
+        }
+        #expect(stalls == 2)
+        let now = Int(Date.now.timeIntervalSince1970)
+        #expect((3595...3610).contains(try await store.samples(in: (now - 4000)..<(now + 10)).count))
+    }
+
+    /// Leaving the app switches the live pulse off, but only once the transfer is through.
+    @Test(.timeLimit(.minutes(1))) func leavingTheAppDoesNotStopATransfer() async throws {
+        let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite")
+        let session = StrapSession(link: SimulatedLink(behavior: .init(discovery: 0, backlog: 6000, pace: 0.1)), store: store)
+        let run = Task { await session.run(known: SimulatedLink.id) }
+        defer { run.cancel() }
+        var hasLeft = false
+        for await update in session.updates {
+            if case .receiving = update, !hasLeft {
+                hasLeft = true
+                await session.setForeground(false)
+            }
+            if case .stalled = update { Issue.record("stalled"); break }
+            if case .synced = update { break }
+        }
+        #expect(hasLeft)
     }
 
     /// Reading along shows what passes in both directions, but never the answer that holds the strap's keys.

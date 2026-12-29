@@ -26,7 +26,7 @@ import SwiftUI
     private(set) var oldMemory: Date?
     /// How far unwanted old records have passed by.
     private(set) var skipping: Date?
-    private(set) var syncProblem: String?
+    private(set) var isStorageFull = false
     /// False while the strap writes nothing to its memory. The live pulse is all there is then.
     private(set) var isSaving = true
     private(set) var lastSync: Date?
@@ -181,7 +181,7 @@ import SwiftUI
     func search() { startStrap(); Task { await session.search() } }
     func stopSearching() { Task { await session.stopSearching() } }
     func choose(_ id: UUID) { Task { await session.choose(id) } }
-    func sync() { syncProblem = nil; Task { await session.sync() } }
+    func sync() { Task { await session.sync() } }
     /// Fetch the strap's old memory after all, or let go of it for good and start with now.
     func decideOldMemory(fetch: Bool) {
         let from = fetch ? Date.distantPast : .now
@@ -267,7 +267,7 @@ import SwiftUI
             skipping = nil
             let from = receiving?.from ?? DayKey.today.date
             receiving = nil
-            syncProblem = nil
+            isStorageFull = false
             lastSync = .now
             defaults.set(lastSync, forKey: "lastSync")
             refresh(since: from)
@@ -276,10 +276,15 @@ import SwiftUI
                 await rebuild?.value
                 try? await store.dropExpiredSamples()
             }
-        case let .syncFailed(reason):
+        case .stalled:
+            // The next attempt begins later, so what this one brought is worked out now.
+            if let receiving { refresh(since: receiving.from) }
             receiving = nil
             skipping = nil
-            syncProblem = reason
+        case .storageFull:
+            receiving = nil
+            skipping = nil
+            isStorageFull = true
         }
     }
 
