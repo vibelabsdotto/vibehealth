@@ -2594,6 +2594,16 @@
         }
       }
     },
+    "Kommt mit der nächsten Nacht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comes with your next night"
+          }
+        }
+      }
+    },
     "Kopie auf dem Server löschen?": {
       "localizations": {
         "en": {
@@ -3234,16 +3244,6 @@
         }
       }
     },
-    "Nur aus dem WHOOP-Konto": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only from your WHOOP account"
-          }
-        }
-      }
-    },
     "Nur für die Kalorien. Diese Angaben verlassen dein iPhone nicht.": {
       "localizations": {
         "en": {
@@ -3454,12 +3454,12 @@
         }
       }
     },
-    "Sauerstoffsättigung im Schlaf. Das Band gibt über Bluetooth nur Rohwerte heraus, den Prozentwert berechnet WHOOP in der Cloud. Deshalb siehst du ihn hier für Tage aus deinem WHOOP-Konto. Die Rohwerte speichert die App mit.": {
+    "Sauerstoffsättigung im Schlaf. Dein Band misst sie nachts etwa alle 20 Minuten, die App nimmt den Schnitt. Das Feld dafür ist erst vor Kurzem entschlüsselt worden, der Wert kann also noch danebenliegen. Tage aus deinem WHOOP-Konto zeigen den Wert von WHOOP.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oxygen saturation during sleep. Over Bluetooth the strap only shares raw values, WHOOP works out the percentage in its cloud. That is why you see it for days from your WHOOP account. The app keeps the raw values."
+            "value": "Oxygen saturation during sleep. Your strap measures it about every 20 minutes at night, the app takes the average. The field for it was only decoded recently, so the value may still be off. Days from your WHOOP account show WHOOP's value."
           }
         }
       }

@@ -160,6 +160,7 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
         }
         put([sample.worn ? 1 : 0], at: 55)
         put(UInt16(sample.skinTemperatureRaw ?? 334).littleEndianBytes, at: 76)
+        put(sample.oxygen.map { [1, 11, 2, 8, 0, 0, UInt8($0)] } ?? [1, 12, 2, 12], at: 80)
         put((sample.stepCounter.map(UInt32.init) ?? .max).littleEndianBytes, at: 92)
         return Frame(type: PacketType.history, sequence: 24, command: 0, payload: payload)
     }

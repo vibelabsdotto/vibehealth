@@ -47,7 +47,7 @@ nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
     var hrv: Double?
     var restingRate: Double?
     var respiration: Double?
-    /// Blood oxygen in percent. The strap only hands out raw light values, so this comes from the WHOOP account.
+    /// Blood oxygen in percent, from the WHOOP account or as the strap puts it.
     var spo2: Double?
     /// Skin temperature at night in °C, from the WHOOP account.
     var skinTemperature: Double?

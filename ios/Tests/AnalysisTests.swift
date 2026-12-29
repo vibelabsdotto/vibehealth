@@ -74,6 +74,13 @@ import Testing
         #expect(try await store.steps(in: midnight..<midnight + 86400) == 920)
     }
 
+    @Test func oxygenCountsEveryMeasurementOnce() {
+        func window(_ index: Int, _ values: [Int]) -> [Sample] { values.enumerated().map { Sample(time: 1_798_000_200 + index * 1200 + $0, heartRate: 52, oxygen: $1) } }
+        let four = (0..<4).flatMap { window($0, [96, 96, 97]) }
+        #expect(DayBuilder.oxygen(four[...]) == nil)
+        #expect(DayBuilder.oxygen((four + window(4, Array(repeating: 91, count: 20)))[...]) == 95)
+    }
+
     @Test func higherOfBothCountersWins() {
         var day = Day(key: key)
         day.steps = 4000

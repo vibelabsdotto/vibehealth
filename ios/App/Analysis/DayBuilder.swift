@@ -34,7 +34,15 @@ nonisolated enum DayBuilder {
         day.hrv = Statistics.mean(windows.compactMap(Vitals.rmssd))
         day.respiration = Statistics.median(windows.compactMap(Vitals.respiration))
         day.restingRate = Vitals.restingRate(asleep)
+        day.spo2 = oxygen(asleep)
         day.skinRaw = Statistics.median(asleep.compactMap { $0.worn ? $0.skinTemperatureRaw : nil }.map(Double.init).filter(plausibleSkin.contains))
+    }
+
+    /// Every measurement counts once, however many of its seconds gave a value. A few of them are no night.
+    static func oxygen(_ asleep: ArraySlice<Sample>) -> Double? {
+        let measured = asleep.filter { $0.worn && $0.oxygen != nil }
+        let single = Dictionary(grouping: measured) { $0.time / 300 }.values.compactMap { Statistics.median($0.map { Double($0.oxygen!) }) }
+        return single.count >= 5 ? Statistics.mean(single) : nil
     }
 
     /// Everything that depends on the night, the baseline and the hours since waking up.

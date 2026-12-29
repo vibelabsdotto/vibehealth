@@ -110,7 +110,7 @@ nonisolated enum Metric: String, CaseIterable, Identifiable, Hashable, Sendable 
         case .stress: String(localized: "Von 0 bis 3: wie weit dein Puls im Wachen über deinem Ruhepuls liegt. Unter 1 ist niedrig, ab 2 hoch. Sport zählt nicht mit, ein Spaziergang hebt den Wert aber auch an. Koffein, Hitze und Aufregung siehst du hier ebenfalls.")
         case .vo2max: String(localized: "Geschätzt aus dem Verhältnis von Maximalpuls und Ruhepuls. Ein Labortest ist deutlich genauer, der Trend taugt trotzdem.")
         case .respiration: String(localized: "Atemzüge pro Minute im Schlaf, abgelesen am Rhythmus deiner Herzschläge. Sie schwankt kaum. Ein Sprung nach oben kommt oft vor einer Erkältung.")
-        case .spo2: String(localized: "Sauerstoffsättigung im Schlaf. Das Band gibt über Bluetooth nur Rohwerte heraus, den Prozentwert berechnet WHOOP in der Cloud. Deshalb siehst du ihn hier für Tage aus deinem WHOOP-Konto. Die Rohwerte speichert die App mit.")
+        case .spo2: String(localized: "Sauerstoffsättigung im Schlaf. Dein Band misst sie nachts etwa alle 20 Minuten, die App nimmt den Schnitt. Das Feld dafür ist erst vor Kurzem entschlüsselt worden, der Wert kann also noch danebenliegen. Tage aus deinem WHOOP-Konto zeigen den Wert von WHOOP.")
         case .skin: String(localized: "Abweichung von deiner üblichen Hauttemperatur im Schlaf. Direkt vom Band ist sie ein Näherungswert.")
         case .sleep: String(localized: "Die Zeit, die du wirklich geschlafen hast, ohne Wachphasen.")
         case .performance: String(localized: "Wie viel von dem Schlaf, den du gebraucht hättest, du bekommen hast.")
@@ -129,7 +129,7 @@ nonisolated enum Metric: String, CaseIterable, Identifiable, Hashable, Sendable 
     /// Why there is no number, in a few words.
     @MainActor func missing(_ day: Day, model: AppModel) -> String {
         switch self {
-        case .spo2: String(localized: "Nur aus dem WHOOP-Konto")
+        case .spo2: String(localized: "Kommt mit der nächsten Nacht")
         case .energy where model.body.weight == nil || model.body.height == nil || model.body.birthYear == nil || model.body.sex == nil: String(localized: "Körperdaten fehlen")
         case .vo2max where !model.body.isMaximumKnown: String(localized: "Maximalpuls fehlt")
         case .steps: String(localized: "Tippen, um das iPhone zählen zu lassen")

@@ -153,6 +153,7 @@ nonisolated struct SampleWorld: Sendable {
             known.steps = max(1200, Int((7600 + 2600 * random.normal()) * end.timeIntervalSince(plan.night.end).clamped(to: 0...54000) / 54000))
             known.bandSteps = known.steps.map { Int(Double($0) * 1.21) }
             known.phoneSteps = known.steps.map { Int(Double($0) * 0.84) }
+            known.spo2 = min(96.3 + 0.6 * random.normal(), 99)
             DayBuilder.finish(&known, minutes: dayMinutes, nextNight: next.night.start, recent: days.suffix(30).reversed(),
                               body: body, now: end)
             days.append(known)

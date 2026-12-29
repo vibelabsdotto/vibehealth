@@ -50,6 +50,8 @@ nonisolated struct Sample: Sendable, Equatable {
     var skinTemperatureRaw: Int?
     /// The strap's own running count since some unknown moment. Only differences mean anything.
     var stepCounter: Int?
+    /// Blood oxygen in percent as the strap itself puts it. About every twenty minutes it measures for half a minute.
+    var oxygen: Int?
     /// Raw light values of the pulse oximeter. Kept because the strap forgets them; there is no public formula for a percentage.
     var redRaw: Int?
     var infraredRaw: Int?
@@ -85,6 +87,7 @@ nonisolated enum HistoryRecord: Sendable {
             sample.stepCounter = frame.u32(92).map(Int.init).flatMap { $0 < 1_000_000 ? $0 : nil }
             sample.redRaw = frame.u16(68).map(Int.init)
             sample.infraredRaw = frame.u16(70).map(Int.init)
+            sample.oxygen = oxygen(frame)
             return sample
         case 25:
             let axes = [73, 75, 77].map { frame.i16($0).map { Float($0) / 16384 } }
@@ -93,6 +96,13 @@ nonisolated enum HistoryRecord: Sendable {
         default:
             return nil
         }
+    }
+
+    /// The byte also carries status codes. It is a percentage only while the red and infrared light run at the settings of a measurement.
+    private static func oxygen(_ frame: Frame) -> Int? {
+        guard let value = frame.u8(86), (77...100).contains(value), let red = frame.u8(81), let infrared = frame.u8(83),
+              red & 0xF == 11, (6...11).contains(infrared & 0xF) else { return nil }
+        return Int(value)
     }
 
     private static func gravity(_ x: Float?, _ y: Float?, _ z: Float?) -> SIMD3<Float>? {

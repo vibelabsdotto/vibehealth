@@ -57,6 +57,9 @@ nonisolated final class Store: Sendable {
                 UPDATE sample SET temperature = NULL;
                 """)
         }
+        migrator.registerMigration("5") { db in
+            try db.execute(sql: "ALTER TABLE sample ADD COLUMN oxygen INTEGER;")
+        }
         return migrator
     }
 
@@ -65,12 +68,12 @@ nonisolated final class Store: Sendable {
     func save(samples: [Sample], unknown: [Frame]) async throws {
         try await database.write { db in
             let statement = try db.makeStatement(sql: """
-                INSERT INTO sample (time, rate, rr, x, y, z, worn, temperature, red, infrared, steps) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO sample (time, rate, rr, x, y, z, worn, temperature, red, infrared, steps, oxygen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (time) DO UPDATE SET
                   rate = COALESCE(excluded.rate, rate),
                   rr = CASE WHEN length(excluded.rr) > 0 THEN excluded.rr ELSE rr END,
                   x = excluded.x, y = excluded.y, z = excluded.z, worn = excluded.worn, temperature = excluded.temperature,
-                  red = excluded.red, infrared = excluded.infrared, steps = excluded.steps
+                  red = excluded.red, infrared = excluded.infrared, steps = excluded.steps, oxygen = excluded.oxygen
                 """)
             for sample in samples { try statement.execute(arguments: sample.arguments) }
             for frame in unknown {
@@ -87,7 +90,7 @@ nonisolated final class Store: Sendable {
     func save(live samples: [Sample]) async throws {
         try await database.write { db in
             let statement = try db.makeStatement(sql: """
-                INSERT INTO sample (time, rate, rr, x, y, z, worn, temperature, red, infrared, steps) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO sample (time, rate, rr, x, y, z, worn, temperature, red, infrared, steps, oxygen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (time) DO UPDATE SET rate = COALESCE(rate, excluded.rate),
                   rr = CASE WHEN length(rr) > 0 THEN rr ELSE excluded.rr END
                 """)
@@ -265,7 +268,7 @@ nonisolated final class Store: Sendable {
 nonisolated extension Sample {
     fileprivate var arguments: StatementArguments {
         let intervals = Data(rr.flatMap { UInt16(clamping: $0).littleEndianBytes })
-        return [time, heartRate, intervals, gravity?.x, gravity?.y, gravity?.z, worn, skinTemperatureRaw, redRaw, infraredRaw, stepCounter]
+        return [time, heartRate, intervals, gravity?.x, gravity?.y, gravity?.z, worn, skinTemperatureRaw, redRaw, infraredRaw, stepCounter, oxygen]
     }
 
     fileprivate init(row: Row) {
@@ -276,7 +279,7 @@ nonisolated extension Sample {
         }
         self.init(time: row["time"], heartRate: row["rate"],
                   rr: stride(from: 0, to: bytes.count - 1, by: 2).map { Int(bytes[$0]) | Int(bytes[$0 + 1]) << 8 },
-                  gravity: gravity, worn: row["worn"], skinTemperatureRaw: row["temperature"], stepCounter: row["steps"], redRaw: row["red"], infraredRaw: row["infrared"])
+                  gravity: gravity, worn: row["worn"], skinTemperatureRaw: row["temperature"], stepCounter: row["steps"], oxygen: row["oxygen"], redRaw: row["red"], infraredRaw: row["infrared"])
     }
 }
 
