@@ -46,6 +46,9 @@ import UIKit
     private var token: String?
     /// What happened between iPhone and strap, without any measurements. The server writes it to its log.
     @ObservationIgnored var diary: [String] = []
+    /// What passes between app and strap, on its way to whoever reads along.
+    private var passed: [String] = []
+    private var passing: Task<Void, Never>?
     private var task: Task<Void, Never>?
     private var isRepeatNeeded = false
     private let monitor = NWPathMonitor()
@@ -120,6 +123,8 @@ import UIKit
     private func forget() {
         task?.cancel()
         task = nil
+        passing?.cancel()
+        passed = []
         token = nil
         Keychain.remove("server")
         lastSuccess = nil
@@ -152,6 +157,28 @@ import UIKit
             await run(store)
             task = nil
             if isRepeatNeeded { isRepeatNeeded = false; push() }
+        }
+    }
+
+    /// Sends a line within a second. Without a connection the last few minutes wait.
+    func show(_ line: String) {
+        guard isAvailable, isSignedIn else { return }
+        passed.append(line)
+        if passed.count > 6000 { passed.removeFirst(1000) }
+        guard passing == nil else { return }
+        passing = Task {
+            struct Accepted: Decodable {}
+            while !Task.isCancelled, isSignedIn, !passed.isEmpty {
+                try? await Task.sleep(for: .seconds(1))
+                let lines = Array(passed.prefix(1000))
+                passed.removeFirst(lines.count)
+                do { let _: Accepted = try await request("POST", "api/strap", body: ["lines": lines]) } catch {
+                    guard !Task.isCancelled else { break }
+                    passed = lines + passed
+                    try? await Task.sleep(for: .seconds(10))
+                }
+            }
+            passing = nil
         }
     }
 

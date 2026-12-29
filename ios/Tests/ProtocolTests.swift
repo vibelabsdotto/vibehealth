@@ -118,6 +118,31 @@ import Testing
         #expect((295...310).contains(records))
     }
 
+    /// Reading along shows what passes in both directions, but never the answer that holds the strap's keys.
+    @Test(.timeLimit(.minutes(1))) func readingAlong() async throws {
+        let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite")
+        let session = StrapSession(link: SimulatedLink(behavior: .init(discovery: 0, backlog: 60, pace: 0)), store: store)
+        await session.setWatched(true)
+        let run = Task { await session.run(known: SimulatedLink.id) }
+        defer { run.cancel() }
+        var lines: [[Substring]] = []
+        for await update in session.updates {
+            if case let .passed(line) = update { lines.append(line.split(separator: " ", maxSplits: 2)) }
+            if case .synced = update { break }
+        }
+        func begins(_ direction: Substring, _ type: UInt8, _ command: Command? = nil) -> Int {
+            lines.count { line in
+                let hex = line[2]
+                return line[1] == direction && hex.dropFirst(8).hasPrefix(String(format: "%02x", type))
+                    && (command == nil || hex.dropFirst(12).hasPrefix(String(format: "%02x", command!.rawValue)))
+            }
+        }
+        #expect(begins(">", PacketType.command, .hello) == 1)
+        #expect(begins("<", PacketType.response, .hello) == 0)
+        #expect(begins("<", PacketType.history) >= 60)
+        #expect(lines.contains { $0[1] == "#" && $0[2].hasPrefix("complete") })
+    }
+
     @Test(.timeLimit(.minutes(1))) func oldMemoryIsFetchedOnRequest() async throws {
         let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite")
         let link = SimulatedLink(behavior: .init(discovery: 0, backlog: 300, pace: 0, drawer: 300 * 86400))

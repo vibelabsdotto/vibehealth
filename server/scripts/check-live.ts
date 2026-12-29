@@ -28,7 +28,7 @@ const call = (method: string, path: string, body?: unknown, token?: string) =>
 
 // Without signing in
 const closed: [string, string, unknown?][] = [["GET", "/api/changes"], ["POST", "/api/sync", { days: [], minutes: [], moods: [] }], ["POST", "/api/connect-code", {}],
-  ["POST", "/api/tokens", { name: "x" }], ["GET", "/api/clients"], ["DELETE", "/api/session"], ["DELETE", "/api/account"], ["GET", "/mcp"],
+  ["POST", "/api/tokens", { name: "x" }], ["GET", "/api/clients"], ["GET", "/api/strap"], ["POST", "/api/strap", { lines: [] }], ["DELETE", "/api/session"], ["DELETE", "/api/account"], ["GET", "/mcp"],
   ["POST", "/mcp", { jsonrpc: "2.0", id: 1, method: "tools/list" }]];
 for (const [method, path, body] of closed) {
   const bare = await call(method, path, body), wrong = await call(method, path, body, "wrong");

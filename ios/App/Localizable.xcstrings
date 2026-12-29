@@ -1644,12 +1644,12 @@
         }
       }
     },
-    "Ein offenes Projekt unter MIT-Lizenz. Das Wissen über das Band stammt aus den Projekten NOOP und my-whoop. VibeHealth gehört nicht zu WHOOP und ist kein Medizinprodukt.": {
+    "Ein offenes Projekt unter MIT-Lizenz. Das Wissen über das Band stammt aus den Projekten NOOP, my-whoop und OpenStrap. VibeHealth gehört nicht zu WHOOP und ist kein Medizinprodukt.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An open project under the MIT licence. What it knows about the strap comes from the NOOP and my-whoop projects. VibeHealth is not affiliated with WHOOP and is not a medical device."
+            "value": "An open project under the MIT licence. What it knows about the strap comes from the projects NOOP, my-whoop and OpenStrap. VibeHealth is not part of WHOOP and not a medical device."
           }
         }
       }
@@ -2794,6 +2794,16 @@
         }
       }
     },
+    "Live-Einblick": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live view"
+          }
+        }
+      }
+    },
     "Löschen": {
       "localizations": {
         "en": {
@@ -2890,6 +2900,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cooked with friends. Got late, worth it."
+          }
+        }
+      }
+    },
+    "Mit Live-Einblick geht alles, was dein Band sendet, sofort an deinen Server. Dort kannst du es im Terminal mitlesen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With live view on, everything your strap sends goes straight to your server, where you can read along in a terminal."
           }
         }
       }

@@ -23,7 +23,7 @@ beforeEach(() => {
   store = openStore(":memory:");
   server = Bun.serve({ port: 0, fetch: (request) => app.fetch(request) });
   base = `http://localhost:${server.port}`;
-  const app = createApp(store, { publicUrl: base, setupCode, appleAudience: audience, appleKeys: keys });
+  const app = createApp(store, { publicUrl: base, setupCode, appleAudience: audience, appleKeys: keys, patience: 5 });
 });
 afterAll(() => server.stop(true));
 
@@ -53,7 +53,7 @@ const result = async (client: Client, name: string, args: object = {}) => (await
 describe("Nobody gets in without signing in", () => {
   test.each([
     ["GET", "/api/changes"], ["POST", "/api/sync"], ["POST", "/api/connect-code"], ["POST", "/api/tokens"], ["GET", "/api/clients"], ["DELETE", "/api/clients/x"],
-    ["DELETE", "/api/account"], ["DELETE", "/api/session"], ["GET", "/api/anything"], ["POST", "/mcp"], ["GET", "/mcp"], ["DELETE", "/mcp"],
+    ["DELETE", "/api/account"], ["DELETE", "/api/session"], ["GET", "/api/anything"], ["POST", "/mcp"], ["GET", "/mcp"], ["DELETE", "/mcp"], ["GET", "/api/strap"], ["POST", "/api/strap"],
   ])("%s %s", async (method, path) => {
     for (const token of [undefined, "wrong", "vh_wrong"]) expect((await call(method, path, token, method === "POST" ? {} : undefined)).status).toBe(401);
   });
@@ -248,10 +248,23 @@ test("redirect addresses", () => {
   expect(isAllowedRedirect(["https://a.b/cb"], "https://a.b/cb2")).toBe(false);
 });
 
+test("what passes between app and strap can be read along as it happens", async () => {
+  const token = await signIn();
+  const read = async (path: string) => (await call("GET", path, token)).json() as Promise<{ lines: string[]; cursor: number }>;
+  await call("POST", "/api/strap", token, { lines: ["1 < aa", "2 > bb"] });
+  const { cursor } = await read("/api/strap?since=0");
+  const waiting = read("/api/strap");
+  await call("POST", "/api/strap", token, { lines: ["3 # Verbunden"] });
+  expect((await waiting).lines).toEqual(["3 # Verbunden"]);
+  expect((await read(`/api/strap?since=${cursor}`)).lines).toEqual(["3 # Verbunden"]);
+  expect((await read("/api/strap")).lines).toEqual([]);
+});
+
 test("deleting the account removes everything including every access", async () => {
   const token = await signIn();
   await call("POST", "/api/sync", token, upload({ days: [day("2026-12-27")], minutes: [[noon, 600, 55, 65]], moods: [mood("Weg")] }));
+  await call("POST", "/api/strap", token, { lines: ["1 < aa"] });
   expect((await call("DELETE", "/api/account", token)).status).toBe(200);
   expect((await call("GET", "/api/changes", token)).status).toBe(401);
-  for (const table of ["day", "minute", "mood", "token", "grant_", "code", "client", "setting"]) expect(store.db.query(`SELECT * FROM ${table}`).all()).toEqual([]);
+  for (const table of ["strap_line", "day", "minute", "mood", "token", "grant_", "code", "client", "setting"]) expect(store.db.query(`SELECT * FROM ${table}`).all()).toEqual([]);
 });

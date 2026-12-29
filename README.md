@@ -105,6 +105,16 @@ SETUP_CODE=… bun scripts/check-live.ts https://health.example.com
 
 The last line checks a running server from the outside: every door is closed without signing in, then it connects like an AI client and calls every tool.
 
+### Watch the strap live
+
+Turn on "Live view" in the app's settings, then read along on your computer. Every packet between app and strap appears within about two seconds, decoded as far as it is understood. `--raw` adds the bytes.
+
+```sh
+SETUP_CODE=… bun scripts/strap-live.ts https://health.example.com
+```
+
+The server keeps the last 300,000 lines, `--since 0` starts with the oldest one. The strap's answer that holds its keys never leaves the iPhone.
+
 ## Connect your AI
 
 The MCP endpoint is `https://health.example.com/mcp`.

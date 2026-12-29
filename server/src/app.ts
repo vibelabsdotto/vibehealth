@@ -10,7 +10,7 @@ import { handleMcp } from "./mcp.ts";
 import { authorizePage, homePage, problemPage } from "./pages.ts";
 import { uploadSchema } from "./schema.ts";
 
-export type Options = { publicUrl: string; setupCode?: string; appleAudience: string; appleKeys?: Parameters<typeof createAuth>[1]["appleKeys"] };
+export type Options = { publicUrl: string; setupCode?: string; appleAudience: string; appleKeys?: Parameters<typeof createAuth>[1]["appleKeys"]; patience?: number };
 
 export function createApp(store: Store, options: Options) {
   const auth = createAuth(store, options);
@@ -97,6 +97,20 @@ export function createApp(store: Store, options: Options) {
     if (upload.moodEnabled !== undefined) store.set("moodEnabled", String(upload.moodEnabled));
     if (upload.timeZone && Intl.supportedValuesOf("timeZone").concat("UTC", "GMT").includes(upload.timeZone)) store.set("timeZone", upload.timeZone);
     return c.json({});
+  });
+  app.post("/api/strap", async (c) => {
+    store.addLines(z.object({ lines: z.array(z.string().max(20_000)).max(2000) }).parse(await c.req.json()).lines);
+    return c.json({});
+  });
+  /** Waits a while for news, so that a reader sees everything as it happens. Without `since` it begins now. */
+  app.get("/api/strap", async (c) => {
+    const since = z.coerce.number().int().min(0).parse(c.req.query("since") ?? store.lastLine());
+    let lines = store.lines(since);
+    for (let tries = 0; !lines.length && tries < 50 && !c.req.raw.signal.aborted; tries++) {
+      await Bun.sleep(options.patience ?? 500);
+      lines = store.lines(since);
+    }
+    return c.json({ lines: lines.map(({ line }) => line), cursor: lines.at(-1)?.id ?? since });
   });
   app.get("/api/changes", (c) => {
     const cursor = z.coerce.number().int().min(0).parse(c.req.query("since") ?? 0);

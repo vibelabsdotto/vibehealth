@@ -41,6 +41,7 @@ export function openStore(path: string) {
     CREATE TABLE IF NOT EXISTS token (
       hash TEXT PRIMARY KEY, grant_id TEXT NOT NULL REFERENCES grant_ (id), kind TEXT NOT NULL, expires REAL
     );
+    CREATE TABLE IF NOT EXISTS strap_line (id INTEGER PRIMARY KEY AUTOINCREMENT, line TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS code (hash TEXT PRIMARY KEY, kind TEXT NOT NULL, body TEXT NOT NULL, expires REAL NOT NULL);
   `);
 
@@ -114,8 +115,18 @@ export function openStore(path: string) {
     moods: (from: number, to: number) =>
       db.query<{ body: string }, [number, number]>("SELECT body FROM mood WHERE deleted = 0 AND date >= ? AND date < ? ORDER BY date").all(from, to).map(readMood),
 
+    /** What passes between app and strap, while the app is told to show it. Only the last few days stay. */
+    addLines: db.transaction((lines: string[]) => {
+      const put = db.query("INSERT INTO strap_line (line) VALUES (?)");
+      for (const line of lines) put.run(line);
+      db.exec("DELETE FROM strap_line WHERE id <= (SELECT MAX(id) FROM strap_line) - 300000");
+    }),
+    lines: (since: number, limit = 2000) =>
+      db.query<{ id: number; line: string }, [number, number]>("SELECT id, line FROM strap_line WHERE id > ? ORDER BY id LIMIT ?").all(since, limit),
+    lastLine: () => db.query<{ id: number | null }, []>("SELECT MAX(id) id FROM strap_line").get()?.id ?? 0,
+
     erase: db.transaction(() => {
-      for (const table of ["token", "grant_", "code", "client", "mood", "minute", "day", "setting"]) db.exec(`DELETE FROM ${table}`);
+      for (const table of ["strap_line", "token", "grant_", "code", "client", "mood", "minute", "day", "setting"]) db.exec(`DELETE FROM ${table}`);
     }),
   };
 }

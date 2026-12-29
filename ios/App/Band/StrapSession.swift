@@ -40,6 +40,8 @@ nonisolated enum StrapUpdate: Sendable {
     case saving(Bool)
     /// One line for the strap's diary. Never holds measurements.
     case note(String)
+    /// What just passed between app and strap, byte for byte. Only while someone reads along.
+    case passed(String)
 }
 
 /// Speaks the strap's protocol: bond, handshake, history, live heart rate.
@@ -81,6 +83,8 @@ actor StrapSession {
     private var complaints: Set<String> = []
     private var liveBuffer: [Sample] = []
     private var isForeground = true
+    /// Someone reads along in a terminal.
+    private var isWatched = false
 
     private var searchTimeout: Task<Void, Never>?
     private var bondTimeout: Task<Void, Never>?
@@ -172,6 +176,9 @@ actor StrapSession {
         if active { syncIfDue(after: 60) } else { await flushLive() }
     }
 
+    /// Shows everything that passes, and fetches the strap's memory every few seconds so that it can be compared with what its wearer does.
+    func setWatched(_ watched: Bool) { isWatched = watched }
+
     /// In the background the per-second stream would keep the phone awake for nothing, unless it is the only source.
     private func chooseSource() { link.setLiveHeartRate(isForeground || !historyDelivers) }
 
@@ -193,7 +200,7 @@ actor StrapSession {
         case .ready: beginBond()
         case let .written(accepted): written(accepted)
         case let .heartbeat(beat): await heard(beat)
-        case let .frames(frames): for frame in frames { await handle(frame) }
+        case let .frames(frames): for frame in frames { show(frame, "<"); await handle(frame) }
         case let .packetSize(size): packetSize = size
         case .disconnected: await wentOffline(hasChosen ? .away : .idle)
         }
@@ -370,10 +377,11 @@ actor StrapSession {
             guard await commit() else { return }
             isReceiving = false
             watchdog?.cancel()
+            let waited = clock().timeIntervalSince(lastSync)
             lastSync = clock()
             let seconds = Int(clock().timeIntervalSince(began))
             note("complete, \(received) kept, \(dropped) dropped, \(chunks) chunks, \(seconds) s, packets \(packetSize), newest \(newestRecord.map(Self.stamp) ?? "none")")
-            emptyTransfers = received + dropped > 0 ? 0 : emptyTransfers + 1
+            if received + dropped > 0 { emptyTransfers = 0 } else if waited > 600 { emptyTransfers += 1 }
             if emptyTransfers > 1 {
                 // A worn strap always has something after a quarter of an hour. This one saves nothing, most likely for want of a valid clock.
                 historyDelivers = false
@@ -433,10 +441,11 @@ actor StrapSession {
 
     private func heard(_ beat: Heartbeat) async {
         output.yield(.heartbeat(beat))
+        if isWatched { pass("# pulse \(beat.rate) rr \(beat.rr) worn \(beat.worn)") }
         guard beat.worn, (25...230).contains(beat.rate) else { return }
         liveBuffer.append(Sample(time: Int(clock().timeIntervalSince1970), heartRate: beat.rate, rr: beat.rr))
         if liveBuffer.count >= 30 { await flushLive() }
-        syncIfDue(after: 15 * 60)
+        syncIfDue(after: isWatched && isForeground ? 15 : 15 * 60)
     }
 
     private func flushLive() async {
@@ -484,12 +493,26 @@ actor StrapSession {
         syncIfDue(after: 15 * 60)
     }
 
-    private func note(_ line: String) { output.yield(.note(line)) }
+    private func note(_ line: String) {
+        output.yield(.note(line))
+        if isWatched { pass("# \(line)") }
+    }
+
+    private func show(_ frame: Frame, _ direction: String) {
+        // The answer to `hello` holds key material and never leaves the iPhone.
+        guard isWatched, frame.type != PacketType.response || frame.command != Command.hello.rawValue else { return }
+        pass("\(direction) \(Self.hex(frame.bytes))")
+    }
+
+    private func pass(_ line: String) { output.yield(.passed("\(String(format: "%.3f", clock().timeIntervalSince1970)) \(line)")) }
+
     private static func hex(_ bytes: some Sequence<UInt8>) -> String { bytes.map { String(format: "%02x", $0) }.joined() }
     private static func stamp(_ date: Date) -> String { date.ISO8601Format() }
 
     private func send(_ command: Command, _ payload: [UInt8]) {
         sequence &+= 1
-        link.write(Frame(type: PacketType.command, sequence: sequence, command: command.rawValue, payload: payload))
+        let frame = Frame(type: PacketType.command, sequence: sequence, command: command.rawValue, payload: payload)
+        show(frame, ">")
+        link.write(frame)
     }
 }

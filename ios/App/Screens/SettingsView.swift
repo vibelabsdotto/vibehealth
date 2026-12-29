@@ -21,14 +21,17 @@ struct SettingsView: View {
                         : "Das Journal taucht nirgends mehr auf. Deine bisherigen Einträge bleiben erhalten, falls du es wieder einschaltest.")
                 }.foregroundStyle(Color.muted) }
                 if model.source == .strap {
-                    Section("Datensicherung und KI") {
+                    Section {
                         NavigationLink { ServerView(model: model) } label: {
                             LabeledContent("Datensicherung", value: ServerView.summary(model.server))
                         }
                         if model.server.isSignedIn {
                             NavigationLink("Mit deiner KI verbinden") { ConnectView(server: model.server) }
+                            Toggle("Live-Einblick", isOn: $model.isWatched).tint(Color(hex: 0x1FB457))
                         }
-                    }
+                    } header: { Text("Datensicherung und KI") } footer: { Group {
+                        if model.server.isSignedIn { Text("Mit Live-Einblick geht alles, was dein Band sendet, sofort an deinen Server. Dort kannst du es im Terminal mitlesen.") }
+                    }.foregroundStyle(Color.muted) }
                 }
                 Section {
                     NavigationLink { BodyForm(model: model) } label: { LabeledContent("Körperdaten", value: BodyForm.summary(model.body)) }
@@ -52,7 +55,7 @@ struct SettingsView: View {
                     LabeledContent("Version", value: Self.version)
                     Button("Quellcode auf GitHub") { openURL(URL(string: "https://github.com/vibelabsdotto/vibehealth")!) }
                 } header: { Text("Über VibeHealth") } footer: { Group {
-                    Text("Ein offenes Projekt unter MIT-Lizenz. Das Wissen über das Band stammt aus den Projekten NOOP und my-whoop. VibeHealth gehört nicht zu WHOOP und ist kein Medizinprodukt.")
+                    Text("Ein offenes Projekt unter MIT-Lizenz. Das Wissen über das Band stammt aus den Projekten NOOP, my-whoop und OpenStrap. VibeHealth gehört nicht zu WHOOP und ist kein Medizinprodukt.")
                 }.foregroundStyle(Color.muted) }
             }
             .scrollContentBackground(.hidden)

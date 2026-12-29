@@ -49,6 +49,13 @@ import SwiftUI
             server.settingsChanged(moodEnabled: isMoodEnabled)
         }
     }
+    /// Everything the strap sends goes straight to the owner's server, where it can be read along in a terminal.
+    var isWatched: Bool {
+        didSet {
+            defaults.set(isWatched, forKey: "watched")
+            Task { [isWatched] in await session.setWatched(isWatched) }
+        }
+    }
     var hasFinishedSetup: Bool { didSet { defaults.set(hasFinishedSetup, forKey: "setup") } }
     var body: DayBuilder.Body {
         didSet {
@@ -66,6 +73,7 @@ import SwiftUI
         session = StrapSession(link: link, store: store, wantedFrom: defaults.object(forKey: "wantedFrom") as? Date)
         server.diary = defaults.stringArray(forKey: "diary") ?? []
         isMoodEnabled = defaults.object(forKey: "mood") as? Bool ?? true
+        isWatched = defaults.bool(forKey: "watched")
         hasFinishedSetup = defaults.bool(forKey: "setup")
         body = defaults.data(forKey: "body").flatMap { try? JSONDecoder().decode(DayBuilder.Body.self, from: $0) } ?? .init()
         strapName = defaults.string(forKey: "strapName")
@@ -89,7 +97,10 @@ import SwiftUI
         guard !isRunning else { return }
         isRunning = true
         let known = defaults.string(forKey: "strap").flatMap(UUID.init(uuidString:))
-        Task { await session.run(known: known) }
+        Task { [isWatched] in
+            await session.setWatched(isWatched)
+            await session.run(known: known)
+        }
         Task { for await update in session.updates { apply(update) } }
     }
 
@@ -248,7 +259,9 @@ import SwiftUI
             receiving = nil
         case let .skipping(reached): skipping = reached
         case let .saving(saves): isSaving = saves
-        case let .note(line): note(line)
+        // Watched in the foreground, a transfer runs every few seconds. That would push everything else out of the diary.
+        case let .note(line): if !isWatched || isForeground == false { note(line) }
+        case let .passed(line): server.show(line)
         case .caughtUp: defaults.removeObject(forKey: "wantedFrom")
         case .synced:
             skipping = nil
@@ -368,7 +381,7 @@ import SwiftUI
         days = [:]
         moods = []
         lastSync = nil
-        for key in ["lastSync", "setup", "mood", "body", "diary"] { defaults.removeObject(forKey: key) }
+        for key in ["lastSync", "setup", "mood", "body", "diary", "watched"] { defaults.removeObject(forKey: key) }
         hasFinishedSetup = false
         Snapshot.clear()
     }
