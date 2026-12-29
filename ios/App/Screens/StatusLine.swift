@@ -100,7 +100,7 @@ struct StatusLine: View {
                           action: ("Nochmal", model.sync))
         }
         if !model.isSaving {
-            return Notice(symbol: "externaldrive.badge.exclamationmark", title: String(localized: "Dein Band speichert gerade nichts"),
+            return Notice(symbol: "exclamationmark.circle", title: String(localized: "Dein Band speichert gerade nichts"),
                           text: String(localized: "Lad es einmal ganz voll. Bis dahin zählt nur dein Live-Puls."))
         }
         if let battery = model.battery, battery < 15, !model.isCharging {
