@@ -100,10 +100,14 @@ nonisolated enum Vitals {
         return slow > 0 && fast > 0 ? log(slow / fast) : nil
     }
 
-    /// The middle pulse of the night. WHOOP's resting rate is within one beat of it, so its days and ours can be compared.
-    static func restingRate(_ samples: ArraySlice<Sample>) -> Double? {
-        let rates = samples.compactMap { $0.worn ? $0.heartRate.map(Double.init) : nil }
-        return rates.count >= 1200 ? Statistics.median(rates) : nil
+    /// The mean pulse while asleep. WHOOP's resting rate is within one beat of it, so its days and ours can be compared.
+    static func restingRate(_ samples: ArraySlice<Sample>, in night: Night) -> Double? {
+        var spans = night.spans[...]
+        let rates = samples.compactMap { sample -> Double? in
+            while let span = spans.first, Int(span.end.timeIntervalSince1970) <= sample.time { spans.removeFirst() }
+            return sample.worn && spans.first?.stage != .awake ? sample.heartRate.map(Double.init) : nil
+        }
+        return rates.count >= 1200 ? Statistics.mean(rates) : nil
     }
 }
 
@@ -114,14 +118,14 @@ nonisolated enum Load {
         maximum > resting ? min(max((rate - resting) / (maximum - resting), 0), 1) : 0
     }
 
-    /// Training impulse of one minute (Banister, 1991). Everyday heart rates below 30 % reserve do not count.
+    /// Training impulse of one minute (Banister, 1991). Everyday heart rates below a quarter of the reserve do not count.
     static func impulse(_ reserve: Double) -> Double {
-        reserve < 0.3 ? 0 : reserve * 0.64 * exp(1.92 * reserve)
+        reserve < 0.25 ? 0 : reserve * 0.64 * exp(1.92 * reserve)
     }
 
     /// Logarithmic: the first minutes of effort count most, the way from 18 to 21 is long.
     /// The scale was fitted against activities with a known WHOOP strain and lands about one point away from it on average.
-    static func strain(_ impulse: Double) -> Double { min(21 * log(1 + impulse / 4) / log(151), 21) }
+    static func strain(_ impulse: Double) -> Double { min(21 * log(1 + impulse / 3) / log(151), 21) }
 
     /// The strain that suits a recovery, in whole numbers.
     static func target(_ recovery: Int) -> ClosedRange<Double> {

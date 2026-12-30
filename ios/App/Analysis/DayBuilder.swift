@@ -54,7 +54,7 @@ nonisolated enum DayBuilder {
         day.night = night
         day.hrv = Statistics.median(windows.compactMap(Vitals.rmssd))
         day.respiration = Statistics.median(windows.compactMap(Vitals.respiration))
-        day.restingRate = Vitals.restingRate(asleep)
+        day.restingRate = Vitals.restingRate(asleep, in: night)
         day.spo2 = oxygen(asleep)
         day.skinRaw = Statistics.median(asleep.compactMap { $0.worn ? $0.skinTemperatureRaw : nil }.map(Double.init).filter(plausibleSkin.contains))
     }

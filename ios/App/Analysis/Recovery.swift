@@ -27,13 +27,13 @@ nonisolated enum Recovery {
         let usualSleep = min(Statistics.mean(baseline.map { min($0.minutesAsleep / max($0.minutesNeeded, 1), 1) }) ?? 0.85, 1)
 
         let factors = [
-            Factor(kind: .hrv, value: night.hrv, usual: exp(hrv.mean - hrv.spread)...exp(hrv.mean + hrv.spread), effect: hrv.z),
+            Factor(kind: .hrv, value: night.hrv, usual: exp(hrv.mean - hrv.spread)...exp(hrv.mean + hrv.spread), effect: 0.85 * hrv.z),
             Factor(kind: .restingRate, value: night.restingRate,
                    usual: (resting.mean - resting.spread)...(resting.mean + resting.spread), effect: -0.1 * resting.z),
             Factor(kind: .sleep, value: night.minutesAsleep, usual: (night.minutesNeeded * 0.85)...night.minutesNeeded,
                    effect: 1.6 * (sleep - usualSleep)),
         ]
-        let score = 100 / (1 + exp(0.1 - hrv.z + 0.1 * resting.z - 0.9 * sleep))
+        let score = 100 / (1 + exp(0.8 - 0.85 * hrv.z + 0.1 * resting.z - 1.7 * sleep))
         return Result(score: min(max(Int(score.rounded()), 1), 99), factors: factors.sorted { abs($0.effect) > abs($1.effect) })
     }
 

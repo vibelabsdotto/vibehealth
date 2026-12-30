@@ -304,7 +304,7 @@ import Testing
         #expect(Load.strain(0) == 0)
         #expect(Load.strain(100_000) <= 21)
         let run = (0..<45).reduce(0.0) { sum, _ in sum + Load.impulse(0.75) }
-        #expect((9...14).contains(Load.strain(run)))
+        #expect((9...15).contains(Load.strain(run)))
     }
 
     @Test func historyIsPlausible() {
