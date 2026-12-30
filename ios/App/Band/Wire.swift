@@ -76,13 +76,14 @@ nonisolated enum HistoryRecord: Sendable {
         guard let time = frame.u32(11), (1_500_000_000...4_000_000_000).contains(time) else { return nil }
         switch frame.sequence {
         case 12, 24:
-            guard let rate = frame.u8(21), let count = frame.u8(22), let contact = frame.u8(55) else { return nil }
+            guard let rate = frame.u8(21), let count = frame.u8(22) else { return nil }
             var sample = Sample(time: Int(time))
             sample.heartRate = (25...230).contains(rate) ? Int(rate) : nil
             // At most five intervals fit before the optical block at 33.
             sample.rr = (0..<Int(min(count, 5))).compactMap { frame.u16(23 + 2 * $0) }.map(Int.init).filter { $0 > 0 }
             sample.gravity = gravity(frame.f32(40), frame.f32(44), frame.f32(48))
-            sample.worn = contact != 0
+            // There is no reliable field for skin contact. Without it, the strap finds no pulse.
+            sample.worn = rate != 0
             sample.skinTemperatureRaw = frame.u16(76).map(Int.init)
             sample.stepCounter = frame.u32(92).map(Int.init).flatMap { $0 < 1_000_000 ? $0 : nil }
             sample.redRaw = frame.u16(68).map(Int.init)

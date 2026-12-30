@@ -4404,12 +4404,12 @@
         }
       }
     },
-    "Von 0 bis 3: wie weit dein Puls im Wachen über deinem Ruhepuls liegt. Unter 1 ist niedrig, ab 2 hoch. Sport zählt nicht mit, ein Spaziergang hebt den Wert aber auch an. Koffein, Hitze und Aufregung siehst du hier ebenfalls.": {
+    "Von 0 bis 3: wie weit dein Puls im Wachen über deinem Ruhepuls liegt. Unter 1 ist niedrig, ab 2 hoch. Sport und zügiges Gehen siehst du grau. Sie zählen nicht mit, weil dein Puls da vom Bewegen steigt. Koffein, Hitze und Aufregung siehst du hier ebenfalls.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "From 0 to 3: how far your heart rate sits above its resting rate while you are awake. Below 1 is low, from 2 it is high. Exercise does not count, but a walk raises it too. You will also see caffeine, heat and excitement here."
+            "value": "From 0 to 3: how far your pulse is above your resting heart rate while awake. Below 1 is low, from 2 it is high. Sport and brisk walking are shown in grey. They don't count, because moving is what raises your pulse then. Caffeine, heat and excitement show up here too."
           }
         }
       }

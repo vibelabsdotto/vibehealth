@@ -318,4 +318,18 @@ import Testing
         print("scores", history.days.compactMap { $0.strain.map { ($0 * 10).rounded() / 10 } })
         #expect(history.days.allSatisfy { ($0.strain ?? 0) > 1 && ($0.strain ?? 0) < 20 })
     }
+
+    /// A walk is no hole in the measurement. Its level is known, but it does not count as stress.
+    @Test func stressRunsOnWhileExercising() {
+        let start = Date(timeIntervalSince1970: 1_798_000_000)
+        var day = Day(key: DayKey(start))
+        day.restingRate = 55
+        day.curve = Curve(start: start, values: Array(repeating: 70, count: 24) + Array(repeating: 110, count: 12) + Array(repeating: 70, count: 24))
+        day.activities = [Activity(start: start.addingTimeInterval(24 * 300), end: start.addingTimeInterval(36 * 300), averageRate: 110, maximumRate: 118, strain: 5)]
+        let levels = Stress.levels(day)
+        #expect(levels.count == 60)
+        #expect(levels.allSatisfy { ($0.level == nil) != ($0.moving == nil) })
+        #expect(levels[30].moving ?? 0 > 2)
+        #expect(levels.compactMap(\.level).allSatisfy { $0 < 1 })
+    }
 }

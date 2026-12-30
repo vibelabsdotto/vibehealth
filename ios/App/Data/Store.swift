@@ -60,6 +60,10 @@ nonisolated final class Store: Sendable {
         migrator.registerMigration("5") { db in
             try db.execute(sql: "ALTER TABLE sample ADD COLUMN oxygen INTEGER;")
         }
+        migrator.registerMigration("6") { db in
+            // Seconds at rest counted as not worn, because that was read from a field that holds something else.
+            try db.execute(sql: "UPDATE sample SET worn = 1 WHERE rate IS NOT NULL AND worn = 0;")
+        }
         return migrator
     }
 

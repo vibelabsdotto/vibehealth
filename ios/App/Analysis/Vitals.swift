@@ -146,25 +146,38 @@ nonisolated enum Stress {
         }
     }
 
+    struct Point: Sendable, Equatable {
+        var date: Date
+        /// `nil` without a pulse, and while you exercise.
+        var level: Double?
+        /// The same while you exercise. The pulse then rises from moving, so this is shown but never counted.
+        var moving: Double?
+    }
+
     static func level(_ rate: Double, resting: Double, maximum: Double) -> Double {
         min(max((rate - resting - 4) / (0.32 * (maximum - resting)), 0), 1) * 3
     }
 
     /// Minutes awake in each zone, from low to high.
-    static func minutes(_ levels: [(date: Date, level: Double?)]) -> [Int] {
+    static func minutes(_ levels: [Point]) -> [Int] {
         levels.reduce(into: [0, 0, 0]) { sums, point in if let level = point.level { sums[Zone(level).rawValue] += Int(Curve.step / 60) } }
     }
 
     /// `fallback` stands in for the resting rate of a day without a night. `includesNight` starts with falling asleep instead of waking up.
-    static func levels(_ day: Day, fallback: Double? = nil, includesNight: Bool = false) -> [(date: Date, level: Double?)] {
+    static func levels(_ day: Day, fallback: Double? = nil, includesNight: Bool = false) -> [Point] {
         guard let resting = day.restingRate ?? fallback else { return [] }
         let maximum = Double(day.maximumRate ?? 190), awake = includesNight ? day.curve.start : day.night?.end ?? day.curve.start
         return day.curve.values.enumerated().compactMap { index, rate in
             let date = day.curve.start.addingTimeInterval(Double(index) * Curve.step)
             guard date >= awake else { return nil }
-            let isActive = day.activities.contains { date >= $0.start.addingTimeInterval(-300) && date <= $0.end.addingTimeInterval(900) }
-            guard rate > 0, !isActive else { return (date, nil) }
-            return (date, level(Double(rate), resting: resting, maximum: maximum))
+            guard rate > 0 else { return Point(date: date) }
+            let level = level(Double(rate), resting: resting, maximum: maximum)
+            return isMoving(day, at: date) ? Point(date: date, moving: level) : Point(date: date, level: level)
         }
+    }
+
+    /// During an activity, and until the pulse has come down again.
+    static func isMoving(_ day: Day, at date: Date) -> Bool {
+        day.activities.contains { date >= $0.start.addingTimeInterval(-300) && date <= $0.end.addingTimeInterval(900) }
     }
 }

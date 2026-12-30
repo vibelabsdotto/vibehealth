@@ -160,11 +160,11 @@ import UIKit
         }
     }
 
-    /// Sends a line within a second. Without a connection the last few minutes wait.
+    /// Sends a line within a second. Without a connection about eight hours wait, a night in flight mode.
     func show(_ line: String) {
         guard isAvailable, isSignedIn else { return }
         passed.append(line)
-        if passed.count > 6000 { passed.removeFirst(1000) }
+        if passed.count > 40_000 { passed.removeFirst(1000) }
         guard passing == nil else { return }
         passing = Task {
             struct Accepted: Decodable {}

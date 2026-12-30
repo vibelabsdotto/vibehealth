@@ -12,12 +12,15 @@ struct DayLine: Equatable {
     var known: [Bool]
     /// Stress from 0 to 3 as the line shows it.
     var levels: [Double?] = []
-    /// Where sport interrupts the line, 0 to 1.
+    /// Where there was a pulse at all, sport included.
+    private var measured: [Bool] = []
+    /// Where sport turns the line grey, 0 to 1.
     var sports: [Double] = []
 
     var isEmpty: Bool { !known.contains(true) }
     /// Where the line ends, 0 to 1.
-    var until: Double { known.lastIndex(of: true).map { Double($0) / Double(Self.count - 1) } ?? 0 }
+    var until: Double { Double(last ?? 0) / Double(Self.count - 1) }
+    var last: Int? { measured.lastIndex(of: true) }
 
     func height(at x: Double) -> Double {
         let position = min(max(x, 0), 1) * Double(heights.count - 1), index = min(Int(position), heights.count - 2)
@@ -28,14 +31,19 @@ struct DayLine: Equatable {
     init(day: Day, resting: Double?) {
         let start = day.curve.start
         source = .stress(start: start)
-        var sums = Array(repeating: (total: 0.0, count: 0), count: Self.count)
+        var sums = Array(repeating: (total: 0.0, count: 0), count: Self.count), counts = Array(repeating: false, count: Self.count)
         for point in Stress.levels(day, fallback: resting, includesNight: true) {
             let index = Int((point.date.timeIntervalSince(start) / 600).rounded())
-            if let level = point.level, sums.indices.contains(index) { sums[index].total += level; sums[index].count += 1 }
+            guard let level = point.level ?? point.moving, sums.indices.contains(index) else { continue }
+            sums[index].total += level
+            sums[index].count += 1
+            if point.level != nil { counts[index] = true }
         }
-        let measured = sums.map { $0.count > 0 ? $0.total / Double($0.count) : nil }
-        known = measured.map { $0 != nil }
-        let line = Self.calm(Skyline.bridged(measured), reach: 1)
+        let values = sums.map { $0.count > 0 ? $0.total / Double($0.count) : nil }
+        measured = values.map { $0 != nil }
+        // Exercise has its height too, but in grey.
+        known = counts
+        let line = Self.calm(Skyline.bridged(values), reach: 1)
         levels = zip(line, known).map { $1 ? $0 : nil }
         heights = line.map(Skyline.height(of:))
         sports = day.activities.compactMap { activity in
@@ -60,6 +68,7 @@ struct DayLine: Equatable {
         known = spots.enumerated().map { index, spot in
             Double(index) / Double(Self.count - 1) <= end + 0.001 && scores[Int(spot.rounded())] != nil
         }
+        measured = known
         heights = Self.calm(spots.map { spot in
             let index = min(Int(spot), full.count - 2)
             return 0.08 + 0.84 * (full[index] + (full[index + 1] - full[index]) * (spot - Double(index))) / 100
@@ -89,7 +98,7 @@ struct DayLine: Equatable {
 
     /// Before the first and behind the last value the ground sinks slowly. Nothing is known there.
     private mutating func settle() {
-        guard let first = known.firstIndex(of: true), let last = known.lastIndex(of: true) else { heights = Array(repeating: 0, count: Self.count); return }
+        guard let first = measured.firstIndex(of: true), let last = measured.lastIndex(of: true) else { heights = Array(repeating: 0, count: Self.count); return }
         for index in heights.indices where index < first || index > last {
             let edge = index < first ? first : last, progress = min(Double(abs(index - edge)) / 18, 1)
             heights[index] = heights[edge] * (1 - progress * progress * (3 - 2 * progress)) + 0.02
@@ -137,6 +146,7 @@ nonisolated struct Heights: VectorArithmetic {
 private struct Ground: View, Animatable {
     var heights: Heights
     var known: [Bool]
+    var last: Int?
     var isStress: Bool
     var growth: Double
     var animatableData: AnimatablePair<Heights, Double> {
@@ -147,7 +157,7 @@ private struct Ground: View, Animatable {
     var body: some View {
         Canvas { context, size in
             func place(_ x: Double, _ height: Double) -> CGPoint { HorizonHero<EmptyView>.point(x, height, in: size) }
-            Skyline.draw(heights.values.enumerated().map { place(Double($0) / Double(max(heights.values.count - 1, 1)), $1 * growth) }, known: known, isStress: isStress,
+            Skyline.draw(heights.values.enumerated().map { place(Double($0) / Double(max(heights.values.count - 1, 1)), $1 * growth) }, known: known, last: last, isStress: isStress,
                          ground: place(0, 0).y, peak: place(0, 1).y, scale: 1, in: context, size: size)
         }
         .accessibilityHidden(true)
@@ -205,7 +215,7 @@ struct HorizonHero<Title: View>: View {
                 return content.offset(y: still ? 0 : y > 0 ? -y * 0.7 : -y * 0.8)
             }
             if isQuiet { calmSea } else {
-                Ground(heights: Heights(values: line.heights), known: line.known, isStress: !line.levels.isEmpty, growth: rise).frame(height: height)
+                Ground(heights: Heights(values: line.heights), known: line.known, last: line.last, isStress: !line.levels.isEmpty, growth: rise).frame(height: height)
                 if !line.isEmpty {
                     ForEach(line.sports, id: \.self) { x in
                         Image(systemName: "figure.run").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.ink.opacity(0.7))
