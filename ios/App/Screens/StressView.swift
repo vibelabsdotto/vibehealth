@@ -20,7 +20,7 @@ struct StressView: View {
     @State private var period = Period.month
 
     var body: some View {
-        let day = model.day(key), now = key == model.currentKey ? model.stressNow : nil, levels = Stress.levels(day), known = levels.compactMap(\.level)
+        let day = model.day(key), now = key == model.currentKey ? model.stressNow : nil, levels = Stress.levels(day), known = levels.filter { !$0.isAsleep }.compactMap(\.level)
         DetailPage(title: "Stress") {
             if let now {
                 HStack(alignment: .center) {
@@ -33,7 +33,7 @@ struct StressView: View {
             }
         } content: {
             if !known.isEmpty {
-                Card { StressCurve(levels: levels, mean: day.stress, height: 150) }
+                Card { StressCurve(day: day, levels: levels, mean: day.stress, height: 150) }
                 ComparisonCard(model: model, metric: .stress, key: key)
                 zones(Stress.minutes(levels))
             }
@@ -73,17 +73,31 @@ struct StressView: View {
     }
 }
 
-/// The waking day as a line that changes colour with its height. Exercise goes on in grey, because it does not count.
+/// The day from falling asleep as a line that changes colour with its height. Sleep and activities are marked above it.
 struct StressCurve: View {
+    var day: Day
     var levels: [Stress.Point]
     var mean: Double?
     /// Of this moment, for today.
     var now: Double?
     var height: CGFloat = 104
     @State private var scrub: Date?
+    /// Room for the symbols.
+    private static let lane: CGFloat = 24
+
+    private struct Mark: Hashable {
+        var start: Date, end: Date
+        var symbol: String
+        var tint: Color
+    }
+    private var marks: [Mark] {
+        let night = day.night.map { Mark(start: $0.start, end: $0.end, symbol: "moon.fill", tint: Stage.light.tint) }
+        return [night].compactMap(\.self) + day.activities.map { Mark(start: $0.start, end: $0.end, symbol: $0.symbol(in: day.curve), tint: Stress.Zone.low.tint) }
+    }
 
     var body: some View {
-        let start = levels.first?.date ?? .now, end = max(levels.last?.date ?? .now, start.addingTimeInterval(16 * 3600)), points = smooth
+        let start = levels.first?.date ?? .now, awake = levels.first { !$0.isAsleep }?.date ?? start
+        let end = max(levels.last?.date ?? .now, awake.addingTimeInterval(16 * 3600)), points = smooth
         let pointed = scrub.flatMap { date in points.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) } }
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -91,10 +105,9 @@ struct StressCurve: View {
                 Spacer()
                 if let scrub {
                     if let level = pointed?.level, abs(pointed!.date.timeIntervalSince(scrub)) < 900 {
-                        reading(level, at: pointed!.date.formatted(date: .omitted, time: .shortened))
-                    } else if pointed?.moving != nil {
-                        Text(scrub.formatted(date: .omitted, time: .shortened)).foregroundStyle(Color.muted)
-                        Text("Aktivität")
+                        let time = pointed!.date.formatted(date: .omitted, time: .shortened)
+                        reading(level, at: pointed!.isAsleep ? String(localized: "\(time), Schlaf")
+                            : day.activities.contains { $0.start <= pointed!.date && pointed!.date <= $0.end } ? String(localized: "\(time), Aktivität") : time)
                     } else {
                         Text("\(scrub.formatted(date: .omitted, time: .shortened)), keine Messung").foregroundStyle(Color.muted)
                     }
@@ -111,7 +124,12 @@ struct StressCurve: View {
                         .contentShape(Rectangle())
                         .gesture(HorizontalPan { x in scrub = start.addingTimeInterval(min(max(x / proxy.size.width, 0), 1) * end.timeIntervalSince(start)) } onEnd: { scrub = nil })
                     ForEach(hours(from: start, to: end), id: \.x) { mark in
-                        Text(mark.text).font(.label).monospacedDigit().foregroundStyle(Color.faint).fixedSize().position(x: proxy.size.width * mark.x, y: height + 14)
+                        Text(mark.text).font(.label).monospacedDigit().foregroundStyle(Color.faint).fixedSize().position(x: proxy.size.width * mark.x, y: Self.lane + height + 14)
+                    }
+                    ForEach(marks, id: \.self) { mark in
+                        let middle = mark.start.addingTimeInterval(mark.end.timeIntervalSince(mark.start) / 2).timeIntervalSince(start) / end.timeIntervalSince(start)
+                        Image(systemName: mark.symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink)
+                            .position(x: min(max(proxy.size.width * middle, 8), proxy.size.width - 8), y: Self.lane / 2 - 3)
                     }
                 }
                 VStack(spacing: 0) {
@@ -120,9 +138,9 @@ struct StressCurve: View {
                         if mark > 0 { Spacer(minLength: 0) }
                     }
                 }
-                .font(.label).monospacedDigit().foregroundStyle(Color.faint).frame(width: 10)
+                .font(.label).monospacedDigit().foregroundStyle(Color.faint).frame(width: 10).padding(.top, Self.lane)
             }
-            .frame(height: height).padding(.bottom, 20)
+            .frame(height: Self.lane + height).padding(.bottom, 20)
         }
         .sensoryFeedback(.selection, trigger: scrub.map { Int($0.timeIntervalSince1970 / 900) }) { $0 != nil && $1 != nil }
         .accessibilityElement(children: .ignore)
@@ -142,39 +160,25 @@ struct StressCurve: View {
     /// Mean of 15 minutes around each point. The single five minutes only flicker.
     private var smooth: [Stress.Point] {
         levels.indices.map { index in
-            let around = levels[max(index - 1, 0)...min(index + 1, levels.count - 1)]
             var point = levels[index]
-            if point.level != nil { point.level = Statistics.mean(around.compactMap(\.level)) }
-            if point.moving != nil { point.moving = Statistics.mean(around.compactMap(\.moving)) }
+            if point.level != nil { point.level = Statistics.mean(levels[max(index - 1, 0)...min(index + 1, levels.count - 1)].compactMap(\.level)) }
             return point
-        }
-    }
-
-    /// Exercise as one grey band. The line runs on through it, from the last value before to the first one after.
-    private func drawActivities(_ context: GraphicsContext, _ size: CGSize, _ points: [Stress.Point], place: (Date, Double) -> CGPoint) {
-        var index = 0
-        while index < points.count {
-            guard points[index].moving != nil else { index += 1; continue }
-            let first = index
-            while index < points.count, points[index].moving != nil { index += 1 }
-            let spots = points[max(first - 1, 0)...min(index, points.count - 1)].compactMap { point in (point.moving ?? point.level).map { place(point.date, $0) } }
-            guard let left = spots.first?.x, let right = spots.last?.x, spots.count > 1 else { continue }
-            context.fill(Path(roundedRect: CGRect(x: left, y: 0, width: right - left, height: size.height), cornerRadius: 6), with: .color(.white.opacity(0.06)))
-            context.stroke(Path.monotone(spots), with: .color(.white.opacity(0.38)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-            if right - left > 16 {
-                context.draw(Text(Image(systemName: "figure.run")).font(.system(size: 11, weight: .semibold)).foregroundStyle(Color.white.opacity(0.6)),
-                             at: CGPoint(x: (left + right) / 2, y: size.height - 12))
-            }
         }
     }
 
     private func draw(_ context: GraphicsContext, _ size: CGSize, _ points: [Stress.Point], start: Date, end: Date, pointed: Stress.Point?) {
         let total = end.timeIntervalSince(start)
-        let place = { (date: Date, level: Double) in CGPoint(x: size.width * date.timeIntervalSince(start) / total, y: 3 + (size.height - 6) * (1 - level / 3)) }
+        let place = { (date: Date, level: Double) in CGPoint(x: size.width * date.timeIntervalSince(start) / total, y: Self.lane + 3 + (size.height - Self.lane - 6) * (1 - level / 3)) }
+        for mark in marks {
+            let left = max(place(mark.start, 3).x, 0), right = min(place(mark.end, 3).x, size.width), ceiling = place(mark.start, 3).y
+            guard right > left else { continue }
+            context.fill(Path(CGRect(x: left, y: ceiling, width: right - left, height: size.height - ceiling)),
+                         with: .linearGradient(Gradient(colors: [.white.opacity(0.1), .white.opacity(0.03)]), startPoint: CGPoint(x: 0, y: ceiling), endPoint: CGPoint(x: 0, y: size.height)))
+            context.fill(Path(roundedRect: CGRect(x: left, y: ceiling - 1, width: right - left, height: 3), cornerRadius: 1.5), with: .color(mark.tint))
+        }
         for line in 0...3 {
             context.fill(Path(CGRect(x: 0, y: place(start, Double(line)).y, width: size.width, height: 1)), with: .color(.white.opacity(line == 0 ? 0.16 : 0.07)))
         }
-        drawActivities(context, size, points, place: place)
         let low = Stress.Zone.low.tint, medium = Stress.Zone.medium.tint, high = Stress.Zone.high.tint
         let colours = { (opacity: Double) in
             Gradient(stops: [(high, 2.06), (medium, 1.94), (medium, 1.06), (low, 0.94)].map { .init(color: $0.0.opacity(opacity), location: place(start, $0.1).y / size.height) })
@@ -204,10 +208,10 @@ struct StressCurve: View {
             }
             context.stroke(line, with: .linearGradient(colours(pointed == nil ? 1 : 0.55), startPoint: top, endPoint: bottom), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
         }
-        if let pointed, let level = pointed.level ?? pointed.moving {
+        if let pointed, let level = pointed.level {
             let spot = place(pointed.date, level)
-            context.fill(Path(CGRect(x: spot.x - 0.5, y: 0, width: 1, height: size.height)), with: .color(.white.opacity(0.35)))
-            dot(context, spot, pointed.level == nil ? .white : Stress.Zone(level).tint)
+            context.fill(Path(CGRect(x: spot.x - 0.5, y: Self.lane, width: 1, height: size.height - Self.lane)), with: .color(.white.opacity(0.35)))
+            dot(context, spot, Stress.Zone(level).tint)
         } else if now != nil, let last = points.last(where: { $0.level != nil }), let level = last.level {
             dot(context, place(last.date, level), Stress.Zone(now!).tint)
         }

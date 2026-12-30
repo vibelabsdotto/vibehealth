@@ -129,7 +129,7 @@ nonisolated struct SampleWorld: Sendable {
     /// Minutes and finished days up to `end`, without going through per-second samples.
     func history(days count: Int, until end: Date) -> (days: [Day], minutes: [Minute]) {
         let today = DayKey(end)
-        var days: [Day] = [], minutes: [Minute] = []
+        var days: [Day] = [], minutes: [Minute] = [], counter = 5000
         let body = Self.body
         for offset in stride(from: -count, through: 0, by: 1) {
             let key = today.advanced(by: offset)
@@ -140,7 +140,11 @@ nonisolated struct SampleWorld: Sendable {
             let stop = Int(min(end, next.night.start).timeIntervalSince1970)
             while time < stop {
                 let rate = rate(at: Date(timeIntervalSince1970: Double(time)), plan: plan, next: next) + 0.8 * random.normal()
-                dayMinutes.append(Minute(time: time, rate: rate, low: Int(rate - 4), high: Int(rate + 5), motion: 0))
+                // The long efforts are done on foot: a run, or the way to somewhere.
+                if let effort = plan.efforts.first(where: { $0.minutes > 17 && (0..<$0.minutes * 60).contains(Double(time) - $0.start.timeIntervalSince1970) }) {
+                    counter += effort.intensity > 0.45 ? 195 : 120
+                }
+                dayMinutes.append(Minute(time: time, rate: rate, low: Int(rate - 4), high: Int(rate + 5), motion: 0, steps: counter))
                 time += 60
             }
             guard plan.night.end < end else { break }
@@ -151,7 +155,7 @@ nonisolated struct SampleWorld: Sendable {
             known.respiration = 14.6 + 0.5 * random.normal()
             known.skinRaw = 334 + 2.5 * random.normal() - 45 * log(plan.hrv / 64)
             known.steps = max(1200, Int((7600 + 2600 * random.normal()) * end.timeIntervalSince(plan.night.end).clamped(to: 0...54000) / 54000))
-            known.bandSteps = known.steps.map { Int(Double($0) * 1.21) }
+            known.bandSteps = known.steps.map { Int(Double($0) * Day.stepsPerStep) }
             known.phoneSteps = known.steps.map { Int(Double($0) * 0.84) }
             known.spo2 = min(96.3 + 0.6 * random.normal(), 99)
             DayBuilder.finish(&known, minutes: dayMinutes, nextNight: next.night.start, recent: days.suffix(30).reversed(),

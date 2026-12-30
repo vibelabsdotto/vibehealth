@@ -124,7 +124,7 @@ nonisolated final class Store: Sendable {
         try await database.read { db in
             try Row.fetchAll(db, sql: "SELECT * FROM minute WHERE time >= ? AND time < ? ORDER BY time",
                              arguments: [range.lowerBound, range.upperBound]).map {
-                Minute(time: $0["time"], rate: $0["rate"], low: $0["low"], high: $0["high"], motion: $0["motion"])
+                Minute(time: $0["time"], rate: $0["rate"], low: $0["low"], high: $0["high"], motion: $0["motion"], steps: $0["steps"])
             }
         }
     }

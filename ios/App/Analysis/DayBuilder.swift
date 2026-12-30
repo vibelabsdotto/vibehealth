@@ -123,7 +123,7 @@ nonisolated enum DayBuilder {
         }
         day.maximumRate = Int(maximum)
         day.energy = Energy.total(minutes, resting: resting, maximum: maximum, body: body, year: Calendar.current.component(.year, from: now))
-        day.stress = Statistics.mean(Stress.levels(day).compactMap(\.level))
+        day.stress = Stress.mean(Stress.levels(day))
     }
 
     /// A strap on the table or on its charger reads something else. So do nights of early builds, which looked at the wrong field.
@@ -151,7 +151,13 @@ nonisolated enum DayBuilder {
             let around = (buckets[index] ?? []) + (buckets[index + 1] ?? [])
             return UInt8(clamping: Int((Statistics.median(around) ?? 0).rounded()))
         }
-        return Curve(start: start, values: values)
+        let beats = Walking.beats(minutes)
+        let walking = beats.map { beats in
+            let sums = Dictionary(grouping: beats) { ($0.key - origin).floorDivided(by: step) }.mapValues { Statistics.mean($0.map(\.value)) ?? 0 }
+            // The same ten minutes as the pulse above.
+            return (0..<count).map { UInt8(clamping: Int((Statistics.mean([sums[$0], sums[$0 + 1]].compactMap(\.self)) ?? 0).rounded())) }
+        }
+        return Curve(start: start, values: values, walking: walking)
     }
 
     /// At least ten minutes with nearly half the heart-rate reserve, or with a quarter of it while the wrist keeps swinging, as on a brisk walk.

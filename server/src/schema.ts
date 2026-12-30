@@ -52,7 +52,7 @@ export const daySchema = z.object({
     kind: z.enum(["hrv", "restingRate", "sleep"]), value: z.number(), usual: z.tuple([z.number(), z.number()]), effect: z.number(),
   })).max(10).default([]),
   baselineNights: z.number().int().default(0),
-  curve: z.object({ start: z.number(), values: z.array(z.number().int().min(0).max(255)).max(400) }),
+  curve: z.object({ start: z.number(), values: z.array(z.number().int().min(0).max(255)).max(400), walking: z.array(z.number().int().min(0).max(255)).max(400).optional() }),
   maximumRate: z.number().optional(),
 });
 

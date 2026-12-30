@@ -69,7 +69,9 @@ nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
     /// What the two counters say on their own. `steps` is what becomes of them.
     var bandSteps: Int?
     var phoneSteps: Int?
-    /// 0 is calm, 3 is high. Average of the waking hours without activities.
+    /// The strap takes other movements of the wrist for steps, too: 247 for 200 that were counted aloud.
+    static let stepsPerStep = 1.21
+    /// 0 is calm, 3 is high. Average of the waking hours.
     var stress: Double?
     var averageRate: Double?
     var peakRate: Int?
@@ -107,7 +109,7 @@ nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
         if bandSteps == nil, phoneSteps == nil { phoneSteps = steps }
         if let band { bandSteps = band }
         if let phone { phoneSteps = phone }
-        steps = [bandSteps.map { Int((Double($0) / 1.21).rounded()) }, phoneSteps].compactMap(\.self).max()
+        steps = [bandSteps.map { Int((Double($0) / Self.stepsPerStep).rounded()) }, phoneSteps].compactMap(\.self).max()
     }
 }
 
@@ -218,6 +220,28 @@ nonisolated struct Activity: Codable, Sendable, Equatable, Identifiable {
     /// WHOOP's own word for it, only on days from the WHOOP account.
     var name: String?
     var id: Date { start }
+
+    /// By its name, or else by how much of the pulse came from walking.
+    func symbol(in curve: Curve) -> String {
+        switch name {
+        case "running": return "figure.run"
+        case "walking": return "figure.walk"
+        case "hiking-rucking": return "figure.hiking"
+        case "cycling": return "figure.outdoor.cycle"
+        case "weightlifting": return "figure.strengthtraining.traditional"
+        case "hiit": return "figure.highintensity.intervaltraining"
+        case "swimming": return "figure.pool.swim"
+        case "yoga": return "figure.yoga"
+        case "soccer": return "figure.indoor.soccer"
+        case "tennis": return "figure.tennis"
+        case "commuting": return "tram.fill"
+        default: break
+        }
+        guard let walking = curve.walking else { return "figure.run" }
+        let first = Int(start.timeIntervalSince(curve.start) / Curve.step), last = Int(end.timeIntervalSince(curve.start) / Curve.step)
+        let beats = walking.indices.filter { (first...max(first, last)).contains($0) }.map { Double(walking[$0]) }
+        return switch Statistics.mean(beats) ?? 0 { case 36...: "figure.run"; case 9...: "figure.walk"; default: "figure.mixed.cardio" }
+    }
 }
 
 /// Heart rate on a fixed grid. Zero marks a gap, so gaps stay visible.
@@ -225,6 +249,8 @@ nonisolated struct Curve: Codable, Sendable, Equatable {
     static let step: TimeInterval = 300
     var start = Date.distantPast
     var values: [UInt8] = []
+    /// The part of each value that comes from walking. Missing without a step counter.
+    var walking: [UInt8]?
 
     var isEmpty: Bool { !values.contains { $0 > 0 } }
     /// Enough to draw a day. A few stray minutes say nothing about it.
@@ -284,6 +310,8 @@ nonisolated struct Minute: Sendable, Equatable {
     var low: Int
     var high: Int
     var motion: Double
+    /// Where the strap's step counter stood.
+    var steps: Int?
 }
 
 /// Dates travel and rest as Unix seconds.

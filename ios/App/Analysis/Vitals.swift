@@ -135,7 +135,7 @@ nonisolated enum Energy {
     }
 }
 
-/// How far the heart runs above its resting rate while awake and not exercising. 0 is calm, 3 is high, as on WHOOP's scale. Own formula.
+/// How far the heart runs above its resting rate, without what walking adds. 0 is calm, 3 is high, as on WHOOP's scale. Own formula.
 nonisolated enum Stress {
     enum Zone: Int, CaseIterable, Sendable {
         case low, medium, high
@@ -148,10 +148,9 @@ nonisolated enum Stress {
 
     struct Point: Sendable, Equatable {
         var date: Date
-        /// `nil` without a pulse, and while you exercise.
+        /// `nil` without a pulse.
         var level: Double?
-        /// The same while you exercise. The pulse then rises from moving, so this is shown but never counted.
-        var moving: Double?
+        var isAsleep = false
     }
 
     static func level(_ rate: Double, resting: Double, maximum: Double) -> Double {
@@ -160,24 +159,41 @@ nonisolated enum Stress {
 
     /// Minutes awake in each zone, from low to high.
     static func minutes(_ levels: [Point]) -> [Int] {
-        levels.reduce(into: [0, 0, 0]) { sums, point in if let level = point.level { sums[Zone(level).rawValue] += Int(Curve.step / 60) } }
+        levels.reduce(into: [0, 0, 0]) { sums, point in if !point.isAsleep, let level = point.level { sums[Zone(level).rawValue] += Int(Curve.step / 60) } }
     }
 
-    /// `fallback` stands in for the resting rate of a day without a night. `includesNight` starts with falling asleep instead of waking up.
-    static func levels(_ day: Day, fallback: Double? = nil, includesNight: Bool = false) -> [Point] {
+    static func mean(_ levels: [Point]) -> Double? { Statistics.mean(levels.compactMap { $0.isAsleep ? nil : $0.level }) }
+
+    /// The whole day from falling asleep. `fallback` stands in for the resting rate of a day without a night.
+    static func levels(_ day: Day, fallback: Double? = nil) -> [Point] {
         guard let resting = day.restingRate ?? fallback else { return [] }
-        let maximum = Double(day.maximumRate ?? 190), awake = includesNight ? day.curve.start : day.night?.end ?? day.curve.start
-        return day.curve.values.enumerated().compactMap { index, rate in
+        let maximum = Double(day.maximumRate ?? 190), awake = day.night?.end ?? .distantPast
+        return day.curve.values.enumerated().map { index, rate in
             let date = day.curve.start.addingTimeInterval(Double(index) * Curve.step)
-            guard date >= awake else { return nil }
-            guard rate > 0 else { return Point(date: date) }
-            let level = level(Double(rate), resting: resting, maximum: maximum)
-            return isMoving(day, at: date) ? Point(date: date, moving: level) : Point(date: date, level: level)
+            let walking = day.curve.walking.flatMap { $0.indices.contains(index) ? $0[index] : nil } ?? 0
+            return Point(date: date, level: rate > 0 ? level(Double(rate) - Double(walking), resting: resting, maximum: maximum) : nil, isAsleep: date < awake)
         }
     }
+}
 
-    /// During an activity, and until the pulse has come down again.
-    static func isMoving(_ day: Day, at date: Date) -> Bool {
-        day.activities.contains { date >= $0.start.addingTimeInterval(-300) && date <= $0.end.addingTimeInterval(900) }
+/// What walking adds to the pulse. Fitted against a day with WHOOP's own stress curve beside it, where it brought the walks from 2.2 to WHOOP's 1.4.
+nonisolated enum Walking {
+    /// Beats per minute for each minute, keyed by its time. `nil` when nothing counted steps.
+    static func beats(_ minutes: [Minute]) -> [Int: Double]? {
+        guard minutes.contains(where: { $0.steps != nil }) else { return nil }
+        var result: [Int: Double] = [:], effort = 0.0, last: (time: Int, steps: Int)?
+        for minute in minutes {
+            var pace = 0.0, passed = 1.0
+            if let last {
+                passed = max(Double(minute.time - last.time) / 60, 1)
+                // A counter that fell began anew, and nobody takes more than 250 steps a minute.
+                if let steps = minute.steps, passed <= 5 { pace = min(max(Double(steps - last.steps) / passed, 0), 250) / Day.stepsPerStep }
+            }
+            if let steps = minute.steps { last = (minute.time, steps) }
+            // The heart needs about three minutes to answer and six to calm down.
+            effort += (pace - effort) * (1 - exp(-passed / (pace > effort ? 3 : 6)))
+            result[minute.time] = 0.3 * effort
+        }
+        return result
     }
 }

@@ -121,9 +121,10 @@ struct TodayView: View {
     private func read(_ line: DayLine, _ day: Day, at x: Double) -> (when: String, what: String) {
         switch line.source {
         case let .stress(start):
-            let date = start.addingTimeInterval(x * 86400)
-            return (date.formatted(date: .omitted, time: .shortened), line.level(at: x).map { "Stress \(Words.number($0, digits: 1)) \(Stress.Zone($0).name)" }
-                ?? (Stress.isMoving(day, at: date) ? String(localized: "Aktivität") : String(localized: "Keine Messung")))
+            let date = start.addingTimeInterval(x * 86400), isActive = day.activities.contains { date >= $0.start && date <= $0.end }
+            let time = date.formatted(date: .omitted, time: .shortened)
+            return (isActive ? String(localized: "\(time), Aktivität") : time,
+                    line.level(at: x).map { "Stress \(Words.number($0, digits: 1)) \(Stress.Zone($0).name)" } ?? String(localized: "Keine Messung"))
         case let .recovery(first, days):
             let shown = first.advanced(by: Int((min(x / 0.93, 1) * Double(days - 1)).rounded()))
             return (shown.date.formatted(.dateTime.weekday(.wide).day().month()), model.day(shown).score.map { Metric.recovery.full(Double($0)) } ?? String(localized: "Keine Messung"))
@@ -207,9 +208,9 @@ struct TodayView: View {
 
     @ViewBuilder private func stress(_ day: Day) -> some View {
         let levels = Stress.levels(day)
-        if levels.contains(where: { $0.level != nil }) {
+        if levels.contains(where: { $0.level != nil && !$0.isAsleep }) {
             Button { navigator.path = [.metric(.stress)] } label: {
-                Card { StressCurve(levels: levels, mean: day.stress, now: isCurrent ? model.stressNow : nil) }.contentShape(Rectangle())
+                Card { StressCurve(day: day, levels: levels, mean: day.stress, now: isCurrent ? model.stressNow : nil) }.contentShape(Rectangle())
             }
             .buttonStyle(.quiet).matchedTransitionSource(id: Navigator.Detail.metric(.stress), in: space)
         }

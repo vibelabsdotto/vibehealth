@@ -314,13 +314,13 @@ import SwiftUI
         }
     }
 
-    /// Stress of the last two minutes. `nil` without enough pulse, or while you exercise.
+    /// Stress of the last two minutes. `nil` without enough pulse.
     var stressNow: Double? {
         guard phase == .connected, isWorn, recentBeats.count >= 20, let rate = Statistics.median(recentBeats.map { Double($0.rate) }) else { return nil }
         let day = day(currentKey), maximum = Double(day.maximumRate ?? Int(body.maximumRate))
-        guard let resting = day.restingRate ?? values(.resting, through: currentKey, count: 14).compactMap(\.self).last,
-              Load.reserve(rate, resting: resting, maximum: maximum) < 0.45 else { return nil }
-        return Stress.level(rate, resting: resting, maximum: maximum)
+        guard let resting = day.restingRate ?? values(.resting, through: currentKey, count: 14).compactMap(\.self).last else { return nil }
+        let walking = Date.now.timeIntervalSince(day.curve.end) < 600 ? Double(day.curve.walking?.last ?? 0) : 0
+        return Stress.level(rate - walking, resting: resting, maximum: maximum)
     }
 
     var isReceivingOldMemory: Bool { receiving.map { Date.now.timeIntervalSince($0.reached) > StrapSession.oldAfter } ?? false }

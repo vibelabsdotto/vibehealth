@@ -20,9 +20,8 @@ nonisolated enum Skyline {
         return result
     }
 
-    /// `last` is where the line ends when that is not the last known value, as in the middle of an activity.
     /// `ground` and `peak` are where the heights 0 and 1 lie. `scale` is 1 on the full width of an iPhone.
-    static func draw(_ points: [CGPoint], known: [Bool], last: Int? = nil, isStress: Bool, ground: CGFloat, peak: CGFloat, scale: CGFloat, in context: GraphicsContext, size: CGSize) {
+    static func draw(_ points: [CGPoint], known: [Bool], isStress: Bool, ground: CGFloat, peak: CGFloat, scale: CGFloat, in context: GraphicsContext, size: CGSize) {
         guard points.count == known.count, !points.isEmpty else { return }
         var body = Path.monotone(points)
         body.addLine(to: CGPoint(x: size.width, y: size.height))
@@ -43,7 +42,7 @@ nonisolated enum Skyline {
         }
         // What was measured gets a full line. Gaps are only hinted at.
         let style = StrokeStyle(lineWidth: max(2.4 * scale, 1.8), lineCap: .round, lineJoin: .round)
-        if let first = known.firstIndex(of: true), let last = last ?? known.lastIndex(of: true), last > first {
+        if let first = known.firstIndex(of: true), let last = known.lastIndex(of: true), last > first {
             context.stroke(.monotone(Array(points[first...last])), with: .color(.ink.opacity(0.28)), style: style)
         }
         for piece in pieces { context.stroke(piece, with: isStress ? shading([(1.85, .ink), (2.05, high)]) : .color(.ink), style: style) }

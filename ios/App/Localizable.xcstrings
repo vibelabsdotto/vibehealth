@@ -141,12 +141,32 @@
         }
       }
     },
+    "%@, Aktivität": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, activity"
+          }
+        }
+      }
+    },
     "%@, Beispieldaten": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@, sample data"
+          }
+        }
+      }
+    },
+    "%@, Schlaf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, sleep"
           }
         }
       }
@@ -4404,12 +4424,12 @@
         }
       }
     },
-    "Von 0 bis 3: wie weit dein Puls im Wachen über deinem Ruhepuls liegt. Unter 1 ist niedrig, ab 2 hoch. Sport und zügiges Gehen siehst du grau. Sie zählen nicht mit, weil dein Puls da vom Bewegen steigt. Koffein, Hitze und Aufregung siehst du hier ebenfalls.": {
+    "Von 0 bis 3: wie weit dein Puls im Wachen über deinem Ruhepuls liegt. Unter 1 ist niedrig, ab 2 hoch. Was dein Puls nur vom Gehen steigt, rechnet die App heraus. Koffein, Hitze und Aufregung siehst du hier ebenfalls.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "From 0 to 3: how far your pulse is above your resting heart rate while awake. Below 1 is low, from 2 it is high. Sport and brisk walking are shown in grey. They don't count, because moving is what raises your pulse then. Caffeine, heat and excitement show up here too."
+            "value": "From 0 to 3: how far your pulse is above your resting heart rate while awake. Below 1 is low, from 2 it is high. The app takes out what walking alone adds to your pulse. Caffeine, heat and excitement show up here too."
           }
         }
       }

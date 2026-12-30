@@ -319,17 +319,41 @@ import Testing
         #expect(history.days.allSatisfy { ($0.strain ?? 0) > 1 && ($0.strain ?? 0) < 20 })
     }
 
-    /// A walk is no hole in the measurement. Its level is known, but it does not count as stress.
-    @Test func stressRunsOnWhileExercising() {
+    /// Walking raises the pulse without being stress. A pulse that rises without a step is.
+    @Test func walkingIsNoStress() throws {
+        let start = Date(timeIntervalSince1970: 1_798_000_020), first = Int(start.timeIntervalSince1970)
+        func day(walks: Bool) throws -> Day {
+            var counter = 5000
+            let minutes = (0..<240).map { index in
+                let isWalking = (60..<120).contains(index)
+                if walks, isWalking { counter += 115 }
+                return Minute(time: first + 60 * index, rate: isWalking ? 104 : 78, low: 70, high: 110, motion: 0, steps: counter)
+            }
+            var day = Day(key: DayKey(start))
+            day.restingRate = 56
+            day.maximumRate = 195
+            day.curve = DayBuilder.curve(minutes, from: start, to: start.addingTimeInterval(240 * 60))
+            return day
+        }
+        func levels(walks: Bool) throws -> [Double] { try Stress.levels(day(walks: walks)).map { try #require($0.level) } }
+        let calm = try levels(walks: true), tense = try levels(walks: false)
+        #expect(calm.count == 48)
+        #expect(tense[16...22].allSatisfy { $0 > 2.5 })
+        #expect(calm[16...22].allSatisfy { $0 < 1.6 })
+        #expect(calm[0...10] == tense[0...10])
+        #expect(Activity(start: start.addingTimeInterval(3600), end: start.addingTimeInterval(7200), averageRate: 104, maximumRate: 110, strain: 4)
+            .symbol(in: try day(walks: true).curve) == "figure.walk")
+    }
+
+    @Test func sleepDoesNotCountAsStress() {
         let start = Date(timeIntervalSince1970: 1_798_000_000)
         var day = Day(key: DayKey(start))
         day.restingRate = 55
-        day.curve = Curve(start: start, values: Array(repeating: 70, count: 24) + Array(repeating: 110, count: 12) + Array(repeating: 70, count: 24))
-        day.activities = [Activity(start: start.addingTimeInterval(24 * 300), end: start.addingTimeInterval(36 * 300), averageRate: 110, maximumRate: 118, strain: 5)]
+        day.night = Night(start: start, end: start.addingTimeInterval(24 * 300), spans: [], hasStages: false)
+        day.curve = Curve(start: start, values: Array(repeating: 100, count: 24) + Array(repeating: 70, count: 24))
         let levels = Stress.levels(day)
-        #expect(levels.count == 60)
-        #expect(levels.allSatisfy { ($0.level == nil) != ($0.moving == nil) })
-        #expect(levels[30].moving ?? 0 > 2)
-        #expect(levels.compactMap(\.level).allSatisfy { $0 < 1 })
+        #expect(levels.count == 48)
+        #expect(Stress.minutes(levels).reduce(0, +) == 24 * 5)
+        #expect(Stress.mean(levels)! < 1)
     }
 }
