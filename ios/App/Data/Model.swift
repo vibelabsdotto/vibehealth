@@ -44,6 +44,9 @@ nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
     /// Recovery in percent. Missing until there is a personal baseline.
     var score: Int?
     var night: Night?
+    /// Set when you corrected the night yourself. Every calculation then keeps to these times.
+    var sleepEdit: SleepEdit?
+    var naps: [Nap]?
     var hrv: Double?
     var restingRate: Double?
     var respiration: Double?
@@ -81,6 +84,21 @@ nonisolated struct Day: Codable, Sendable, Identifiable, Equatable {
 
     var id: DayKey { key }
     var isEmpty: Bool { night == nil && curve.isEmpty && strain == nil }
+    var minutesNapped: Double { naps?.reduce(0) { $0 + $1.minutes } ?? 0 }
+
+    mutating func editSleep(from start: Date, to end: Date) {
+        sleepEdit = SleepEdit(start: start, end: end, before: sleepEdit == nil ? night : sleepEdit?.before)
+    }
+
+    /// Back to what the strap says. With its seconds at hand the night is worked out anew afterwards.
+    mutating func undoSleepEdit() {
+        guard let edit = sleepEdit else { return }
+        sleepEdit = nil
+        night = edit.before
+        guard night == nil else { return }
+        (hrv, restingRate, respiration, spo2, skinRaw, skinDeviation) = (nil, nil, nil, nil, nil, nil)
+        (sleepNeed, sleepPerformance, consistency, naps) = (nil, nil, nil, nil)
+    }
 
     /// Against steps counted by hand the strap was a good fifth too high (OpenStrap, 2026). The iPhone misses every step without it.
     /// So the strap is brought down first, and then the higher count is the truer one.
@@ -142,6 +160,53 @@ nonisolated struct Night: Codable, Sendable, Equatable {
         if let totals, totals.indices.contains(stage.rawValue) { return totals[stage.rawValue] }
         return spans.filter { $0.stage == stage }.reduce(0) { $0 + $1.minutes }
     }
+}
+
+nonisolated extension Night {
+    /// The same night between other times. What it did not know about counts as light sleep.
+    func cut(from start: Date, to end: Date) -> Night {
+        var cut = spans.compactMap { span -> StageSpan? in
+            let from = max(span.start, start), to = min(span.end, end)
+            return from < to ? StageSpan(stage: span.stage, start: from, end: to) : nil
+        }
+        guard let first = cut.first, let last = cut.last else {
+            return Night(start: start, end: end, spans: [StageSpan(stage: .light, start: start, end: end)], hasStages: false)
+        }
+        // You said you were asleep at both ends.
+        if first.stage == .awake || first.stage == .light { cut[0] = StageSpan(stage: .light, start: start, end: first.end) } else if first.start > start {
+            cut.insert(StageSpan(stage: .light, start: start, end: first.start), at: 0)
+        }
+        if last.stage == .awake || last.stage == .light { cut[cut.count - 1] = StageSpan(stage: .light, start: cut[cut.count - 1].start, end: end) } else if last.end < end {
+            cut.append(StageSpan(stage: .light, start: last.end, end: end))
+        }
+        return Night(start: start, end: end, spans: cut, hasStages: hasStages)
+    }
+}
+
+/// When you slept, in your own words.
+nonisolated struct SleepEdit: Codable, Sendable, Equatable {
+    var start: Date
+    var end: Date
+    /// The night as it was before the first correction. The way back once its seconds are gone.
+    var before: Night?
+
+    static let length = 30.0...960.0
+
+    /// Two times of day as the night of `key`: from noon on it is the evening before, and you wake up at the next chance.
+    static func dates(on key: DayKey, asleep: Date, awake: Date, calendar: Calendar = .current) -> Range<Date> {
+        let bed = calendar.dateComponents([.hour, .minute], from: asleep), wake = calendar.dateComponents([.hour, .minute], from: awake)
+        let day = (bed.hour ?? 0) >= 12 ? key.advanced(by: -1) : key
+        let start = calendar.date(bySettingHour: bed.hour ?? 0, minute: bed.minute ?? 0, second: 0, of: day.date) ?? day.date
+        return start..<(calendar.nextDate(after: start, matching: wake, matchingPolicy: .nextTime) ?? start)
+    }
+}
+
+/// Sleep during the day.
+nonisolated struct Nap: Codable, Sendable, Equatable, Identifiable {
+    var start: Date
+    var end: Date
+    var minutes: Double { end.timeIntervalSince(start) / 60 }
+    var id: Date { start }
 }
 
 nonisolated struct Activity: Codable, Sendable, Equatable, Identifiable {

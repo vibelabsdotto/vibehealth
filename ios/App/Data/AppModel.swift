@@ -166,6 +166,17 @@ import SwiftUI
         }
     }
 
+    /// You know best when you slept. Everything that follows from the night is worked out again, `nil` goes back to what the strap says.
+    func setSleep(_ times: Range<Date>?, on key: DayKey) {
+        Task {
+            await settle()
+            var day = day(key)
+            if let times { day.editSleep(from: times.lowerBound, to: times.upperBound) } else { day.undoSleepEdit() }
+            days[key] = day
+            refresh(since: key.date, until: key.date)
+        }
+    }
+
     /// A running calculation would put back the values it began with.
     private func settle() async { while let rebuild { await rebuild.value } }
 
@@ -296,9 +307,10 @@ import SwiftUI
 
     private func refreshLive() {
         guard rebuild == nil else { return }
-        Task {
-            guard let changed = try? await analyst.refreshToday(known: Array(days.values), body: body) else { return }
-            merge(changed)
+        rebuild = Task {
+            if let changed = try? await analyst.refreshToday(known: Array(days.values), body: body) { merge(changed) }
+            rebuild = nil
+            if let waiting { refresh(since: waiting.since, until: waiting.until) }
         }
     }
 

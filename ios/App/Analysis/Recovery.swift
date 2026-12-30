@@ -51,9 +51,9 @@ nonisolated enum SleepPlan {
         return min(max(0.7 * 480 + 0.3 * mean, 420), 540)
     }
 
-    /// What the body asks for after yesterday: missing sleep comes back at about three quarters, hard days add up to an hour and a half.
+    /// What the body asks for after yesterday: missing sleep comes back at about three quarters unless a nap made up for it, hard days add up to an hour and a half.
     static func need(base: Double, yesterday: Day?) -> SleepNeed {
-        let missing = yesterday.flatMap { day in day.night.map { max((day.sleepNeed?.total ?? base) - $0.minutesAsleep, 0) } } ?? 0
+        let missing = yesterday.flatMap { day in day.night.map { max((day.sleepNeed?.total ?? base) - $0.minutesAsleep - day.minutesNapped, 0) } } ?? 0
         let strain = yesterday?.strain ?? 0
         return SleepNeed(base: base, debt: min(0.73 * missing, 120), strain: min(0.0104 * strain * strain * strain, 90))
     }

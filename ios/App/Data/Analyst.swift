@@ -12,11 +12,18 @@ actor Analyst {
         let end = min(last.map { DayKey($0).advanced(by: 1) } ?? DayKey(now), DayKey(now))
         var key = start
         while key <= end {
-            let window = DayBuilder.nightWindow(key)
-            let samples = try await store.samples(in: window)
             var day = days[key] ?? Day(key: key)
+            let samples = try await store.samples(in: DayBuilder.sleepWindow(day))
+            let since = Int(first.timeIntervalSince1970)
             // A night that was over before the first new value stays. After a flight its window would cut it off.
-            if !samples.isEmpty, window.upperBound > Int(first.timeIntervalSince1970) { DayBuilder.addNight(to: &day, samples: samples) }
+            if let edit = day.sleepEdit {
+                if Int(edit.end.timeIntervalSince1970) > since { DayBuilder.addNight(to: &day, samples: samples) }
+            } else {
+                let noon = DayBuilder.nightWindow(key).upperBound
+                let night = samples.prefix { $0.time < noon }
+                if !night.isEmpty, noon > since { DayBuilder.addNight(to: &day, samples: Array(night)) }
+            }
+            if !samples.isEmpty { DayBuilder.addNaps(to: &day, samples: samples) }
             days[key] = day
             key = key.advanced(by: 1)
         }

@@ -92,6 +92,149 @@ import Testing
         #expect(day.steps == 11_000)
     }
 
+    /// A night, a restless or busy time after it, sleep once more, and then the day.
+    private func secondSleep(gap: Int, moving: Double, rate: Int, again: Int = 85 * 60) -> (samples: [Sample], first: Night, wake: Date, end: Date) {
+        let plan = world.plan(key), wake = plan.night.end, begin = Int(wake.timeIntervalSince1970), window = DayBuilder.nightWindow(key)
+        var random = SampleWorld.Random(state: 3)
+        var restless: Set<Int> = []
+        // Movement comes in bouts of a minute.
+        for minute in 0..<gap / 60 where Double.random(in: 0..<1, using: &random) < moving { restless.insert(minute) }
+        let calm = Int(plan.resting) + 6
+        let samples = world.samples(from: Date(timeIntervalSince1970: Double(window.lowerBound)), to: key.date.addingTimeInterval(21 * 3600)).map { sample in
+            let elapsed = sample.time - begin
+            guard elapsed >= 0, elapsed < gap + again else { return sample }
+            let isMoving = elapsed < gap && restless.contains(elapsed / 60)
+            let angle = isMoving ? Float.random(in: 0...1.5, using: &random) : Float((elapsed + gap) / 5400) * 0.3
+            return Sample(time: sample.time, heartRate: elapsed < gap ? (isMoving ? rate + 8 : rate) : calm, rr: sample.rr, gravity: SIMD3(cos(angle), 0, sin(angle)))
+        }
+        return (samples, plan.night, wake, wake.addingTimeInterval(Double(gap + again)))
+    }
+
+    private func analysed(_ samples: [Sample]) -> Day {
+        var day = Day(key: key)
+        DayBuilder.addNight(to: &day, samples: samples.filter { $0.time < DayBuilder.nightWindow(key).upperBound })
+        DayBuilder.addNaps(to: &day, samples: samples)
+        return day
+    }
+
+    @Test func wokenUpTossedAboutAndSleptOn() throws {
+        let made = secondSleep(gap: 95 * 60, moving: 0.2, rate: Int(world.plan(key).resting) + 8)
+        let day = analysed(made.samples), night = try #require(day.night)
+        print("slept on", night.start.timeIntervalSince(made.first.start) / 60, night.end.timeIntervalSince(made.end) / 60, "awake", night.minutes(in: .awake))
+        #expect(abs(night.start.timeIntervalSince(made.first.start)) < 25 * 60)
+        #expect(abs(night.end.timeIntervalSince(made.end)) < 15 * 60)
+        // The restless minutes are not all sleep.
+        #expect(night.minutes(in: .awake) > made.first.minutes(in: .awake) + 5)
+        #expect(day.naps == nil)
+    }
+
+    /// Up and about, or awake in bed with the phone: the night is over, and what follows is a nap.
+    @Test(arguments: [(0.95, 30), (0.65, 8)]) func gotUpAndLayDownAgain(moving: Double, above: Int) throws {
+        let made = secondSleep(gap: 95 * 60, moving: moving, rate: Int(world.plan(key).resting) + above)
+        let day = analysed(made.samples), night = try #require(day.night), nap = try #require(day.naps?.first)
+        #expect(abs(night.end.timeIntervalSince(made.wake)) < 25 * 60)
+        #expect(day.naps?.count == 1 && abs(nap.minutes - 85) < 15)
+    }
+
+    @Test func anOrdinaryDayHasNoNaps() {
+        for offset in 0..<5 {
+            let key = key.advanced(by: offset)
+            var day = Day(key: key)
+            let window = DayBuilder.sleepWindow(day)
+            let samples = world.samples(from: Date(timeIntervalSince1970: Double(window.lowerBound)), to: Date(timeIntervalSince1970: Double(window.upperBound)))
+            DayBuilder.addNight(to: &day, samples: samples.filter { $0.time < DayBuilder.nightWindow(key).upperBound })
+            DayBuilder.addNaps(to: &day, samples: samples)
+            #expect(day.night != nil && day.naps == nil)
+        }
+    }
+
+    @Test func aNapPaysBackSleep() {
+        var day = Day(key: key)
+        day.sleepNeed = SleepNeed(base: 480, debt: 0, strain: 0)
+        day.night = Night(start: key.date, end: key.date.addingTimeInterval(6 * 3600), spans: [StageSpan(stage: .light, start: key.date, end: key.date.addingTimeInterval(6 * 3600))], hasStages: false)
+        let without = SleepPlan.need(base: 480, yesterday: day).debt
+        day.naps = [Nap(start: key.date.addingTimeInterval(13 * 3600), end: key.date.addingTimeInterval(14 * 3600))]
+        #expect(abs(without - SleepPlan.need(base: 480, yesterday: day).debt - 0.73 * 60) < 0.01)
+    }
+
+    @Test func clockTimesBecomeANight() {
+        func at(_ hour: Int, _ minute: Int) -> Date { Calendar.current.date(bySettingHour: hour, minute: minute, second: 40, of: .now)! }
+        func check(_ asleep: Date, _ awake: Date, _ from: Double, _ to: Double) {
+            let night = SleepEdit.dates(on: key, asleep: asleep, awake: awake)
+            #expect(night.lowerBound == key.date.addingTimeInterval(from * 3600) && night.upperBound == key.date.addingTimeInterval(to * 3600))
+        }
+        check(at(23, 30), at(7, 0), -0.5, 7)
+        check(at(3, 15), at(11, 0), 3.25, 11)
+        check(at(0, 0), at(8, 30), 0, 8.5)
+        check(at(21, 0), at(23, 0), -3, -1)
+    }
+
+    /// Corrected times survive every new calculation, change all that follows from them, and can be changed again or taken back.
+    @Test func aNightSetByHand() async throws {
+        let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite"), analyst = Analyst(store: store)
+        let now = key.date.addingTimeInterval(20 * 3600), plan = world.plan(key)
+        try await store.save(days: world.history(days: 12, until: key.date.addingTimeInterval(-3600 * 3)).days)
+        try await store.save(samples: world.samples(from: key.date.addingTimeInterval(-6 * 3600), to: now), unknown: [])
+        func rebuild(_ day: Day?) async throws -> Day {
+            if let day { try await store.save(days: [day]) }
+            return try #require(try await analyst.rebuild(since: key.date, known: store.days(), body: SampleWorld.body, now: now).last { $0.key == key })
+        }
+        let measured = try await rebuild(nil), automatic = try #require(measured.night)
+        #expect(measured.score != nil && measured.sleepEdit == nil)
+
+        // Four hours only.
+        var edited = measured
+        let start = Date(timeIntervalSince1970: (plan.night.start.timeIntervalSince1970 / 60).rounded() * 60), short = start.addingTimeInterval(4 * 3600)
+        edited.editSleep(from: start, to: short)
+        let shorter = try await rebuild(edited)
+        #expect(shorter.night?.start == start && shorter.night?.end == short)
+        #expect(shorter.night?.spans.first?.start == start && shorter.night?.spans.last?.end == short && shorter.night?.hasStages == true)
+        #expect(zip(shorter.night!.spans, shorter.night!.spans.dropFirst()).allSatisfy { $0.end == $1.start })
+        #expect(shorter.hrv != measured.hrv && shorter.sleepPerformance! < measured.sleepPerformance! && shorter.score! < measured.score!)
+        #expect(shorter.strain! >= measured.strain! && shorter.stress != measured.stress && shorter.curve.start == start)
+        #expect(try await rebuild(nil) == shorter)
+
+        // And once more, longer than anything the strap took for sleep.
+        edited = shorter
+        let long = automatic.end.addingTimeInterval(3600)
+        edited.editSleep(from: start, to: long)
+        let longer = try await rebuild(edited)
+        #expect(longer.night?.end == long && longer.sleepPerformance! > shorter.sleepPerformance!)
+        #expect(longer.sleepEdit?.before == automatic)
+
+        edited = longer
+        edited.undoSleepEdit()
+        #expect(try await rebuild(edited) == measured)
+
+        // Travels as JSON without loss.
+        #expect(try Coding.decoder.decode(Day.self, from: Coding.encoder.encode(longer)) == longer)
+    }
+
+    @Test func aNightSetByHandWithoutMeasurements() async throws {
+        let store = try Store(path: NSTemporaryDirectory() + UUID().uuidString + ".sqlite"), analyst = Analyst(store: store)
+        let now = key.date.addingTimeInterval(20 * 3600), start = key.date, end = start.addingTimeInterval(8 * 3600)
+        var day = Day(key: key)
+        day.editSleep(from: start, to: end)
+        let rebuilt = try #require(try await analyst.rebuild(since: key.date, known: [day], body: .init(), now: now).last { $0.key == key })
+        #expect(rebuilt.night?.minutesAsleep == 480 && rebuilt.night?.hasStages == false && rebuilt.hrv == nil && rebuilt.sleepPerformance != nil)
+        var undone = rebuilt
+        undone.undoSleepEdit()
+        #expect(undone.night == nil && undone.sleepPerformance == nil)
+
+        // The seconds are gone, the course of the night is not.
+        var old = Day(key: key)
+        old.night = world.plan(key).night
+        old.hrv = 60
+        let known = old.night!
+        old.editSleep(from: known.start.addingTimeInterval(-1800), to: known.end.addingTimeInterval(-3600))
+        let cut = try #require(try await analyst.rebuild(since: key.date, known: [old], body: .init(), now: now).last { $0.key == key })
+        #expect(cut.hrv == 60 && cut.night?.hasStages == true && abs(cut.night!.minutesInBed - known.minutesInBed + 30) < 0.01)
+        #expect(abs(Stage.allCases.reduce(0) { $0 + cut.night!.minutes(in: $1) } - cut.night!.minutesInBed) < 0.01)
+        undone = cut
+        undone.undoSleepEdit()
+        #expect(undone.night == known)
+    }
+
     @Test func noNightWithoutWearing() {
         let still = (0..<40_000).map { Sample(time: 1_790_000_000 + $0, gravity: SIMD3(0, 0, 1), worn: false) }
         #expect(SleepAnalysis.night(in: still) == nil)

@@ -30,6 +30,40 @@ nonisolated enum SleepAnalysis {
         return night(asleep, stages: stages, hasStages: hasRate)
     }
 
+    /// The night between two times you set yourself. They stand as they are, only what happened in between is measured.
+    static func night(in samples: [Sample], from start: Date, to end: Date) -> Night? {
+        let first = Int(start.timeIntervalSince1970) / epoch * epoch, last = Int(end.timeIntervalSince1970) / epoch * epoch
+        let known = Dictionary(epochs(from: samples.filter { $0.time >= first && $0.time < last }).map { ($0.time, $0) }, uniquingKeysWith: { $1 })
+        // Twenty minutes of data are the least that says anything.
+        guard known.values.count(where: \.worn) * epoch >= 20 * 60 else { return nil }
+        let asleep = stride(from: first, to: last, by: epoch).map {
+            known[$0] ?? Epoch(time: $0, rate: nil, variability: nil, movement: 0, hasPosture: false, intervals: [], worn: false)
+        }
+        let hasRate = asleep.count { $0.rate != nil } > asleep.count / 2
+        var stages = hasRate ? stages(for: asleep) : wakefulness(asleep)
+        for index in asleep.indices where !asleep[index].worn { stages[index] = .light }
+        for index in stages.indices { if stages[index] == .awake { stages[index] = .light } else { break } }
+        for index in stages.indices.reversed() { if stages[index] == .awake { stages[index] = .light } else { break } }
+        return night(asleep, stages: stages, hasStages: hasRate)
+    }
+
+    /// Sleep during the day. Needs posture, because a quiet hour at the desk has the same pulse.
+    static func naps(in samples: [Sample], after wake: Date) -> [Nap] {
+        let epochs = epochs(from: samples)
+        guard epochs.count > 120 else { return [] }
+        let quiet = quietRate(epochs)
+        // Within the first hour it is lying on, not a nap.
+        let earliest = Int(wake.timeIntervalSince1970) + 3600
+        var naps: [Nap] = []
+        for block in calmBlocks(in: epochs, quiet: quiet) where epochs[block.lowerBound].time >= earliest && looksAsleep(epochs[block], quiet: quiet) {
+            let start = Date(timeIntervalSince1970: Double(epochs[block.lowerBound].time))
+            let end = Date(timeIntervalSince1970: Double(epochs[block.upperBound - 1].time + epoch))
+            // Turning over does not make it two.
+            if let last = naps.last, start.timeIntervalSince(last.end) < 20 * 60 { naps[naps.count - 1].end = end } else { naps.append(Nap(start: start, end: end)) }
+        }
+        return naps
+    }
+
     static func epochs(from samples: [Sample]) -> [Epoch] {
         guard let first = samples.first, let last = samples.last else { return [] }
         var result: [Epoch] = []
@@ -70,9 +104,8 @@ nonisolated enum SleepAnalysis {
         Double(atan2(g.z, (g.x * g.x + g.y * g.y).squareRoot())) * 180 / .pi
     }
 
-    private static func window(in epochs: [Epoch]) -> Range<Int>? {
-        guard epochs.count > 120 else { return nil }
-        let quiet = quietRate(epochs)
+    /// At least twenty minutes without a real change of posture.
+    private static func calmBlocks(in epochs: [Epoch], quiet: Double) -> [Range<Int>] {
         // Still means less than 5° posture change across five minutes, or a sleeping pulse where posture is unknown.
         let calm = epochs.indices.map { index -> Bool in
             let around = epochs[max(0, index - 5)...min(epochs.count - 1, index + 5)]
@@ -88,6 +121,27 @@ nonisolated enum SleepAnalysis {
                 start = nil
             }
         }
+        return blocks
+    }
+
+    private static func looksAsleep(_ block: ArraySlice<Epoch>, quiet: Double) -> Bool {
+        guard block.count(where: \.hasPosture) * 2 > block.count, let rate = Statistics.mean(block.compactMap(\.rate)) else { return false }
+        return rate <= quiet
+    }
+
+    /// Woken up, tossed about and gone back to sleep: the pulse stays down and the wrist lies still most of the time.
+    /// Sitting or lying awake it does so for about a third of the time, and it never stays calm for twenty minutes.
+    private static func dozesOn(_ epochs: [Epoch], through gap: Range<Int>, into block: Range<Int>, quiet: Double) -> Bool {
+        guard gap.count * epoch < 3 * 3600, looksAsleep(epochs[block], quiet: quiet) else { return false }
+        let still = epochs[gap].count { $0.worn && $0.hasPosture && $0.movement <= 5 }
+        guard still * 2 >= gap.count, let rate = Statistics.median(epochs[gap].compactMap(\.rate)) else { return false }
+        return rate <= quiet
+    }
+
+    private static func window(in epochs: [Epoch]) -> Range<Int>? {
+        guard epochs.count > 120 else { return nil }
+        let quiet = quietRate(epochs)
+        let blocks = calmBlocks(in: epochs, quiet: quiet)
         var merged: [Range<Int>] = []
         for block in blocks {
             // A quiet half hour on the sofa looks like sleep to the pulse. Without posture it must be longer than the gap to count.
@@ -98,11 +152,20 @@ nonisolated enum SleepAnalysis {
             } else { merged.append(block) }
         }
         let day = Statistics.median(epochs.compactMap(\.rate))
-        return merged
-            .filter { $0.count * epoch >= 2 * 3600 }
-            .filter { block in
-                guard let day, let rate = Statistics.mean(epochs[block].compactMap(\.rate)) else { return true }
+        return merged.indices
+            .filter { merged[$0].count * epoch >= 2 * 3600 }
+            .filter { index in
+                guard let day, let rate = Statistics.mean(epochs[merged[index]].compactMap(\.rate)) else { return true }
                 return rate <= day * 1.08
+            }
+            .map { index in
+                // Only forwards. An evening on the sofa never becomes part of the night after it.
+                var night = merged[index]
+                for next in merged[(index + 1)...] {
+                    guard dozesOn(epochs, through: night.upperBound..<next.lowerBound, into: next, quiet: quiet) else { break }
+                    night = night.lowerBound..<next.upperBound
+                }
+                return night
             }
             .max { $0.count < $1.count }
     }

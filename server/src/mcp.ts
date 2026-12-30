@@ -35,6 +35,7 @@ export function createMcp(store: Store) {
     return {
       fell_asleep: local(day.night.start),
       woke_up: local(day.night.end),
+      times_set_by_hand: day.sleepEdit ? true : undefined,
       hours_asleep: round(asleep / 60, 2),
       hours_needed: day.sleepNeed && round((day.sleepNeed.base + day.sleepNeed.debt + day.sleepNeed.strain) / 60, 2),
       hours_needed_because_of_sleep_debt: round(day.sleepNeed && day.sleepNeed.debt / 60, 2),
@@ -43,6 +44,7 @@ export function createMcp(store: Store) {
       consistency_percent: round(day.consistency),
       times_awake: day.night.wakeups ?? (day.night.spans.length ? day.night.spans.slice(1, -1).filter((span) => span.stage === 0).length : undefined),
       ...(day.night.hasStages && { minutes: { awake: round(minutes[0]), rem: round(minutes[1]), light: round(minutes[2]), deep: round(minutes[3]) } }),
+      naps: day.naps?.map((nap) => ({ from: local(nap.start), to: local(nap.end), minutes: round((nap.end - nap.start) / 60) })),
     };
   };
 

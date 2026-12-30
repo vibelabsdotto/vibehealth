@@ -9,11 +9,11 @@ const asleep = ({ night }: Day) => !night ? 0
   : night.totals ? night.totals[1]! + night.totals[2]! + night.totals[3]!
   : night.spans.reduce((sum, span) => sum + (span.stage ? (span.end - span.start) / 60 : 0), 0);
 
-/** What the strap recorded counts more than the values of the WHOOP account, unless it only saw part of the day. */
+/** What the strap recorded counts more than the values of the WHOOP account, unless it only saw part of the day. A night set by hand always counts. */
 const replaces = (next: Day, old: Day) => {
   if (next.origin === old.origin) return true;
   const [strap, account] = next.origin === "strap" ? [next, old] : [old, next];
-  const isWhole = !!strap.night && asleep(strap) >= 0.8 * asleep(account);
+  const isWhole = !!strap.sleepEdit || (!!strap.night && asleep(strap) >= 0.8 * asleep(account));
   return isWhole === (next.origin === "strap");
 };
 

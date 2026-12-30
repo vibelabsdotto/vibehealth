@@ -20,15 +20,36 @@ nonisolated enum DayBuilder {
         return Int(midnight - 12 * 3600)..<Int(midnight + 14 * 3600)
     }
 
+    /// Everything of a day in which it could have been asleep: the night, a night set by hand that ends later, and naps until the evening.
+    static func sleepWindow(_ day: Day) -> Range<Int> {
+        let night = nightWindow(day.key), evening = Int(day.key.date.timeIntervalSince1970) + 21 * 3600
+        guard let edit = day.sleepEdit else { return night.lowerBound..<evening }
+        return min(night.lowerBound, Int(edit.start.timeIntervalSince1970))..<max(evening, Int(edit.end.timeIntervalSince1970))
+    }
+
     /// Fills in the night. Once per-second data has expired, whatever was derived from it stays.
     static func addNight(to day: inout Day, samples: [Sample]) {
+        if let edit = day.sleepEdit {
+            day.origin = .strap
+            guard let night = SleepAnalysis.night(in: samples, from: edit.start, to: edit.end) else {
+                // Nothing was measured then, or its seconds are gone. The times still count.
+                day.night = (edit.before ?? Night(start: edit.start, end: edit.start, spans: [], hasStages: false)).cut(from: edit.start, to: edit.end)
+                return
+            }
+            return fill(&day, night, samples)
+        }
         guard let night = SleepAnalysis.night(in: samples) else { return }
         // While history arrives, or when the strap went on late, only part of a night is known.
         if day.origin == .whoop, !night.outweighs(day.night) { return }
+        fill(&day, night, samples)
+    }
+
+    private static func fill(_ day: inout Day, _ night: Night, _ samples: [Sample]) {
         let first = samples.firstIndex { $0.time >= Int(night.start.timeIntervalSince1970) } ?? 0
         let last = samples.firstIndex { $0.time >= Int(night.end.timeIntervalSince1970) } ?? samples.count
         let asleep = samples[first..<last]
-        let windows = Dictionary(grouping: asleep) { $0.time / 300 }.values.map { $0.flatMap(\.rr) }
+        // In order, or the last digit differs every time and the day counts as changed.
+        let windows = Dictionary(grouping: asleep) { $0.time / 300 }.sorted { $0.key < $1.key }.map { $0.value.flatMap(\.rr) }
         day.origin = .strap
         day.night = night
         day.hrv = Statistics.mean(windows.compactMap(Vitals.rmssd))
@@ -38,15 +59,23 @@ nonisolated enum DayBuilder {
         day.skinRaw = Statistics.median(asleep.compactMap { $0.worn ? $0.skinTemperatureRaw : nil }.map(Double.init).filter(plausibleSkin.contains))
     }
 
+    static func addNaps(to day: inout Day, samples: [Sample]) {
+        guard day.origin == .strap, let night = day.night else { day.naps = nil; return }
+        let naps = SleepAnalysis.naps(in: samples, after: night.end)
+        day.naps = naps.isEmpty ? nil : naps
+    }
+
     /// Every measurement counts once, however many of its seconds gave a value. A few of them are no night.
     static func oxygen(_ asleep: ArraySlice<Sample>) -> Double? {
         let measured = asleep.filter { $0.worn && $0.oxygen != nil }
-        let single = Dictionary(grouping: measured) { $0.time / 300 }.values.compactMap { Statistics.median($0.map { Double($0.oxygen!) }) }
+        let single = Dictionary(grouping: measured) { $0.time / 300 }.sorted { $0.key < $1.key }.compactMap { Statistics.median($0.value.map { Double($0.oxygen!) }) }
         return single.count >= 5 ? Statistics.mean(single) : nil
     }
 
     /// Everything that depends on the night, the baseline and the hours since waking up.
     static func finish(_ day: inout Day, minutes: [Minute], nextNight: Date?, recent: [Day], body: Body, now: Date) {
+        // Falling asleep early in the evening looks like a nap until the night around it is known.
+        if let nextNight, let naps = day.naps?.filter({ $0.end <= nextNight }) { day.naps = naps.isEmpty ? nil : naps }
         if day.origin == .strap, let night = day.night {
             let need = SleepPlan.need(base: SleepPlan.base(recent.compactMap { $0.night?.minutesAsleep }),
                                       yesterday: recent.first { $0.key == day.key.advanced(by: -1) })

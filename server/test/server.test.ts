@@ -127,6 +127,19 @@ test("a piece of a strap day never replaces a full day from the WHOOP account", 
   expect(stored()).toMatchObject({ origin: "strap", score: 70 });
 });
 
+test("a night set by hand stays, however short it is", async () => {
+  const token = await signIn();
+  const full = day("2026-01-29", { origin: "whoop", score: 64 }), end = full.night.start + 7200;
+  const night = { ...full.night, end, spans: [{ stage: 2, start: full.night.start, end }] };
+  const edited = { score: 12, night, sleepEdit: { start: night.start, end, before: full.night }, naps: [{ start: end + 36_000, end: end + 38_400 }] };
+  await call("POST", "/api/sync", token, upload({ days: [full] }));
+  await call("POST", "/api/sync", token, upload({ days: [day("2026-01-29", edited)] }));
+  await call("POST", "/api/sync", token, upload({ days: [full] }));
+  expect(store.days("2026-01-29", "2026-01-29")[0]).toMatchObject({ origin: "strap", ...edited });
+  const client = await connect(((await (await call("POST", "/api/tokens", token, { name: "Test" })).json()) as { token: string }).token);
+  expect((await result(client, "get_day", { date: "2026-01-29" })).structuredContent.sleep).toMatchObject({ times_set_by_hand: true, hours_asleep: 2, naps: [{ minutes: 40 }] });
+});
+
 test("the newest version of a mood wins and a deleted note is gone", async () => {
   const token = await signIn(), entry = mood("Alt");
   await call("POST", "/api/sync", token, upload({ moods: [{ ...entry, note: "Neu", gratitude: ["Insgeheim"], updated: noon + 10 }] }));

@@ -524,6 +524,26 @@
         }
       }
     },
+    "Angepasst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjusted"
+          }
+        }
+      }
+    },
+    "Anpassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust"
+          }
+        }
+      }
+    },
     "Anteil der Zeit im Bett, in der du geschlafen hast.": {
       "localizations": {
         "en": {
@@ -590,6 +610,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unusually low"
+          }
+        }
+      }
+    },
+    "Aufgewacht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woke up"
           }
         }
       }
@@ -930,6 +960,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Code from the server"
+          }
+        }
+      }
+    },
+    "Da beginnt schon die nächste Nacht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next night has already begun by then."
+          }
+        }
+      }
+    },
+    "Da hast du noch die Nacht davor geschlafen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You were still asleep from the night before."
           }
         }
       }
@@ -1674,6 +1724,26 @@
         }
       }
     },
+    "Eine Nacht dauert hier zwischen 30 Minuten und 16 Stunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A night here lasts between 30 minutes and 16 hours."
+          }
+        }
+      }
+    },
+    "Eingeschlafen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fell asleep"
+          }
+        }
+      }
+    },
     "Einstellungen": {
       "localizations": {
         "en": {
@@ -1960,6 +2030,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "For this night the strap only knows movement. Stages cannot be read from it."
+          }
+        }
+      }
+    },
+    "Für diese Zeiten hat dein Band zu wenig gemessen, um Phasen zu erkennen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your strap measured too little in this time to make out stages."
           }
         }
       }
@@ -3064,6 +3144,16 @@
         }
       }
     },
+    "Nickerchen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naps"
+          }
+        }
+      }
+    },
     "Niedrig": {
       "localizations": {
         "en": {
@@ -3334,6 +3424,16 @@
         }
       }
     },
+    "Phasen, HRV, Ruhepuls, Erholung und Belastung werden neu berechnet. Wachphasen dazwischen erkennt weiter dein Band.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stages, HRV, resting heart rate, recovery and strain are worked out again. Your strap still detects when you were awake in between."
+          }
+        }
+      }
+    },
     "Pkt.": {
       "localizations": {
         "en": {
@@ -3574,6 +3674,26 @@
         }
       }
     },
+    "Schlafzeiten anpassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust sleep times"
+          }
+        }
+      }
+    },
+    "Schlafzeiten eintragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter sleep times"
+          }
+        }
+      }
+    },
     "Schlechter": {
       "localizations": {
         "en": {
@@ -3790,6 +3910,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Time in each zone"
+          }
+        }
+      }
+    },
+    "So spät ist es noch nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is not that late yet."
           }
         }
       }
@@ -4334,12 +4464,32 @@
         }
       }
     },
+    "Wann hast du geschlafen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When did you sleep?"
+          }
+        }
+      }
+    },
     "Was dahintersteckt": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "What is behind it"
+          }
+        }
+      }
+    },
+    "Was du am Tag nachholst, fehlt dir heute Nacht nicht mehr.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep you catch up on during the day is not missing tonight."
           }
         }
       }
@@ -4460,6 +4610,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "How close your bedtime and wake time are to the last four nights."
+          }
+        }
+      }
+    },
+    "Wieder automatisch erkennen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detect automatically again"
           }
         }
       }
@@ -4754,6 +4914,7 @@
         }
       }
     },
+    "h": {},
     "heute um %@": {
       "localizations": {
         "en": {

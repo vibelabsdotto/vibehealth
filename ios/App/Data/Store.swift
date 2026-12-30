@@ -185,7 +185,7 @@ nonisolated final class Store: Sendable {
             for day in days {
                 let local = try Data.fetchOne(db, sql: "SELECT body FROM day WHERE key = ?", arguments: [day.key.description])
                     .flatMap { try? Coding.decoder.decode(Day.self, from: $0) }
-                if let local, !local.isEmpty, local.origin == .strap, day.origin == .strap || local.night?.outweighs(day.night) == true { continue }
+                if let local, !local.isEmpty, local.origin == .strap, day.origin == .strap || local.sleepEdit != nil || local.night?.outweighs(day.night) == true { continue }
                 try db.execute(sql: "INSERT OR REPLACE INTO day (key, body, sent) VALUES (?, ?, 1)",
                                arguments: [day.key.description, try Coding.encoder.encode(day)])
             }

@@ -4,6 +4,7 @@ struct SleepView: View {
     let model: AppModel
     let key: DayKey
     @State private var selected: Date?
+    @State private var isEditing = false
 
     var body: some View {
         let day = model.day(key)
@@ -18,7 +19,8 @@ struct SleepView: View {
         } content: {
             if let night = day.night {
                 ComparisonCard(model: model, metric: day.sleepPerformance == nil ? .sleep : .performance, key: key)
-                phases(night)
+                phases(night, isEdited: day.sleepEdit != nil, canEdit: day.origin == .strap)
+                if let naps = day.naps { napped(naps) }
                 if key == model.currentKey, let tonight = model.tonight { ahead(tonight) }
                 if let need = day.sleepNeed { needed(need, night) }
                 SectionTitle("Qualität")
@@ -30,8 +32,32 @@ struct SleepView: View {
                     }
                 }
             }
+            if day.night == nil, day.origin == .strap {
+                Card {
+                    Button { isEditing = true } label: {
+                        Label("Schlafzeiten eintragen", systemImage: "pencil").font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.quiet)
+                }
+            }
             SectionTitle("Verlauf")
             Card { TrendChart(model: model, metric: .sleep, end: key, period: .month) }
+        }
+        .sheet(isPresented: $isEditing) { SleepEditor(model: model, key: key) }
+    }
+
+    private func napped(_ naps: [Nap]) -> some View {
+        Group {
+            SectionTitle("Nickerchen")
+            Card {
+                Rows {
+                    ForEach(naps) { nap in
+                        FactRow(title: "\(nap.start.formatted(date: .omitted, time: .shortened)) – \(nap.end.formatted(date: .omitted, time: .shortened))", value: Words.clock(nap.minutes), unit: "h")
+                    }
+                }
+                Text("Was du am Tag nachholst, fehlt dir heute Nacht nicht mehr.").font(.footnote).foregroundStyle(Color.muted).padding(.top, 6)
+            }
         }
     }
 
@@ -48,7 +74,7 @@ struct SleepView: View {
         }
     }
 
-    private func phases(_ night: Night) -> some View {
+    private func phases(_ night: Night, isEdited: Bool, canEdit: Bool) -> some View {
         Card {
             HStack(alignment: .firstTextBaseline) {
                 Text(selected == nil ? "Schlafphasen" : "Um \(selected!.formatted(date: .omitted, time: .shortened))").font(.headline).monospacedDigit()
@@ -57,6 +83,14 @@ struct SleepView: View {
                     Text(stage.name).font(.subheadline.weight(.medium))
                 } else if night.spans.isEmpty {
                     Text(night.times).font(.subheadline).monospacedDigit().foregroundStyle(Color.muted)
+                }
+                if canEdit, selected == nil {
+                    Button { isEditing = true } label: {
+                        Label(isEdited ? "Angepasst" : "Anpassen", systemImage: "pencil").font(.subheadline.weight(.medium)).labelIconToTitleSpacing(5)
+                            .foregroundStyle(Color.muted).padding(.vertical, 12).padding(.leading, 12).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.quiet).padding(.vertical, -12)
+                    .accessibilityLabel("Schlafzeiten anpassen").accessibilityValue(isEdited ? Text("Angepasst") : Text(verbatim: ""))
                 }
             }
             if !night.spans.isEmpty { NightGraph(night: night, selected: $selected).padding(.top, 14).padding(.bottom, 12) }
@@ -69,7 +103,8 @@ struct SleepView: View {
                 .padding(.top, night.spans.isEmpty ? 6 : 0)
                 Text("Erholsamer Schlaf (Tief und REM): \(Words.duration(night.restorative))").font(.footnote).foregroundStyle(Color.muted).padding(.top, 6)
             } else {
-                Text("Für diese Nacht kennt das Band nur Bewegung. Phasen lassen sich daraus nicht ablesen.").font(.footnote).foregroundStyle(Color.muted).padding(.top, 8)
+                Text(isEdited ? "Für diese Zeiten hat dein Band zu wenig gemessen, um Phasen zu erkennen." : "Für diese Nacht kennt das Band nur Bewegung. Phasen lassen sich daraus nicht ablesen.")
+                    .font(.footnote).foregroundStyle(Color.muted).padding(.top, 8)
             }
         }
     }

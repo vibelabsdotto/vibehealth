@@ -20,6 +20,9 @@ export const daySchema = z.object({
   origin: z.enum(["strap", "whoop"]).default("strap"),
   score: z.number().int().min(0).max(100).optional(),
   night: night.optional(),
+  /** Times the person set by hand, and the night as it was before. */
+  sleepEdit: z.object({ start: seconds, end: seconds, before: night.optional() }).optional(),
+  naps: z.array(z.object({ start: seconds, end: seconds })).max(50).optional(),
   hrv: z.number().optional(),
   restingRate: z.number().optional(),
   respiration: z.number().optional(),

@@ -17,7 +17,7 @@ Your WHOOP 4.0 without the WHOOP app. A native iPhone app talks to the strap dir
 | | From the strap | How |
 | --- | --- | --- |
 | Heart rate, HRV, resting heart rate, respiration | yes | beats and beat intervals, HRV as RMSSD during sleep |
-| Sleep and its stages | yes | estimated from heart rate and movement |
+| Sleep and its stages | yes | estimated from heart rate and movement, naps too. You can correct the times by hand, and everything that follows from the night is worked out again |
 | Recovery | after 4 nights | HRV, resting heart rate and sleep against your own baseline, calibrated on real WHOOP values, about six points off on average |
 | Strain, zones, calories | yes | heart rate reserve on a scale from 0 to 21 |
 | Stress | yes | heart rate above resting, from 0 to 3 |
