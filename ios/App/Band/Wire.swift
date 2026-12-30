@@ -55,6 +55,13 @@ nonisolated struct Sample: Sendable, Equatable {
     /// Raw light values of the pulse oximeter. Kept because the strap forgets them; there is no public formula for a percentage.
     var redRaw: Int?
     var infraredRaw: Int?
+
+    /// Time, pulse, beat intervals, gravity, temperature, oxygen and steps, for reading along.
+    var line: String {
+        let posture = gravity.map { [$0.x, $0.y, $0.z].map { String(format: "%.3f", $0) } } ?? ["", "", ""]
+        return ([String(time), heartRate.map(String.init) ?? "", rr.map(String.init).joined(separator: "|")] + posture
+            + [skinTemperatureRaw, oxygen, stepCounter].map { $0.map(String.init) ?? "" }).joined(separator: ",")
+    }
 }
 
 nonisolated enum HistoryRecord: Sendable {

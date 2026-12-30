@@ -42,6 +42,7 @@ import SwiftUI
     private var transferTime = UIBackgroundTaskIdentifier.invalid
     private var rebuild: Task<Void, Never>?
     private var waiting: (since: Date, until: Date?)?
+    private var backfill: Task<Void, Never>?
 
     var isMoodEnabled: Bool {
         didSet {
@@ -224,6 +225,25 @@ import SwiftUI
         Task { await session.forget() }
     }
 
+    /// Hands in what the strap brought while nobody read along, three days at most, one line a minute.
+    private func showStored(through reached: Date) {
+        guard isWatched, server.isSignedIn, backfill == nil else { return }
+        backfill = Task {
+            defer { backfill = nil }
+            let end = Int(reached.timeIntervalSince1970) / 60 * 60
+            var time = max(defaults.integer(forKey: "shownThrough"), end - 3 * 86400)
+            while time < end, isWatched {
+                let next = min(time + 3600, end)
+                guard let samples = try? await store.samples(in: time..<next) else { return }
+                for minute in Dictionary(grouping: samples, by: { $0.time / 60 }).sorted(by: { $0.key < $1.key }) {
+                    server.show("\(minute.key * 60) = " + minute.value.map(\.line).joined(separator: ";"))
+                }
+                time = next
+                defaults.set(time, forKey: "shownThrough")
+            }
+        }
+    }
+
     private func note(_ line: String) {
         server.diary = (server.diary + ["\(Date.now.ISO8601Format()) \(line)"]).suffix(100)
         defaults.set(server.diary, forKey: "diary")
@@ -277,6 +297,7 @@ import SwiftUI
         case .synced:
             skipping = nil
             let from = receiving?.from ?? DayKey.today.date
+            if let receiving { showStored(through: receiving.reached) }
             receiving = nil
             isStorageFull = false
             lastSync = .now
@@ -398,7 +419,7 @@ import SwiftUI
         days = [:]
         moods = []
         lastSync = nil
-        for key in ["lastSync", "setup", "mood", "body", "diary", "watched"] { defaults.removeObject(forKey: key) }
+        for key in ["lastSync", "setup", "mood", "body", "diary", "watched", "shownThrough"] { defaults.removeObject(forKey: key) }
         hasFinishedSetup = false
         Snapshot.clear()
     }

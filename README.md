@@ -109,6 +109,8 @@ The last line checks a running server from the outside: every door is closed wit
 
 Turn on "Live view" in the app's settings, then read along on your computer. Every packet between app and strap appears within about two seconds, decoded as far as it is understood. `--raw` adds the bytes.
 
+What the strap measured in the last three days while nobody read along is handed in as well, one line a minute with every second in it.
+
 ```sh
 SETUP_CODE=… bun scripts/strap-live.ts https://health.example.com
 ```

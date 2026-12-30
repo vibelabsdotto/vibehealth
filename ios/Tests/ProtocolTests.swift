@@ -37,6 +37,12 @@ import Testing
         #expect(decoded == sample)
     }
 
+    @Test func sampleAsALine() {
+        #expect(Sample(time: 1_798_000_000, heartRate: 58, rr: [1030, 1051], gravity: SIMD3(0.1, 0.2, 0.97), skinTemperatureRaw: 331, stepCounter: 5210).line
+            == "1798000000,58,1030|1051,0.100,0.200,0.970,331,,5210")
+        #expect(Sample(time: 1).line == "1,,,,,,,,")
+    }
+
     @Test func motionOnlyRecordIsRead() {
         var payload = [UInt8](repeating: 0, count: 73)
         payload.replaceSubrange(4..<8, with: UInt32(1_798_000_000).littleEndianBytes)

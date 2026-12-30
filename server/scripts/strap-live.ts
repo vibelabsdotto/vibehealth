@@ -49,6 +49,7 @@ for (;;) {
     for (const line of news.lines as string[]) {
       const [time, direction, ...rest] = line.split(" ");
       const text = rest.join(" ");
+      if (direction === "=" && !isRaw) { console.log(clock(Number(time)), "= stored minute,", text.split(";").length, "seconds"); continue; }
       console.log(clock(Number(time)), direction, direction === "<" || direction === ">" ? explain(text) + (isRaw ? `\n  ${text}` : "") : text);
     }
   } catch (error) {

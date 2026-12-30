@@ -30,7 +30,7 @@ struct SettingsView: View {
                             Toggle("Live-Einblick", isOn: $model.isWatched).tint(Color(hex: 0x1FB457))
                         }
                     } header: { Text("Datensicherung und KI") } footer: { Group {
-                        if model.server.isSignedIn { Text("Mit Live-Einblick geht alles, was dein Band sendet, sofort an deinen Server. Dort kannst du es im Terminal mitlesen.") }
+                        if model.server.isSignedIn { Text("Mit Live-Einblick geht alles, was dein Band sendet, sofort an deinen Server, dazu die Messwerte der letzten drei Tage. Dort kannst du es im Terminal mitlesen.") }
                     }.foregroundStyle(Color.muted) }
                 }
                 Section {
