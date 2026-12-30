@@ -41,6 +41,8 @@ nonisolated enum StrapUpdate: Sendable {
     case storageFull
     /// False when the strap reports that it writes nothing to its memory.
     case saving(Bool)
+    /// How far the strap's own alarm has come.
+    case alarm(StrapAlarm)
     /// One line for the strap's diary. Never holds measurements.
     case note(String)
     /// What just passed between app and strap, byte for byte. Only while someone reads along.
@@ -92,6 +94,10 @@ actor StrapSession {
     private var isForeground = true
     /// Someone reads along in a terminal.
     private var isWatched = false
+    /// What the alarm should be, and what the strap was last told on this connection. `nil` leaves it alone.
+    private var alarm: AlarmOrder?
+    private var toldAlarm: AlarmOrder?
+    private var alarmSequence: UInt8 = 0
 
     private var searchTimeout: Task<Void, Never>?
     private var bondTimeout: Task<Void, Never>?
@@ -140,8 +146,15 @@ actor StrapSession {
         link.connect(id)
     }
 
-    func forget() {
+    func forget() async {
         hasChosen = false
+        if stage == .ready, case .ring = alarm {
+            // A strap nobody looks after any more must not go on ringing.
+            stopHistory()
+            setAlarm(.off)
+            try? await Task.sleep(for: .milliseconds(400))
+        }
+        alarm = nil
         stage = .offline
         wantedFrom = nil
         link.disconnect()
@@ -176,6 +189,12 @@ actor StrapSession {
         guard stage == .ready else { return }
         send(.haptics, [2, 3, 0, 0, 0])
         send(.runAlarm, [1])
+    }
+
+    /// Told right away, or as soon as a running transfer is through.
+    func setAlarm(_ order: AlarmOrder?) {
+        alarm = order
+        tellAlarm()
     }
 
     func setForeground(_ active: Bool) async {
@@ -225,6 +244,7 @@ actor StrapSession {
         chooseSource()
         if stage != .offline { note("disconnected") }
         stage = .offline
+        toldAlarm = nil
         bondTimeout?.cancel()
         watchdog?.cancel()
         await flushLive()
@@ -259,6 +279,7 @@ actor StrapSession {
         send(.hello, [0])
         send(.versionInfo, [0])
         setClock()
+        tellAlarm()
         send(.rawRealtime, [0])
         send(.dataRange, [0])
         Task {
@@ -322,6 +343,8 @@ actor StrapSession {
         if !pending.isEmpty { isTorn = true }
         output.yield(.stalled)
         send(.abortHistory, [0])
+        isReceiving = false
+        tellAlarm()
         beginHistory()
     }
 
@@ -333,6 +356,7 @@ actor StrapSession {
         isReceiving = false
         send(.abortHistory, [0])
         chooseSource()
+        tellAlarm()
     }
 
     // MARK: Old memory
@@ -407,6 +431,8 @@ actor StrapSession {
                 // A worn strap always has something after a quarter of an hour. This one saves nothing, most likely for want of a valid clock.
                 historyDelivers = false
                 setClock()
+                // Set while the clock was wrong, the alarm is worth nothing.
+                toldAlarm = nil
                 output.yield(.saving(false))
             } else if emptyTransfers == 0 { output.yield(.saving(true)) }
             if emptyTransfers > 0 { send(.dataRange, [0]) }
@@ -422,6 +448,7 @@ actor StrapSession {
                 wantedFrom = nil
                 output.yield(.caughtUp)
             }
+            tellAlarm()
             if goesOn { beginHistory() } else { chooseSource() }
         }
     }
@@ -452,8 +479,46 @@ actor StrapSession {
     }
 
     private func syncIfDue(after interval: TimeInterval) {
-        guard stage == .ready, !isReceiving, !isHeld, clock().timeIntervalSince(lastSync) > interval else { return }
+        guard stage == .ready, !isReceiving, !isHeld, !isRinging, clock().timeIntervalSince(lastSync) > interval else { return }
         beginHistory()
+    }
+
+    // MARK: Alarm
+
+    /// Never during a transfer, the strap would fall silent.
+    private func tellAlarm() {
+        guard stage == .handshake || stage == .ready, !isReceiving, let alarm, alarm != toldAlarm else { return }
+        if case let .ring(date) = alarm, date <= clock() { return }
+        toldAlarm = alarm
+        send(alarm.command, alarm.payload)
+        alarmSequence = sequence
+        reportAlarm(.sent)
+        send(.getAlarm, [1])
+    }
+
+    private func reportAlarm(_ proof: StrapAlarm.Proof) {
+        if case let .ring(date) = toldAlarm { output.yield(.alarm(StrapAlarm(time: date, proof: proof))) } else { output.yield(.alarm(StrapAlarm(proof: proof))) }
+    }
+
+    private func answered(_ command: Command, _ frame: Frame) {
+        if command == .getAlarm {
+            // Where the time stands in the answer is not known for sure, so it is looked for.
+            var isThere = false
+            if case let .ring(date) = toldAlarm { isThere = (9..<frame.bytes.count).contains { frame.u32($0) == UInt32(date.timeIntervalSince1970) } }
+            note("alarm read back \(Self.hex(frame.bytes.dropFirst(7).dropLast(4))), \(isThere ? "as set" : toldAlarm == .off ? "should be off" : "not as set")")
+            if isThere { reportAlarm(.confirmed) }
+            return
+        }
+        let result = frame.u8(8)
+        note("\(command) answered \(result.map(String.init) ?? "nothing")")
+        guard frame.u8(7) == alarmSequence, command == toldAlarm?.command else { return }
+        if result == 1 { reportAlarm(.accepted) } else if result != 2 { reportAlarm(.refused) }
+    }
+
+    /// Around the ring the strap has better things to do than to hand over history.
+    private var isRinging: Bool {
+        guard case let .ring(date) = toldAlarm else { return false }
+        return (-60...120).contains(clock().timeIntervalSince(date))
     }
 
     // MARK: Live
@@ -480,6 +545,7 @@ actor StrapSession {
         switch command {
         // The answer to `hello` holds key material and stays out of the diary.
         case .versionInfo, .dataRange, .getClock: note("\(command) \(Self.hex(frame.bytes.dropFirst(7).prefix(80)))")
+        case .setAlarm, .getAlarm, .disableAlarm: answered(command, frame)
         case .setClock, .abortHistory, .sendHistory: note("\(command) answered \(frame.u8(8).map(String.init) ?? "nothing")")
         default: break
         }
@@ -506,6 +572,7 @@ actor StrapSession {
         case .wristOn: output.yield(.worn(true))
         case .wristOff: output.yield(.worn(false))
         case .doubleTap: output.yield(.doubleTap)
+        case .alarmRang: note("alarm rang")
         case .bonded, nil: break
         }
         // Events are what wakes the app in the background, so they also carry the regular sync.

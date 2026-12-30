@@ -8,6 +8,7 @@ Your WHOOP 4.0 without the WHOOP app. A native iPhone app talks to the strap dir
 
 - **No subscription, no WHOOP cloud.** Everything is worked out on the iPhone.
 - **The day at a glance.** Your stress is the skyline of the day, blue, green and orange, under a sun in the colour of your recovery. In the evening it tells you when to turn the lights off.
+- **An alarm that sets itself.** The sleep plan says when to turn the lights off, for your own rhythm or for a fixed time. In the morning the strap vibrates and the iPhone rings, even in silent mode. One tap skips tomorrow.
 - **Better or worse than usual.** Every value is measured against your own last 30 days.
 - **Your vibe.** You drag a pearl to how you feel and write down three things you are grateful for. When you save, the day flows into it and it becomes a small being of its own: recovery is its colour, stress its edge, sleep its eyes, your mood how it looks at you. It opens them, looks at where you let the pearl go, and then at you. No two days look alike. The journal can be switched off, then it appears nowhere.
 - **German and English.**

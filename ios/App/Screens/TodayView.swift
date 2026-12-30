@@ -48,6 +48,7 @@ struct TodayView: View {
                     switch detail {
                     case .recovery: RecoveryView(model: model, key: key)
                     case .sleep: SleepView(model: model, key: key)
+                    case .plan: SleepPlanView(model: model)
                     case .strain: StrainView(model: model, key: key)
                     case .heart: HeartView(model: model, key: key)
                     case let .metric(metric): MetricView(model: model, metric: metric, key: key)
@@ -92,6 +93,10 @@ struct TodayView: View {
                 }
                 recoveryRating.padding(.horizontal, 4).padding(.bottom, 8)
                 if isCurrent { StatusLine(model: model) }
+                if isCurrent, let plan = model.alarm.plan, plan.isNear() {
+                    Button { navigator.path = [.plan] } label: { NightCard(model: model, plan: plan) }
+                        .buttonStyle(.quiet).matchedTransitionSource(id: Navigator.Detail.plan, in: space)
+                }
                 if day.isEmpty { empty } else {
                     let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Layout.gap)) : AnyLayout(HStackLayout(spacing: Layout.gap))
                     layout {

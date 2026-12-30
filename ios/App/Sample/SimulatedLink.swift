@@ -19,6 +19,8 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
         var stalls = 0
         /// The battery was empty. Without a clock the strap saves nothing, and it takes only the longer form of the command.
         var hasLostClock = false
+        /// Without it the strap takes an alarm but does not say which one it has.
+        var readsAlarmBack = true
     }
 
     static let id = UUID(uuidString: "00000000-0000-4000-8000-000000000040")!
@@ -37,6 +39,8 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
     private var isSending = false
     private var transfers = 0
     private var liveRate = true
+    /// Seconds of its own alarm, 0 is off.
+    private var alarm: UInt32 = 0
     private var timer: DispatchSourceTimer?
 
     init(behavior: Behavior = .init(), world: SampleWorld = .init()) {
@@ -111,6 +115,15 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
                 acknowledged = read
                 queue.asyncAfter(deadline: .now() + behavior.pace) { [self] in sendChunk() }
             case .abortHistory: isSending = false
+            case .setAlarm:
+                guard let time = frame.u32(8), Double(time) > Date.now.timeIntervalSince1970 else { return respond(command, origin, [], result: 0) }
+                alarm = time
+                respond(command, origin, [])
+                queue.asyncAfter(deadline: .now() + Date(timeIntervalSince1970: Double(time)).timeIntervalSinceNow) { [weak self] in self?.ring(time) }
+            case .getAlarm: respond(command, origin, [1] + (behavior.readsAlarmBack ? alarm : 0).littleEndianBytes + [0, 0])
+            case .disableAlarm:
+                alarm = 0
+                respond(command, origin, [])
             default: respond(command, origin, [1])
             }
         }
@@ -125,8 +138,14 @@ nonisolated final class SimulatedLink: StrapLink, @unchecked Sendable {
         after(0.6) { $0.output.yield(.ready) }
     }
 
-    private func respond(_ command: Command, _ origin: UInt8, _ body: [UInt8]) {
-        emit([Frame(type: PacketType.response, sequence: 0, command: command.rawValue, payload: [origin, 1] + body)])
+    private func respond(_ command: Command, _ origin: UInt8, _ body: [UInt8], result: UInt8 = 1) {
+        emit([Frame(type: PacketType.response, sequence: 0, command: command.rawValue, payload: [origin, result] + body)])
+    }
+
+    private func ring(_ time: UInt32) {
+        guard alarm == time else { return }
+        alarm = 0
+        emit([Frame(type: PacketType.event, sequence: 0, command: BandEvent.alarmRang.rawValue, payload: time.littleEndianBytes)])
     }
 
     /// Sends through a real reassembler in radio-sized pieces.

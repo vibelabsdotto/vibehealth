@@ -44,7 +44,7 @@ private struct Opening: View {
 /// Moves the user around the app from anywhere.
 @Observable final class Navigator {
     enum Tab { case today, biomarkers, history, mood }
-    enum Detail: Hashable { case recovery, sleep, strain, heart, metric(Metric) }
+    enum Detail: Hashable { case recovery, sleep, plan, strain, heart, metric(Metric) }
     var tab = Tab.today
     /// `nil` follows the current day.
     var day: DayKey?
@@ -83,6 +83,12 @@ struct MainView: View {
         .tint(Color.ink)
         .onChange(of: model.isMoodEnabled) { _, isEnabled in
             if !isEnabled, navigator.tab == .mood { navigator.tab = .today }
+        }
+        .onChange(of: model.alarm.isPlanWanted, initial: true) { _, isWanted in
+            guard isWanted else { return }
+            model.alarm.isPlanWanted = false
+            navigator.open(model.currentKey, isCurrent: true)
+            navigator.path = [.plan]
         }
         .onOpenURL { _ in navigator.open(model.currentKey, isCurrent: true) }
     }

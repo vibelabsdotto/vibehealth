@@ -4,6 +4,8 @@ import Foundation
 /// Launch arguments such as `-scenario noBluetooth` open the app in a state that is hard to reach by hand.
 enum Scenario: String {
     case clear, haze, overcast, today, fresh, firstNights, noNight, noBluetooth, denied, away, shared, notFound, refused, imported, drawer, receiving, stalling, server, setup
+    /// The sleep plan. `alarmReal` sets a real alarm on this device, the others stay quiet.
+    case alarm, alarmFixed, alarmLate, alarmSkipped, alarmDenied, alarmAway, alarmUnread, alarmReal
 
     static var fromArguments: Scenario? { UserDefaults.standard.string(forKey: "scenario").flatMap(Scenario.init) }
 
@@ -38,7 +40,7 @@ enum Scenario: String {
             behavior.backlog = 26 * 3600
             if self == .server { defaults.set(true, forKey: "setup") }
             return AppModel(source: .strap, store: store, link: SimulatedLink(behavior: behavior, world: world), defaults: defaults,
-                            server: ServerSync(isAvailable: true, defaults: defaults))
+                            server: ServerSync(isAvailable: true, defaults: defaults), bell: SilentBell())
         case .imported, .drawer:
             // Only what a WHOOP account hands out: no pulse over the day, no course of the night.
             behavior.isInRange = self == .drawer
@@ -67,6 +69,20 @@ enum Scenario: String {
                 (day.sleepNeed, day.sleepPerformance) = (nil, nil)
                 try? await store.save(days: [day], sent: true)
             }
+            return model
+        case .alarm, .alarmFixed, .alarmLate, .alarmSkipped, .alarmDenied, .alarmAway, .alarmUnread, .alarmReal:
+            var alarm = AlarmSettings(isOn: self != .alarmReal)
+            if self == .alarmFixed || self == .alarmLate { alarm.mode = .fixed }
+            if self == .alarmLate {
+                let time = Calendar.current.dateComponents([.hour, .minute], from: .now.addingTimeInterval(5.5 * 3600))
+                alarm.fixed = (time.hour ?? 0) * 60 + (time.minute ?? 0)
+            }
+            if self == .alarmSkipped { alarm.skipped = DayKey.today.advanced(by: 1) }
+            behavior.isInRange = self != .alarmAway
+            behavior.readsAlarmBack = self != .alarmUnread
+            let model = try? await Host.sample(world: world, days: days, behavior: behavior, alarm: alarm,
+                                               bell: self == .alarmReal ? SystemBell() : SilentBell(answer: self != .alarmDenied, isAsked: true))
+            model?.alarm.isPlanWanted = true
             return model
         default:
             return try? await Host.sample(world: world, days: days, behavior: behavior)

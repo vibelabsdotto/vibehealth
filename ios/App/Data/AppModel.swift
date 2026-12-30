@@ -33,6 +33,7 @@ import SwiftUI
 
     let source: Source
     let server: ServerSync
+    let alarm: AlarmKeeper
     private let store: Store
     private let analyst: Analyst
     private let session: StrapSession
@@ -64,12 +65,13 @@ import SwiftUI
         }
     }
 
-    init(source: Source, store: Store, link: any StrapLink, defaults: UserDefaults, server: ServerSync) {
+    init(source: Source, store: Store, link: any StrapLink, defaults: UserDefaults, server: ServerSync, bell: any Bell) {
         self.source = source
         self.store = store
         self.defaults = defaults
         self.server = server
         analyst = Analyst(store: store)
+        alarm = AlarmKeeper(bell: bell, defaults: defaults)
         session = StrapSession(link: link, store: store, wantedFrom: defaults.object(forKey: "wantedFrom") as? Date)
         server.diary = defaults.stringArray(forKey: "diary") ?? []
         isMoodEnabled = defaults.object(forKey: "mood") as? Bool ?? true
@@ -84,6 +86,12 @@ import SwiftUI
         if let stored = try? await store.days() { days = Dictionary(stored.map { ($0.key, $0) }, uniquingKeysWith: { $1 }) }
         moods = (try? await store.moods()) ?? []
         isLoaded = true
+        alarm.tellStrap = { [session] in await session.setAlarm($0) }
+        alarm.update(days: days)
+        // The strap knows only an absolute moment. In another time zone it has to be told a new one.
+        for change in [UIApplication.significantTimeChangeNotification, .NSSystemTimeZoneDidChange] {
+            Task { [alarm] in for await _ in NotificationCenter.default.notifications(named: change).map({ _ in }) { alarm.update() } }
+        }
         refresh(since: DayKey.today.date)
         let known = defaults.string(forKey: "strap").flatMap(UUID.init(uuidString:))
         // Opening Bluetooth asks for permission, so a first launch waits until the user wants it.
@@ -114,9 +122,7 @@ import SwiftUI
     }
 
     /// Only today has a night ahead of it.
-    var tonight: SleepPlan.Tonight? {
-        SleepPlan.tonight(after: day(currentKey), recent: (1...29).compactMap { days[currentKey.advanced(by: -$0)] })
-    }
+    var tonight: SleepPlan.Tonight? { alarm.plan?.night }
 
     var knownKeys: [DayKey] { days.values.filter { !$0.isEmpty }.map(\.key).sorted() }
     func day(_ key: DayKey) -> Day { days[key] ?? Day(key: key) }
@@ -149,6 +155,7 @@ import SwiftUI
 
     private func merge(_ changed: [Day]) {
         for day in changed where days[day.key] != day { days[day.key] = day }
+        alarm.update(days: days)
         publishSnapshot()
         server.push()
     }
@@ -207,6 +214,7 @@ import SwiftUI
         if active != isForeground { note(active ? "foreground" : "background") }
         isForeground = active
         Task { await session.setForeground(active) }
+        alarm.update()
         guard active else { return }
         refresh(since: DayKey.today.date)
         server.push()
@@ -221,6 +229,7 @@ import SwiftUI
         heartbeat = nil
         oldMemory = nil
         defaults.removeObject(forKey: "wantedFrom")
+        alarm.strapLeft()
         Task { await session.forget() }
     }
 
@@ -270,6 +279,7 @@ import SwiftUI
             receiving = nil
         case let .skipping(reached): skipping = reached
         case let .saving(saves): isSaving = saves
+        case let .alarm(state): alarm.strapSaid(state)
         // Watched in the foreground, a transfer runs every few seconds. That would push everything else out of the diary.
         case let .note(line): if !isWatched || isForeground == false { note(line) }
         case let .passed(line): server.show(line)
@@ -393,6 +403,7 @@ import SwiftUI
     }
 
     func eraseEverything() async {
+        await alarm.erase()
         forgetStrap()
         try? await store.erase()
         days = [:]

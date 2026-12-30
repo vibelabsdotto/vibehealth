@@ -1,6 +1,7 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
+    "NSAlarmKitUsageDescription" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "VibeHealth wakes you at the time that suits your sleep, even when your iPhone is silent." } } } },
     "NSBluetoothAlwaysUsageDescription" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "VibeHealth reads your WHOOP 4.0 directly over Bluetooth." } } } },
     "NSMotionUsageDescription" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "VibeHealth compares your strap's steps with your iPhone's." } } } }
   },
