@@ -52,7 +52,7 @@ nonisolated enum DayBuilder {
         let windows = Dictionary(grouping: asleep) { $0.time / 300 }.sorted { $0.key < $1.key }.map { $0.value.flatMap(\.rr) }
         day.origin = .strap
         day.night = night
-        day.hrv = Statistics.mean(windows.compactMap(Vitals.rmssd))
+        day.hrv = Statistics.median(windows.compactMap(Vitals.rmssd))
         day.respiration = Statistics.median(windows.compactMap(Vitals.respiration))
         day.restingRate = Vitals.restingRate(asleep)
         day.spo2 = oxygen(asleep)
@@ -160,13 +160,13 @@ nonisolated enum DayBuilder {
         return Curve(start: start, values: values, walking: walking)
     }
 
-    /// At least ten minutes with nearly half the heart-rate reserve, or with a quarter of it while the wrist keeps swinging, as on a brisk walk.
+    /// At least ten minutes with two fifths of the heart-rate reserve, or with one fifth while the wrist keeps swinging, as on a brisk walk.
     /// Pauses up to five minutes belong to it.
     private static func activities(_ minutes: [Minute], resting: Double, maximum: Double) -> [Activity] {
         var groups: [[Minute]] = []
         for minute in minutes {
             let reserve = Load.reserve(minute.rate, resting: resting, maximum: maximum)
-            guard reserve >= 0.45 || reserve >= 0.25 && minute.motion >= 0.5 else { continue }
+            guard reserve >= 0.4 || reserve >= 0.2 && minute.motion >= 0.5 else { continue }
             if let last = groups.last?.last, minute.time - last.time <= 5 * 60 { groups[groups.count - 1].append(minute) } else {
                 groups.append([minute])
             }

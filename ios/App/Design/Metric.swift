@@ -104,7 +104,7 @@ nonisolated enum Metric: String, CaseIterable, Identifiable, Hashable, Sendable 
         switch self {
         case .recovery: String(localized: "Wie bereit dein Körper für Belastung ist. Verglichen werden HRV, Ruhepuls und Schlaf der letzten Nacht mit deinen letzten 30 Nächten. Ab 67 % ist sie grün, ab 34 % gelb, darunter rot.")
         case .hrv: String(localized: "Herzratenvariabilität: wie stark der Abstand zwischen zwei Herzschlägen schwankt, gemessen im Schlaf als RMSSD. Höher als üblich heißt meist gut erholt. Wichtig ist dein eigener Verlauf, nicht der Vergleich mit anderen.")
-        case .resting: String(localized: "Der niedrigste Fünf-Minuten-Schnitt deines Pulses im Schlaf. Alkohol, spätes Essen, Stress oder ein Infekt treiben ihn hoch.")
+        case .resting: String(localized: "Dein mittlerer Puls im Schlaf. Alkohol, spätes Essen, Stress oder ein Infekt treiben ihn hoch.")
         case .average: String(localized: "Der mittlere Puls über den ganzen Tag, Schlaf eingeschlossen.")
         case .peak: String(localized: "Der höchste Puls des Tages.")
         case .stress: String(localized: "Von 0 bis 3: wie weit dein Puls im Wachen über deinem Ruhepuls liegt. Unter 1 ist niedrig, ab 2 hoch. Was dein Puls nur vom Gehen steigt, rechnet die App heraus. Koffein, Hitze und Aufregung siehst du hier ebenfalls.")

@@ -1425,6 +1425,16 @@
         }
       }
     },
+    "Dein mittlerer Puls im Schlaf. Alkohol, spätes Essen, Stress oder ein Infekt treiben ihn hoch.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your middle pulse during sleep. Alcohol, a late meal, stress or an infection push it up."
+          }
+        }
+      }
+    },
     "Deine Anmeldung ist abgelaufen.": {
       "localizations": {
         "en": {
@@ -1591,16 +1601,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your mean heart rate over the whole day, sleep included."
-          }
-        }
-      }
-    },
-    "Der niedrigste Fünf-Minuten-Schnitt deines Pulses im Schlaf. Alkohol, spätes Essen, Stress oder ein Infekt treiben ihn hoch.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The lowest five-minute average of your heart rate during sleep. Alcohol, late meals, stress or an infection push it up."
           }
         }
       }

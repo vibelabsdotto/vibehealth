@@ -42,7 +42,7 @@ export function createMcp(store: Store) {
       performance_percent: round(day.sleepPerformance),
       efficiency_percent: day.night.end > day.night.start ? round(Math.min(asleep / ((day.night.end - day.night.start) / 60), 1) * 100) : undefined,
       consistency_percent: round(day.consistency),
-      times_awake: day.night.wakeups ?? (day.night.spans.length ? day.night.spans.slice(1, -1).filter((span) => span.stage === 0).length : undefined),
+      times_awake: day.night.wakeups ?? (day.night.spans.length ? day.night.spans.slice(1, -1).filter((span) => span.stage === 0 && span.end - span.start > 60).length : undefined),
       ...(day.night.hasStages && { minutes: { awake: round(minutes[0]), rem: round(minutes[1]), light: round(minutes[2]), deep: round(minutes[3]) } }),
       naps: day.naps?.map((nap) => ({ from: local(nap.start), to: local(nap.end), minutes: round((nap.end - nap.start) / 60) })),
     };

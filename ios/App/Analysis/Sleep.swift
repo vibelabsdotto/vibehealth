@@ -1,9 +1,10 @@
 import Foundation
+import simd
 
 /// Finds the night and its stages in the per-second stream of a wrist sensor.
 ///
 /// Sleep window: posture-change method of van Hees et al. (2015, 2018), confirmed by heart rate.
-/// Stages: own scoring of heart rate, its variability and movement, smoothed with a Viterbi pass.
+/// Stages: own scoring of heart rate, its rhythm against the breath and movement, smoothed with a Viterbi pass.
 /// An estimate, not a sleep lab. Light versus deep is the least certain part.
 nonisolated enum SleepAnalysis {
     static let epoch = 30
@@ -12,8 +13,12 @@ nonisolated enum SleepAnalysis {
         var time: Int
         var rate: Double?
         var variability: Double?
+        /// Every second's pulse.
+        var rates: [Double] = []
         /// Largest posture change in degrees.
         var movement: Double
+        /// Seconds in which the wrist moved at all.
+        var stirred = 0
         /// False for the live stream, which carries nothing but the pulse.
         var hasPosture: Bool
         var intervals: [Int]
@@ -69,13 +74,13 @@ nonisolated enum SleepAnalysis {
         var result: [Epoch] = []
         result.reserveCapacity((last.time - first.time) / epoch + 1)
         var index = 0
-        var posture: Double?
+        var posture: Double?, lastSeen: (time: Int, gravity: SIMD3<Float>)?
         var time = first.time - first.time % epoch
         while time <= last.time {
             var rates: [Double] = []
             var intervals: [Int] = []
             var movement = 0.0
-            var worn = 0, count = 0
+            var worn = 0, count = 0, stirred = 0
             var fives: [Int: [Double]] = [:]
             while index < samples.count, samples[index].time < time + epoch {
                 let sample = samples[index]
@@ -84,7 +89,11 @@ nonisolated enum SleepAnalysis {
                 if sample.worn { worn += 1 }
                 if let rate = sample.heartRate, sample.worn { rates.append(Double(rate)) }
                 intervals += sample.rr
-                if let gravity = sample.gravity { fives[(sample.time - time) / 5, default: []].append(angle(gravity)) }
+                if let gravity = sample.gravity {
+                    fives[(sample.time - time) / 5, default: []].append(angle(gravity))
+                    if let lastSeen, sample.time - lastSeen.time <= 2, length(gravity - lastSeen.gravity) > 0.02 { stirred += 1 }
+                    lastSeen = (sample.time, gravity)
+                }
             }
             for key in fives.keys.sorted() {
                 let next = Statistics.median(fives[key]!)!
@@ -92,8 +101,8 @@ nonisolated enum SleepAnalysis {
                 posture = next
             }
             if count == 0 { posture = nil }
-            result.append(Epoch(time: time, rate: Statistics.mean(rates), variability: Statistics.deviation(rates),
-                                movement: movement, hasPosture: !fives.isEmpty, intervals: intervals, worn: count > 0 && worn * 2 >= count))
+            result.append(Epoch(time: time, rate: Statistics.mean(rates), variability: Statistics.deviation(rates), rates: rates,
+                                movement: movement, stirred: stirred, hasPosture: !fives.isEmpty, intervals: intervals, worn: count > 0 && worn * 2 >= count))
             time += epoch
         }
         return result
@@ -168,6 +177,25 @@ nonisolated enum SleepAnalysis {
                 return night
             }
             .max { $0.count < $1.count }
+            .map { widened($0, in: epochs, quiet: quiet) }
+    }
+
+    /// Dozing off and dozing on belong to the night, though you turn over too often for twenty calm minutes there.
+    /// It reaches as far as the wrist lies still for three quarters of every ten minutes, an hour at most.
+    private static func widened(_ night: Range<Int>, in epochs: [Epoch], quiet: Double) -> Range<Int> {
+        func isStill(_ index: Int) -> Bool { epochs[index].worn && epochs[index].hasPosture && epochs[index].movement <= 5 && epochs[index].stirred < 5 }
+        func belongs(_ stretch: Range<Int>) -> Bool {
+            guard epochs.indices.contains(stretch.lowerBound), stretch.upperBound <= epochs.count else { return false }
+            guard stretch.count(where: isStill) * 4 >= stretch.count * 3, let rate = Statistics.median(epochs[stretch].compactMap(\.rate)) else { return false }
+            return rate <= quiet
+        }
+        var (first, last) = (night.lowerBound, night.upperBound)
+        while night.lowerBound - first < 120, belongs(first - 20..<first) { first -= 1 }
+        while last - night.upperBound < 120, belongs(last..<last + 20) { last += 1 }
+        // The last stretch reaches up to ten minutes further than its first step.
+        if first < night.lowerBound { first = (first - 19..<first).first { index in (index..<first).allSatisfy(isStill) } ?? first }
+        if last > night.upperBound { last = (last..<last + 19).last { index in (last...index).allSatisfy(isStill) }.map { $0 + 1 } ?? last }
+        return first..<last
     }
 
     /// Up to here a pulse counts as asleep: a little below the middle between night and day, with room for dreams.
@@ -185,31 +213,58 @@ nonisolated enum SleepAnalysis {
         }
     }
 
-    private static func stages(for epochs: [Epoch]) -> [Stage] {
-        let smooth = epochs.indices.map { index -> (rate: Double?, change: Double?, rmssd: Double?) in
-            let around = epochs[max(0, index - 5)...min(epochs.count - 1, index + 5)]
-            let rates = around.compactMap(\.rate)
-            return (Statistics.mean(rates), Statistics.deviation(rates), Vitals.rmssd(around.flatMap(\.intervals)))
+    /// A waking shows as a wrist that moves and a pulse that jumps, or as one that hardly stops moving. It lasts until the pulse has settled again.
+    private static func wakings(_ epochs: [Epoch]) -> [Bool] {
+        let calm = epochs.indices.map { index in
+            Statistics.percentile(epochs[max(0, index - 10)...min(epochs.count - 1, index + 10)].compactMap(\.rate), 0.35)
         }
-        let rate = standardized(smooth.map(\.rate))
-        let change = standardized(smooth.map { $0.change.map { log($0 + 0.3) } })
-        let tone = standardized(smooth.map { $0.rmssd.map { log($0) } })
-        let moving = wakefulness(epochs)
+        var awake = epochs.indices.map { index -> Bool in
+            if epochs[index].stirred >= 15 { return true }
+            guard epochs[index].stirred >= 3, let calm = calm[index] else { return false }
+            let around = epochs[index...min(epochs.count - 1, index + 1)].flatMap(\.rates)
+            return (around.max() ?? 0) >= calm + 12
+        }
+        for index in epochs.indices.dropFirst() where !awake[index] && awake[index - 1] {
+            guard let rate = epochs[index].rate, let calm = calm[index] else { continue }
+            if rate > calm + 5 { awake[index] = true }
+        }
+        // Within a minute between two wakings nobody has slept.
+        var last: Int?
+        for index in epochs.indices where awake[index] {
+            if let last, index - last <= 3 { for between in last..<index { awake[between] = true } }
+            last = index
+        }
+        // Half a minute on its own is turning over.
+        return awake.indices.map { index in
+            awake[index] && (index > 0 && awake[index - 1] || index + 1 < awake.count && awake[index + 1])
+        }
+    }
 
+    /// Weighed against what WHOOP made of the same nights. Both looked at the same wrist.
+    private static func stages(for epochs: [Epoch]) -> [Stage] {
+        let awake = wakings(epochs)
+        let asleep = epochs.indices.map { awake[$0] ? nil : epochs[$0] }
+        let measured = epochs.indices.map { index -> (spread: Double?, balance: Double?, level: Double?) in
+            let around = asleep[max(0, index - 5)...min(epochs.count - 1, index + 5)].compactMap(\.self)
+            let nearby = asleep[max(0, index - 80)...min(epochs.count - 1, index + 80)].compactMap { $0?.rate }
+            let rates = around.flatMap(\.rates)
+            let level = Statistics.median(nearby).flatMap { usual in Statistics.mean(rates).map { $0 - usual } }
+            return (Statistics.deviation(rates).map { log($0 + 0.3) }, Vitals.balance(around.flatMap(\.intervals)), level)
+        }
+        let spread = standardized(measured.map(\.spread)), balance = standardized(measured.map(\.balance)), level = standardized(measured.map(\.level))
         let scores = epochs.indices.map { index -> [Double] in
+            // A waking interrupts a stage, it does not end it.
+            guard !awake[index] else { return [0, 0, 0] }
             let progress = Double(index) / Double(epochs.count)
-            let hours = Double(index * epoch) / 3600
-            // REM returns roughly every 90 minutes and grows towards morning.
-            let cycle = hours < 1 ? -1.2 : -cos(2 * .pi * (hours - 0.2) / 1.5)
-            let motion = min(epochs[index].movement / 15, 2)
+            // In dreams the pulse wanders and lets go of the breath. In deep sleep it is steady and follows it.
+            let unrest = 0.7 * spread[index] + 0.7 * balance[index]
             return [
-                -2.4 + (moving[index] == .awake ? 3.2 : 0) + 0.7 * motion + 0.7 * rate[index] + 0.3 * change[index],
-                -0.7 + 0.9 * change[index] + 0.35 * rate[index] - 0.35 * tone[index] + 0.55 * cycle + 0.9 * progress - 0.6 * motion,
-                0.35,
-                -0.55 - 0.9 * change[index] - 0.55 * rate[index] + 0.25 * tone[index] - 0.35 * cycle - 1.5 * progress + 0.55 - 0.9 * motion,
+                -1.1 + 1.1 * unrest + 0.2 * level[index] + 0.5 * progress - (index * epoch < 3600 ? 1.2 : 0),
+                0,
+                -0.8 - 1.4 * unrest - 0.7 * progress - 0.1 * Double(epochs[index].stirred),
             ]
         }
-        return smoothest(scores)
+        return zip(awake, smoothest(scores)).map { $0 ? .awake : [.rem, .light, .deep][$1] }
     }
 
     /// Missing values become 0, the night's average.
@@ -222,7 +277,7 @@ nonisolated enum SleepAnalysis {
     }
 
     /// Viterbi: the most plausible sequence when every change of stage has a price.
-    private static func smoothest(_ scores: [[Double]]) -> [Stage] {
+    private static func smoothest(_ scores: [[Double]]) -> [Int] {
         let price = 4.5
         guard var total = scores.first else { return [] }
         var origin: [[Int]] = []
@@ -239,7 +294,7 @@ nonisolated enum SleepAnalysis {
         var state = total.indices.max { total[$0] < total[$1] }!
         var path = [state]
         for from in origin.reversed() { state = from[state]; path.append(state) }
-        return path.reversed().map { Stage(rawValue: $0)! }
+        return path.reversed()
     }
 
     private static func night(_ epochs: [Epoch], stages: [Stage], hasStages: Bool) -> Night? {

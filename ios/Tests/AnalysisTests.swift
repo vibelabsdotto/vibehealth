@@ -34,14 +34,14 @@ import Testing
                 if truth == guess { agree += 1 }
             }
             print("stage agreement", key, (agree / total * 100).rounded(), "asleep", night.minutesAsleep, plan.night.minutesAsleep)
-            #expect(agree / total > 0.55)
+            #expect(agree / total > 0.75)
 
             var day = Day(key: key)
             DayBuilder.addNight(to: &day, samples: samples)
             let hrv = try #require(day.hrv), resting = try #require(day.restingRate), breaths = try #require(day.respiration)
             print("hrv", hrv, plan.hrv, "rhr", resting, plan.resting, "resp", breaths)
             #expect(abs(hrv / plan.hrv - 1) < 0.25)
-            #expect(abs(resting - plan.resting) < 5)
+            #expect(abs(resting - plan.resting) < 2)
             #expect(abs(breaths - 14.7) < 1)
         }
     }
@@ -350,7 +350,7 @@ import Testing
         var day = Day(key: DayKey(start))
         day.restingRate = 55
         day.night = Night(start: start, end: start.addingTimeInterval(24 * 300), spans: [], hasStages: false)
-        day.curve = Curve(start: start, values: Array(repeating: 100, count: 24) + Array(repeating: 70, count: 24))
+        day.curve = Curve(start: start, values: Array(repeating: 100, count: 24) + Array(repeating: 62, count: 24))
         let levels = Stress.levels(day)
         #expect(levels.count == 48)
         #expect(Stress.minutes(levels).reduce(0, +) == 24 * 5)

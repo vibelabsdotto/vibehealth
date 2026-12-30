@@ -62,7 +62,7 @@ nonisolated struct SampleWorld: Sendable {
         // Stairs, errands, a tense call: short and scattered.
         for _ in 0..<(8 + Int(random.next() % 6)) {
             let start = wake.addingTimeInterval(Double.random(in: 0.3...15, using: &random) * 3600)
-            efforts.append((start, Double.random(in: 3...16, using: &random), Double.random(in: 0.2...0.42, using: &random)))
+            efforts.append((start, Double.random(in: 3...16, using: &random), Double.random(in: 0.2...0.38, using: &random)))
         }
         let drift = [9400.0, 4700, 2300, 1300].map { period in
             (period * Double.random(in: 0.8...1.25, using: &random), Double.random(in: 0...6.28, using: &random), 0.012 + 0.02 * Double.random(in: 0...1, using: &random))
@@ -102,14 +102,14 @@ nonisolated struct SampleWorld: Sendable {
             let progress = date.timeIntervalSince(night.start) / night.end.timeIntervalSince(night.start)
             let settle = 9 * exp(-date.timeIntervalSince(night.start) / 2700) - 2.5 * sin(progress * .pi)
             switch night.spans.first(where: { date < $0.end })?.stage ?? .light {
-            case .deep: return base + 3 + settle + 0.2 * wave
-            case .light: return base + 6 + settle + 0.7 * wave
-            case .rem: return base + 10 + settle + 1.8 * wave
-            case .awake: return base + 19 + settle + wave
+            case .deep: return base - 3 + settle + 0.2 * wave
+            case .light: return base + settle + 0.7 * wave
+            case .rem: return base + 4 + settle + 1.8 * wave
+            case .awake: return base + 16 + settle + wave
             }
         }
         let hour = Double(Calendar.current.component(.hour, from: date))
-        var reserve = 0.14 + 0.03 * sin((hour - 9) / 24 * 2 * .pi) + 0.010 * wave
+        var reserve = 0.10 + 0.03 * sin((hour - 9) / 24 * 2 * .pi) + 0.010 * wave
         for part in plan.drift { reserve += part.height * sin(time / part.period * 2 * .pi + part.phase) }
         for effort in plan.efforts {
             let elapsed = date.timeIntervalSince(effort.start) / 60
@@ -222,7 +222,9 @@ nonisolated struct SampleWorld: Sendable {
                 let mean = 60_000 / rate
                 // Breathing accounts for most of the difference between neighbouring beats.
                 let depth = 1.27 * hrv / (2 * sin(.pi * 0.245 * mean / 1000))
-                let interval = mean + depth * sin(2 * .pi * 0.245 * beat) + 0.3 * hrv * random.normal()
+                // In deep sleep the heart follows the breath, in dreams it goes its own slow ways.
+                let (breath, slow) = switch stage { case .deep: (1.1, 0.2); case .rem: (0.7, 1.1); default: (1.0, 0.6) }
+                let interval = mean + depth * (breath * sin(2 * .pi * 0.245 * beat) + slow * sin(2 * .pi * 0.09 * beat)) + 0.3 * hrv * random.normal()
                 intervals.append(Int(min(max(interval, 320), 1900)))
                 beat += max(interval, 320) / 1000
             }

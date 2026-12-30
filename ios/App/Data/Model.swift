@@ -157,7 +157,8 @@ nonisolated struct Night: Codable, Sendable, Equatable {
     var efficiency: Double { minutesInBed > 0 ? min(minutesAsleep / minutesInBed, 1) : 0 }
     /// Deep and REM sleep.
     var restorative: Double { minutes(in: .deep) + minutes(in: .rem) }
-    var disturbances: Int { wakeups ?? spans.dropFirst().dropLast().count { $0.stage == .awake } }
+    /// Nobody remembers turning over for a minute, and WHOOP does not count it either.
+    var disturbances: Int { wakeups ?? spans.dropFirst().dropLast().count { $0.stage == .awake && $0.minutes > 1 } }
     func minutes(in stage: Stage) -> Double {
         if let totals, totals.indices.contains(stage.rawValue) { return totals[stage.rawValue] }
         return spans.filter { $0.stage == stage }.reduce(0) { $0 + $1.minutes }

@@ -75,11 +75,35 @@ nonisolated enum Vitals {
         return best.frequency * 60
     }
 
-    /// Lowest five-minute average.
+    /// Slow against breathing rhythm in the R-R intervals (Task Force, 1996), as a logarithm.
+    /// In deep sleep heart and breath swing together and it falls, in dreams it rises.
+    static func balance(_ intervals: [Int]) -> Double? {
+        let clean = normal(intervals).compactMap(\.self)
+        guard clean.count >= 120, let mean = Statistics.mean(clean) else { return nil }
+        let first = 0.04, step = 0.01, breath = 11
+        var real = Array(repeating: 0.0, count: 37), imaginary = real
+        var clock = 0.0
+        for (index, interval) in clean.enumerated() {
+            clock += interval / 1000
+            let value = (interval - mean) * (0.5 - 0.5 * cos(2 * .pi * Double(index) / Double(clean.count)))
+            // From one frequency to the next the angle grows by the same step, so it takes two sines a beat and not 37.
+            var (x, y) = (cos(2 * .pi * first * clock), sin(2 * .pi * first * clock))
+            let (dx, dy) = (cos(2 * .pi * step * clock), sin(2 * .pi * step * clock))
+            for bin in real.indices {
+                real[bin] += value * x
+                imaginary[bin] += value * y
+                (x, y) = (x * dx - y * dy, x * dy + y * dx)
+            }
+        }
+        let power = zip(real, imaginary).map { $0 * $0 + $1 * $1 }
+        let slow = power[..<breath].reduce(0, +), fast = power[breath...].reduce(0, +)
+        return slow > 0 && fast > 0 ? log(slow / fast) : nil
+    }
+
+    /// The middle pulse of the night. WHOOP's resting rate is within one beat of it, so its days and ours can be compared.
     static func restingRate(_ samples: ArraySlice<Sample>) -> Double? {
-        let buckets = Dictionary(grouping: samples.filter { $0.worn && $0.heartRate != nil }) { $0.time / 300 }
-        return buckets.values.filter { $0.count >= 60 }
-            .compactMap { Statistics.mean($0.map { Double($0.heartRate!) }) }.min()
+        let rates = samples.compactMap { $0.worn ? $0.heartRate.map(Double.init) : nil }
+        return rates.count >= 1200 ? Statistics.median(rates) : nil
     }
 }
 
@@ -154,7 +178,7 @@ nonisolated enum Stress {
     }
 
     static func level(_ rate: Double, resting: Double, maximum: Double) -> Double {
-        min(max((rate - resting - 4) / (0.32 * (maximum - resting)), 0), 1) * 3
+        min(max((rate - resting + 8) / (0.4 * (maximum - resting)), 0), 1) * 3
     }
 
     /// Minutes awake in each zone, from low to high.

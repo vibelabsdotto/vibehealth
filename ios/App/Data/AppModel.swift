@@ -93,7 +93,9 @@ import SwiftUI
         for change in [UIApplication.significantTimeChangeNotification, .NSSystemTimeZoneDidChange] {
             Task { [alarm] in for await _ in NotificationCenter.default.notifications(named: change).map({ _ in }) { alarm.update() } }
         }
-        refresh(since: DayKey.today.date)
+        let isOutdated = defaults.integer(forKey: "analysis") < Analyst.version
+        refresh(since: isOutdated ? DayKey.today.advanced(by: -45).date : DayKey.today.date)
+        if isOutdated { Task { await rebuild?.value; defaults.set(Analyst.version, forKey: "analysis") } }
         let known = defaults.string(forKey: "strap").flatMap(UUID.init(uuidString:))
         // Opening Bluetooth asks for permission, so a first launch waits until the user wants it.
         if known != nil || hasFinishedSetup { startStrap() }
