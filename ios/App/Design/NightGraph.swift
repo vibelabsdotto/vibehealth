@@ -62,11 +62,12 @@ struct NightGraph: View {
         .accessibilityLabel("Schlafphasen")
     }
 
-    /// Spans under four minutes would only be scratches at this size.
+    /// Below this many minutes a block would only be a scratch at this size.
+    private static let shortest = 4.0
     private var spans: [StageSpan] {
         var result: [StageSpan] = []
         for span in night.spans {
-            if let last = result.last, last.stage == span.stage || span.minutes < 4 { result[result.count - 1].end = span.end } else { result.append(span) }
+            if let last = result.last, last.stage == span.stage || span.minutes < Self.shortest { result[result.count - 1].end = span.end } else { result.append(span) }
         }
         return result
     }
@@ -93,6 +94,12 @@ struct NightGraph: View {
             context.fill(Path(roundedRect: rect, cornerRadius: min(8, rect.width / 2), style: .continuous),
                          with: .linearGradient(Gradient(colors: [span.stage.tint.mix(with: .white, by: 0.18), span.stage.tint]).opacity(isDimmed ? 0.3 : 1),
                                                startPoint: CGPoint(x: 0, y: rect.minY), endPoint: CGPoint(x: 0, y: rect.maxY)))
+        }
+        // Short wakings add up. They stand as thin strokes above the stage they interrupt.
+        for span in night.spans where span.stage == .awake && span.minutes < Self.shortest {
+            let isDimmed = selected.map { !($0 >= span.start && $0 < span.end) } ?? false
+            let rect = CGRect(x: x(span.start), y: y(.awake) - bar / 2, width: max(x(span.end) - x(span.start), 2), height: bar)
+            context.fill(Path(roundedRect: rect, cornerRadius: rect.width / 2), with: .color(Stage.awake.tint.opacity(isDimmed ? 0.3 : 0.9)))
         }
     }
 }
