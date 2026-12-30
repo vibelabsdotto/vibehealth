@@ -13,6 +13,8 @@ nonisolated enum Words {
         return String(format: "%d:%02d", total / 60, total % 60)
     }
 
+    static func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+
     static func number(_ value: Double, digits: Int = 0) -> String {
         value.formatted(.number.precision(.fractionLength(digits)))
     }

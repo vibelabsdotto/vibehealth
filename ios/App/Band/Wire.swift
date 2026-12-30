@@ -23,7 +23,10 @@ nonisolated enum Command: UInt8, Sendable {
     case dataRange = 34
     case hello = 35
     case rawRealtime = 63
+    case setAlarm = 66
+    case getAlarm = 67
     case runAlarm = 68
+    case disableAlarm = 69
     case haptics = 79
 }
 
@@ -35,6 +38,31 @@ nonisolated enum BandEvent: UInt8, Sendable {
     case wristOff = 10
     case doubleTap = 14
     case bonded = 23
+    /// The strap's own alarm went off.
+    case alarmRang = 57
+}
+
+/// What the strap's own alarm should be. It rings from its own clock, with or without the iPhone, and only once.
+nonisolated enum AlarmOrder: Sendable, Equatable {
+    case off, ring(Date)
+
+    var command: Command { self == .off ? .disableAlarm : .setAlarm }
+    /// Revision, seconds, fraction of a second. The two zeros at the end are how the strap has been seen to accept it.
+    var payload: [UInt8] {
+        switch self {
+        case .off: [1]
+        case let .ring(date): [1] + UInt32(date.timeIntervalSince1970).littleEndianBytes + [0, 0, 0, 0]
+        }
+    }
+}
+
+/// What the strap is known to have in its memory.
+nonisolated struct StrapAlarm: Codable, Sendable, Equatable {
+    /// `accepted` is its word for it, `confirmed` means that it was read back.
+    enum Proof: String, Codable, Sendable { case sent, accepted, confirmed, refused }
+    /// `nil` is off.
+    var time: Date?
+    var proof: Proof
 }
 
 nonisolated enum HistoryMarker: UInt8, Sendable { case start = 1, end, complete }

@@ -171,6 +171,7 @@
         }
       }
     },
+    "%@, in %@": {},
     "%@, keine Messung": {
       "localizations": {
         "en": {
@@ -644,12 +645,32 @@
         }
       }
     },
-    "Aufwachen wie sonst": {
+    "Aufstehen wie sonst, und davor der ganze Schlaf, den du heute brauchst.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your usual wake-up time"
+            "value": "Up at your usual time, with all the sleep you need tonight."
+          }
+        }
+      }
+    },
+    "Aufwachen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wake up"
+          }
+        }
+      }
+    },
+    "Aufwachen um": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wake up at"
           }
         }
       }
@@ -874,6 +895,16 @@
         }
       }
     },
+    "Bestätigt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed"
+          }
+        }
+      }
+    },
     "Bewegung": {
       "localizations": {
         "en": {
@@ -900,6 +931,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "To"
+          }
+        }
+      }
+    },
+    "Bleibt aus. Weiter geht es %@ um %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stays off. Back on %@ at %@."
           }
         }
       }
@@ -1044,6 +1085,26 @@
         }
       }
     },
+    "Dann bekommst du den ganzen Schlaf, den du heute brauchst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That gives you all the sleep you need tonight."
+          }
+        }
+      }
+    },
+    "Darf dich noch nicht wecken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not allowed to wake you yet"
+          }
+        }
+      }
+    },
     "Das Journal taucht nirgends mehr auf. Deine bisherigen Einträge bleiben erhalten, falls du es wieder einschaltest.": {
       "localizations": {
         "en": {
@@ -1100,6 +1161,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This one is mine"
+          }
+        }
+      }
+    },
+    "Das sind noch %lld %% von den %@ h, die du heute brauchst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That is still %lld %% of the %@ h you need tonight."
           }
         }
       }
@@ -1234,6 +1305,16 @@
         }
       }
     },
+    "Dein Rhythmus steht nach drei Nächten. Bis dahin weckt dich eine feste Uhrzeit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your rhythm is known after three nights. Until then a fixed time wakes you."
+          }
+        }
+      }
+    },
     "Dein Ruhepuls ist wie immer.": {
       "localizations": {
         "en": {
@@ -1310,6 +1391,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your WHOOP strap, your data. Recovery, sleep, strain and every biomarker, straight from the strap to your iPhone."
+          }
+        }
+      }
+    },
+    "Dein Wecker geht um %@. Das reicht für %@ h Schlaf.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your alarm rings at %@. That is enough for %@ h of sleep."
           }
         }
       }
@@ -1534,6 +1625,16 @@
         }
       }
     },
+    "Die Linien hinter der Nacht sind deine letzten Nächte. Je enger sie liegen, desto höher die Konsistenz.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The lines behind the night are your last nights. The closer they are, the higher your consistency."
+          }
+        }
+      }
+    },
     "Die Zeit, die du wirklich geschlafen hast, ohne Wachphasen.": {
       "localizations": {
         "en": {
@@ -1564,6 +1665,16 @@
         }
       }
     },
+    "Diesmal ohne Wecker": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No alarm this time"
+          }
+        }
+      }
+    },
     "Dir fehlen": {
       "localizations": {
         "en": {
@@ -1590,6 +1701,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "You were"
+          }
+        }
+      }
+    },
+    "Doch wecken lassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wake me after all"
           }
         }
       }
@@ -1764,6 +1885,26 @@
         }
       }
     },
+    "Einmal an, stellt er sich jeden Tag von allein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once on, it sets itself every day."
+          }
+        }
+      }
+    },
+    "Einrichten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set up"
+          }
+        }
+      }
+    },
     "Einstellungen": {
       "localizations": {
         "en": {
@@ -1914,6 +2055,16 @@
         }
       }
     },
+    "Erinnerung am Abend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening reminder"
+          }
+        }
+      }
+    },
     "Erlauben": {
       "localizations": {
         "en": {
@@ -1994,6 +2145,16 @@
         }
       }
     },
+    "Feste Uhrzeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed time"
+          }
+        }
+      }
+    },
     "Frische Bettwäsche": {
       "localizations": {
         "en": {
@@ -2020,6 +2181,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Football"
+          }
+        }
+      }
+    },
+    "Für %@ gestellt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set for %@"
           }
         }
       }
@@ -2234,6 +2405,16 @@
         }
       }
     },
+    "Gestellt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set"
+          }
+        }
+      }
+    },
     "Gestern %@ %%": {
       "localizations": {
         "en": {
@@ -2314,6 +2495,16 @@
         }
       }
     },
+    "Guten Morgen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good morning"
+          }
+        }
+      }
+    },
     "Gutes Essen mit Freunden": {
       "localizations": {
         "en": {
@@ -2330,6 +2521,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "HRV"
+          }
+        }
+      }
+    },
+    "Hat den Wecker nicht angenommen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Did not accept the alarm"
+          }
+        }
+      }
+    },
+    "Hat noch %@. Das verschwindet, sobald es in der Nähe ist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still has %@. That goes away once it is nearby."
+          }
+        }
+      }
+    },
+    "Hat noch %@. Das ändert sich, sobald es in der Nähe ist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still has %@. That changes once it is nearby."
+          }
+        }
+      }
+    },
+    "Hat zugesagt, aber noch nicht bestätigt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accepted, not confirmed yet"
           }
         }
       }
@@ -2704,6 +2935,26 @@
         }
       }
     },
+    "Keins verbunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None connected"
+          }
+        }
+      }
+    },
+    "Klingelt, auch wenn es lautlos ist": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rings, even when silent"
+          }
+        }
+      }
+    },
     "Kommt mit der nächsten Nacht": {
       "localizations": {
         "en": {
@@ -2844,6 +3095,16 @@
         }
       }
     },
+    "Letzte Nacht %@ %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last night %@ %%"
+          }
+        }
+      }
+    },
     "Letzte Übertragung": {
       "localizations": {
         "en": {
@@ -2870,6 +3131,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lights out"
+          }
+        }
+      }
+    },
+    "Licht aus um %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lights out at %@"
           }
         }
       }
@@ -2984,6 +3255,16 @@
         }
       }
     },
+    "Mein Rhythmus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My rhythm"
+          }
+        }
+      }
+    },
     "Messwerte und Journal verschwinden von diesem iPhone. Die Kopie auf deinem Server bleibt, du kannst sie dort eigens löschen.": {
       "localizations": {
         "en": {
@@ -3044,6 +3325,16 @@
         }
       }
     },
+    "Mitteilungen sind aus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are off"
+          }
+        }
+      }
+    },
     "Moderat": {
       "localizations": {
         "en": {
@@ -3080,6 +3371,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Male"
+          }
+        }
+      }
+    },
+    "Nach deinem Rhythmus %@ %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With your rhythm %@ %%"
+          }
+        }
+      }
+    },
+    "Nachts liegst du sonst etwa %@ wach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are usually awake for about %@ at night"
           }
         }
       }
@@ -3214,6 +3525,16 @@
         }
       }
     },
+    "Noch %@ h, dann ist die Nacht vorbei.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h to go until the night is over."
+          }
+        }
+      }
+    },
     "Noch %lld Nächte bis zu deinem ersten Erholungswert.": {
       "localizations": {
         "en": {
@@ -3314,6 +3635,16 @@
         }
       }
     },
+    "Noch nicht gestellt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set yet"
+          }
+        }
+      }
+    },
     "Noch offen": {
       "localizations": {
         "en": {
@@ -3384,6 +3715,26 @@
         }
       }
     },
+    "Nur heute auslassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip today only"
+          }
+        }
+      }
+    },
+    "Nur morgen auslassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip tomorrow only"
+          }
+        }
+      }
+    },
     "Nächster Monat": {
       "localizations": {
         "en": {
@@ -3440,6 +3791,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Okay"
+          }
+        }
+      }
+    },
+    "Passt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sounds good"
           }
         }
       }
@@ -3680,6 +4041,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sleep stages"
+          }
+        }
+      }
+    },
+    "Schlafplan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep plan"
           }
         }
       }
@@ -4000,6 +4371,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Status"
+          }
+        }
+      }
+    },
+    "Stellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set it"
           }
         }
       }
@@ -4384,6 +4765,16 @@
         }
       }
     },
+    "Vibriert, auch ohne dein iPhone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibrates, even without your iPhone"
+          }
+        }
+      }
+    },
     "Vollständig": {
       "localizations": {
         "en": {
@@ -4534,6 +4925,66 @@
         }
       }
     },
+    "Wecker": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm"
+          }
+        }
+      }
+    },
+    "Wecker an": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm on"
+          }
+        }
+      }
+    },
+    "Wecker aus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm off"
+          }
+        }
+      }
+    },
+    "Wecker ausschalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off alarm"
+          }
+        }
+      }
+    },
+    "Wecker heute": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm today"
+          }
+        }
+      }
+    },
+    "Wecker morgen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm tomorrow"
+          }
+        }
+      }
+    },
     "Weiblich": {
       "localizations": {
         "en": {
@@ -4654,6 +5105,26 @@
         }
       }
     },
+    "Wird gestellt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Being set"
+          }
+        }
+      }
+    },
+    "Wird gestellt, sobald es in der Nähe ist": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Will be set once it is nearby"
+          }
+        }
+      }
+    },
     "Woche": {
       "localizations": {
         "en": {
@@ -4710,6 +5181,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Time"
+          }
+        }
+      }
+    },
+    "Zeit im Bett": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time in bed"
           }
         }
       }
@@ -4945,6 +5426,7 @@
         }
       }
     },
+    "iPhone": {},
     "keine Daten": {
       "localizations": {
         "en": {
@@ -5141,6 +5623,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Transferring"
+          }
+        }
+      }
+    },
+    "Überträgt noch, danach wird es gestellt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still transferring, gets it afterwards"
           }
         }
       }

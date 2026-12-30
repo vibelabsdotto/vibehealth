@@ -21,7 +21,6 @@ struct SleepView: View {
                 ComparisonCard(model: model, metric: day.sleepPerformance == nil ? .sleep : .performance, key: key)
                 phases(night, isEdited: day.sleepEdit != nil, canEdit: day.origin == .strap)
                 if let naps = day.naps { napped(naps) }
-                if key == model.currentKey, let tonight = model.tonight { ahead(tonight) }
                 if let need = day.sleepNeed { needed(need, night) }
                 SectionTitle("Qualität")
                 Card {
@@ -41,6 +40,15 @@ struct SleepView: View {
                     .buttonStyle(.quiet)
                 }
             }
+            if key == model.currentKey {
+                SectionTitle("Schlafplan")
+                NavigationLink(value: Navigator.Detail.plan) {
+                    if let plan = model.alarm.plan { NightCard(model: model, plan: plan) } else {
+                        Card { FactRow(title: "Wecker", value: String(localized: "Einrichten")).padding(.vertical, -6) }
+                    }
+                }
+                .buttonStyle(.quiet)
+            }
             SectionTitle("Verlauf")
             Card { TrendChart(model: model, metric: .sleep, end: key, period: .month) }
         }
@@ -57,19 +65,6 @@ struct SleepView: View {
                     }
                 }
                 Text("Was du am Tag nachholst, fehlt dir heute Nacht nicht mehr.").font(.footnote).foregroundStyle(Color.muted).padding(.top, 6)
-            }
-        }
-    }
-
-    private func ahead(_ tonight: SleepPlan.Tonight) -> some View {
-        Group {
-            SectionTitle("Heute Nacht")
-            Card {
-                Rows {
-                    FactRow(title: "Schlafbedarf", value: Words.clock(tonight.need), unit: "h")
-                    FactRow(title: "Licht aus", value: tonight.lightsOut > .now ? tonight.lightsOut.formatted(date: .omitted, time: .shortened) : String(localized: "Jetzt"))
-                    FactRow(title: "Aufwachen wie sonst", value: tonight.wake.formatted(date: .omitted, time: .shortened))
-                }
             }
         }
     }
