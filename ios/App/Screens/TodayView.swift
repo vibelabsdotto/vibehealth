@@ -443,7 +443,7 @@ struct ActivityRow: View {
         if model.day(key).origin == .strap {
             Menu {
                 ForEach(Self.kinds, id: \.self) { kind in
-                    Button { model.name(activity, on: key, kind) } label: {
+                    Button { model.name(activity, on: key, activity.name == kind ? nil : kind) } label: {
                         if activity.name == kind { Label(Words.sport(kind), systemImage: "checkmark") } else { Text(Words.sport(kind)) }
                     }
                 }

@@ -222,6 +222,8 @@ nonisolated struct Activity: Codable, Sendable, Equatable, Identifiable {
     var name: String?
     var id: Date { start }
 
+    func overlaps(_ other: Activity) -> Bool { start < other.end && end > other.start }
+
     /// By its name, or else by how much of the pulse came from walking.
     func symbol(in curve: Curve) -> String {
         switch name {
@@ -310,7 +312,6 @@ nonisolated struct Minute: Sendable, Equatable {
     var rate: Double
     var low: Int
     var high: Int
-    var motion: Double
     /// Where the strap's step counter stood.
     var steps: Int?
 }

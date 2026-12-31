@@ -144,7 +144,7 @@ nonisolated struct SampleWorld: Sendable {
                 if let effort = plan.efforts.first(where: { $0.minutes > 17 && (0..<$0.minutes * 60).contains(Double(time) - $0.start.timeIntervalSince1970) }) {
                     counter += effort.intensity > 0.45 ? 195 : 120
                 }
-                dayMinutes.append(Minute(time: time, rate: rate, low: Int(rate - 4), high: Int(rate + 5), motion: 0, steps: counter))
+                dayMinutes.append(Minute(time: time, rate: rate, low: Int(rate - 4), high: Int(rate + 5), steps: counter))
                 time += 60
             }
             guard plan.night.end < end else { break }

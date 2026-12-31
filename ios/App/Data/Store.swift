@@ -64,6 +64,10 @@ nonisolated final class Store: Sendable {
             // Seconds at rest counted as not worn, because that was read from a field that holds something else.
             try db.execute(sql: "UPDATE sample SET worn = 1 WHERE rate IS NOT NULL AND worn = 0;")
         }
+        migrator.registerMigration("7") { db in
+            // Turning the wrist once was enough to look like exercise. Steps say it better.
+            try db.execute(sql: "ALTER TABLE minute DROP COLUMN motion;")
+        }
         return migrator
     }
 
@@ -105,11 +109,11 @@ nonisolated final class Store: Sendable {
 
     private static func summarize(_ db: Database, from first: Int, through last: Int) throws {
         try db.execute(sql: """
-            INSERT INTO minute (time, rate, low, high, motion, steps)
-            SELECT time / 60 * 60, AVG(rate), MIN(rate), MAX(rate), COALESCE(MAX(z) - MIN(z), 0), MAX(steps)
+            INSERT INTO minute (time, rate, low, high, steps)
+            SELECT time / 60 * 60, AVG(rate), MIN(rate), MAX(rate), MAX(steps)
             FROM sample WHERE time >= ? AND time < ? AND rate IS NOT NULL AND worn = 1 GROUP BY time / 60
             ON CONFLICT (time) DO UPDATE SET rate = excluded.rate, low = excluded.low, high = excluded.high,
-              motion = excluded.motion, steps = COALESCE(excluded.steps, steps), sent = 0
+              steps = COALESCE(excluded.steps, steps), sent = 0
             """, arguments: [first / 60 * 60, last / 60 * 60 + 60])
     }
 
@@ -124,7 +128,7 @@ nonisolated final class Store: Sendable {
         try await database.read { db in
             try Row.fetchAll(db, sql: "SELECT * FROM minute WHERE time >= ? AND time < ? ORDER BY time",
                              arguments: [range.lowerBound, range.upperBound]).map {
-                Minute(time: $0["time"], rate: $0["rate"], low: $0["low"], high: $0["high"], motion: $0["motion"], steps: $0["steps"])
+                Minute(time: $0["time"], rate: $0["rate"], low: $0["low"], high: $0["high"], steps: $0["steps"])
             }
         }
     }
@@ -132,10 +136,10 @@ nonisolated final class Store: Sendable {
     func save(minutes: [Minute], sent: Bool) async throws {
         try await database.write { db in
             let statement = try db.makeStatement(sql: """
-                INSERT INTO minute (time, rate, low, high, motion, sent) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (time) DO NOTHING
+                INSERT INTO minute (time, rate, low, high, sent) VALUES (?, ?, ?, ?, ?) ON CONFLICT (time) DO NOTHING
                 """)
             for minute in minutes {
-                try statement.execute(arguments: [minute.time, minute.rate, minute.low, minute.high, minute.motion, sent])
+                try statement.execute(arguments: [minute.time, minute.rate, minute.low, minute.high, sent])
             }
         }
     }
@@ -234,7 +238,7 @@ nonisolated final class Store: Sendable {
                 days: try Data.fetchAll(db, sql: "SELECT body FROM day WHERE sent = 0 ORDER BY key LIMIT ?", arguments: [dayLimit])
                     .compactMap { try? Coding.decoder.decode(Day.self, from: $0) },
                 minutes: try Row.fetchAll(db, sql: "SELECT * FROM minute WHERE sent = 0 ORDER BY time LIMIT ?", arguments: [minuteLimit])
-                    .map { Minute(time: $0["time"], rate: $0["rate"], low: $0["low"], high: $0["high"], motion: $0["motion"]) },
+                    .map { Minute(time: $0["time"], rate: $0["rate"], low: $0["low"], high: $0["high"]) },
                 moods: try Row.fetchAll(db, sql: "SELECT * FROM mood WHERE sent = 0 LIMIT 500").map(Mood.init(row:)))
         }
     }

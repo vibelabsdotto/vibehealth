@@ -206,22 +206,40 @@ nonisolated enum Stress {
 
 /// What walking adds to the pulse. Fitted against a day with WHOOP's own stress curve beside it, where it brought the walks from 2.2 to WHOOP's 1.4.
 nonisolated enum Walking {
-    /// Beats per minute for each minute, keyed by its time. `nil` when nothing counted steps.
-    static func beats(_ minutes: [Minute]) -> [Int: Double]? {
+    /// Steps per minute for each minute, keyed by its time. `nil` when nothing counted steps.
+    static func pace(_ minutes: [Minute]) -> [Int: Double]? {
         guard minutes.contains(where: { $0.steps != nil }) else { return nil }
-        var result: [Int: Double] = [:], effort = 0.0, last: (time: Int, steps: Int)?
+        var result: [Int: Double] = [:], last: (time: Int, steps: Int)?
         for minute in minutes {
-            var pace = 0.0, passed = 1.0
-            if let last {
-                passed = max(Double(minute.time - last.time) / 60, 1)
+            var pace = 0.0
+            if let last, let steps = minute.steps {
+                let passed = max(Double(minute.time - last.time) / 60, 1)
                 // A counter that fell began anew, and nobody takes more than 250 steps a minute.
-                if let steps = minute.steps, passed <= 5 { pace = min(max(Double(steps - last.steps) / passed, 0), 250) / Day.stepsPerStep }
+                if passed <= 5 { pace = min(max(Double(steps - last.steps) / passed, 0), 250) / Day.stepsPerStep }
             }
             if let steps = minute.steps { last = (minute.time, steps) }
+            result[minute.time] = pace
+        }
+        return result
+    }
+
+    /// Beats per minute that come from walking, for each minute, keyed by its time. `nil` when nothing counted steps.
+    static func beats(_ minutes: [Minute]) -> [Int: Double]? {
+        guard let paces = pace(minutes) else { return nil }
+        var result: [Int: Double] = [:], effort = 0.0, last: Int?
+        for minute in minutes {
+            let pace = paces[minute.time] ?? 0, passed = last.map { max(Double(minute.time - $0) / 60, 1) } ?? 1
+            last = minute.time
             // The heart needs about three minutes to answer and six to calm down.
             effort += (pace - effort) * (1 - exp(-passed / (pace > effort ? 3 : 6)))
             result[minute.time] = 0.3 * effort
         }
         return result
+    }
+
+    /// The minutes on the way somewhere. Around the house the wrist collects steps too, but never minute after minute.
+    static func steady(_ minutes: [Minute]) -> Set<Int> {
+        guard let paces = pace(minutes) else { return [] }
+        return Set(paces.keys.filter { time in Statistics.median((-2...2).map { paces[time + 60 * $0] ?? 0 })! >= 60 })
     }
 }

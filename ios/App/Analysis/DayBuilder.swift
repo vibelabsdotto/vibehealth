@@ -115,12 +115,14 @@ nonisolated enum DayBuilder {
             if let zone = Load.zone(minute.rate, maximum: maximum) { zones[zone] += 1 }
         }
         let named = day.activities.filter { $0.name != nil }
-        day.activities = activities(active, resting: resting, maximum: maximum).map { activity in
+        let found = activities(active, resting: resting, maximum: maximum).map { activity in
             // What you called it stays, even when its edges move with new data.
             var activity = activity
-            activity.name = named.first { $0.start < activity.end && $0.end > activity.start }?.name
+            activity.name = named.first { $0.overlaps(activity) }?.name
             return activity
         }
+        // You were there. What you gave a name was an activity, whether or not it looks like one from here.
+        day.activities = (found + named.filter { mine in !found.contains { $0.overlaps(mine) } }).sorted { $0.start < $1.start }
         day.maximumRate = Int(maximum)
         day.energy = Energy.total(minutes, resting: resting, maximum: maximum, body: body, year: Calendar.current.component(.year, from: now))
         day.stress = Stress.mean(Stress.levels(day))
@@ -160,19 +162,19 @@ nonisolated enum DayBuilder {
         return Curve(start: start, values: values, walking: walking)
     }
 
-    /// At least ten minutes with two fifths of the heart-rate reserve, or with one fifth while the wrist keeps swinging, as on a brisk walk.
+    /// Ten minutes with two fifths of the heart-rate reserve, or a quarter of an hour of steady walking that the heart notices.
     /// Pauses up to five minutes belong to it.
     private static func activities(_ minutes: [Minute], resting: Double, maximum: Double) -> [Activity] {
+        let steady = Walking.steady(minutes)
+        func reserve(_ minute: Minute) -> Double { Load.reserve(minute.rate, resting: resting, maximum: maximum) }
         var groups: [[Minute]] = []
-        for minute in minutes {
-            let reserve = Load.reserve(minute.rate, resting: resting, maximum: maximum)
-            guard reserve >= 0.4 || reserve >= 0.2 && minute.motion >= 0.5 else { continue }
+        for minute in minutes where reserve(minute) >= 0.4 || reserve(minute) >= 0.2 && steady.contains(minute.time) {
             if let last = groups.last?.last, minute.time - last.time <= 5 * 60 { groups[groups.count - 1].append(minute) } else {
                 groups.append([minute])
             }
         }
-        return groups.filter { $0.count >= 10 }.map { group in
-            let impulse = group.reduce(0) { $0 + Load.impulse(Load.reserve($1.rate, resting: resting, maximum: maximum)) }
+        return groups.filter { $0.count >= 15 || $0.count { reserve($0) >= 0.4 } >= 10 }.map { group in
+            let impulse = group.reduce(0) { $0 + Load.impulse(reserve($1)) }
             return Activity(start: Date(timeIntervalSince1970: Double(group.first!.time)),
                             end: Date(timeIntervalSince1970: Double(group.last!.time + 60)),
                             averageRate: Int(Statistics.mean(group.map(\.rate))!.rounded()),

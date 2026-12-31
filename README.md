@@ -22,10 +22,10 @@ Your WHOOP 4.0 without the WHOOP app. A native iPhone app talks to the strap dir
 | Recovery | after 4 nights | HRV, resting heart rate and sleep against your own baseline, calibrated on real WHOOP values, about six points off on average |
 | Strain, zones, calories | yes | heart rate reserve on a scale from 0 to 21 |
 | Stress | yes | heart rate above resting without what walking adds, from 0 to 3 |
-| Activities | yes | raised heart rate with movement. The strap does not know the sport, you tap its name |
+| Activities | yes | a quarter of an hour of steady walking, or ten minutes of real effort. The strap does not know the sport, you tap its name |
 | Skin temperature | approximate | deviation from your usual |
-| Blood oxygen | no | the strap only hands out raw values. Imported WHOOP days show it |
-| Steps | no | counted by the iPhone |
+| Blood oxygen | yes | the strap measures it about every twenty minutes, the night's average counts |
+| Steps | yes | the strap's own counter, brought down to what was counted aloud, or the iPhone's if that is higher |
 
 VibeHealth is not a medical device.
 

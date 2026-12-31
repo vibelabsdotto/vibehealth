@@ -225,7 +225,7 @@ import UIKit
                     hasNews = true
                     first = ([first] + changes.days.map(\.key)).compactMap { $0 }.min()
                     try await store.save(minutes: changes.minutes.filter { $0.count == 4 }.map {
-                        Minute(time: $0[0], rate: Double($0[1]) / 10, low: $0[2], high: $0[3], motion: 0)
+                        Minute(time: $0[0], rate: Double($0[1]) / 10, low: $0[2], high: $0[3])
                     }, sent: true)
                     try await store.merge(days: changes.days)
                     try await store.save(moods: changes.moods, sent: true)

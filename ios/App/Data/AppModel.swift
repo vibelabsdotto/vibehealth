@@ -165,14 +165,15 @@ import SwiftUI
 
     func publishSnapshot() { Snapshot.publish(day(currentKey), line: line(currentKey), isSample: source == .sample) }
 
-    /// The strap knows that you moved, not what you did.
-    func name(_ activity: Activity, on key: DayKey, _ name: String) {
+    /// The strap knows that you moved, not what you did. Without a name only what the strap found by itself remains.
+    func name(_ activity: Activity, on key: DayKey, _ name: String?) {
         Task {
             await settle()
             var day = day(key)
-            guard let index = day.activities.firstIndex(where: { $0.start < activity.end && $0.end > activity.start }) else { return }
+            guard let index = day.activities.firstIndex(where: activity.overlaps) else { return }
             day.activities[index].name = name
             await keep([day])
+            if name == nil { refresh(since: key.date, until: key.date) }
         }
     }
 

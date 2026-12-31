@@ -327,7 +327,7 @@ import Testing
             let minutes = (0..<240).map { index in
                 let isWalking = (60..<120).contains(index)
                 if walks, isWalking { counter += 115 }
-                return Minute(time: first + 60 * index, rate: isWalking ? 104 : 78, low: 70, high: 110, motion: 0, steps: counter)
+                return Minute(time: first + 60 * index, rate: isWalking ? 104 : 78, low: 70, high: 110, steps: counter)
             }
             var day = Day(key: DayKey(start))
             day.restingRate = 56
@@ -343,6 +343,41 @@ import Testing
         #expect(calm[0...10] == tense[0...10])
         #expect(Activity(start: start.addingTimeInterval(3600), end: start.addingTimeInterval(7200), averageRate: 104, maximumRate: 110, strain: 4)
             .symbol(in: try day(walks: true).curve) == "figure.walk")
+    }
+
+    /// Being busy at home raises the pulse and shakes the wrist. Only a real walk or real effort is an activity.
+    @Test func onlyWalksAndEffortAreActivities() throws {
+        let key = DayKey(string: "2026-12-14"), first = Int(key.date.timeIntervalSince1970) + 12 * 3600
+        /// Pulse and what the step counter gained, for minutes 60 to 60 + `count` of three hours.
+        func found(_ count: Int, known: [Activity] = [], _ minute: (Int) -> (rate: Double, steps: Int)) -> [Activity] {
+            var counter = 5000
+            let minutes = (0..<180).map { index in
+                let (rate, steps) = (60..<60 + count).contains(index) ? minute(index) : (76, 0)
+                counter += steps
+                return Minute(time: first + 60 * index, rate: rate, low: Int(rate) - 5, high: Int(rate) + 5, steps: counter)
+            }
+            var day = Day(key: key)
+            day.restingRate = 62
+            day.activities = known
+            DayBuilder.finish(&day, minutes: minutes, nextNight: nil, recent: [], body: .init(maximumRate: 195), now: key.date.addingTimeInterval(20 * 3600))
+            return day.activities
+        }
+        let busy = [90, 12, 0, 47, 20, 105, 38, 0, 60, 25]
+        #expect(found(60) { (104, busy[$0 % 10]) }.isEmpty)
+        #expect(found(8) { _ in (104, 98) }.isEmpty)
+        // A red light on the way does not cut the walk in two.
+        let walk = found(25) { (104, $0 == 72 ? 20 : 98) }
+        #expect(walk.count == 1)
+        #expect(try abs(#require(walk.first).start.timeIntervalSince1970 - Double(first + 3600)) <= 120)
+        #expect(try (22...27).contains(#require(walk.first).end.timeIntervalSince(walk[0].start) / 60))
+        #expect(found(12) { _ in (150, 0) }.count == 1)
+        // What was given a name stays, found or not.
+        let start = Date(timeIntervalSince1970: Double(first + 3600))
+        var mine = Activity(start: start, end: start.addingTimeInterval(3600), averageRate: 104, maximumRate: 110, strain: 4)
+        #expect(found(60, known: [mine]) { (104, busy[$0 % 10]) }.isEmpty)
+        mine.name = "yoga"
+        #expect(found(60, known: [mine]) { (104, busy[$0 % 10]) } == [mine])
+        #expect(found(25, known: [mine]) { _ in (104, 98) }.map(\.name) == ["yoga"])
     }
 
     @Test func sleepDoesNotCountAsStress() {
