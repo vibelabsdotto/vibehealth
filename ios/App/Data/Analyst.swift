@@ -3,7 +3,7 @@ import Foundation
 /// Recomputes days whenever new measurements arrive. Works off the main thread.
 actor Analyst {
     /// Goes up when nights or activities are worked out differently. The app then reads again whatever seconds it still has.
-    static let version = 3
+    static let version = 4
     private let store: Store
     init(store: Store) { self.store = store }
 
