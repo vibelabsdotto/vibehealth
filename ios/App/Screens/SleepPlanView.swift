@@ -18,12 +18,14 @@ struct SleepPlanView: View {
                 .pickerStyle(.segmented).padding(.bottom, 18)
                 if let plan = alarm.plan {
                     night(plan)
+                    SleepNow(model: model, now: now).padding(.bottom, 10)
                     if alarm.settings.mode == .fixed { fixedTime.transition(.opacity.combined(with: .move(edge: .top))) }
                     AlarmCard(model: model, plan: plan, now: now).padding(.top, 8)
                     facts(plan)
                 } else {
                     Text("Dein Rhythmus steht nach drei Nächten. Bis dahin weckt dich eine feste Uhrzeit.")
                         .font(.title2.weight(.bold)).padding(.horizontal, 4).padding(.top, 8)
+                    SleepNow(model: model, now: now).padding(.top, 12)
                 }
             }
             .padding(.horizontal, Layout.margin).padding(.top, 8).padding(.bottom, 32)
@@ -45,7 +47,7 @@ struct SleepPlanView: View {
     // MARK: Night
 
     private func night(_ plan: AlarmPlan) -> some View {
-        let isLate = now > plan.night.lightsOut, isRinging = alarm.settings.isOn && !plan.isSkipped
+        let isLate = alarm.bedtime == nil && now > plan.night.lightsOut, isRinging = alarm.isArmed
         return VStack(spacing: 0) {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
             layout {
@@ -62,7 +64,7 @@ struct SleepPlanView: View {
                 .accessibilityElement(children: .combine)
             }
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
-            NightValley(night: plan.night, recent: plan.recent, now: now, isArmed: isRinging)
+            NightValley(night: plan.night, recent: plan.recent, now: alarm.bedtime == nil ? now : plan.night.lightsOut, isArmed: isRinging)
                 .padding(.horizontal, -Layout.margin).frame(height: 190)
             Text(sentence(plan)).font(.body.weight(.medium)).foregroundStyle(Color.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4).padding(.top, 10)
@@ -73,6 +75,7 @@ struct SleepPlanView: View {
 
     private func sentence(_ plan: AlarmPlan) -> String {
         let night = plan.night, share = night.share(at: now)
+        if alarm.bedtime != nil { return String(localized: "Der Schlafmodus läuft. Geweckt wirst du, sobald du genug geschlafen hast.") }
         if model.day(plan.morning).night != nil, now > night.lightsOut { return String(localized: "Noch \(Words.clock(night.wake.timeIntervalSince(now) / 60)) h, dann ist die Nacht vorbei.") }
         if share < 0.995 { return String(localized: "Das sind noch \(Int((share * 100).rounded())) % von den \(Words.clock(night.need)) h, die du heute brauchst.") }
         if alarm.settings.mode == .fixed { return String(localized: "Dann bekommst du den ganzen Schlaf, den du heute brauchst.") }
@@ -138,16 +141,18 @@ private struct AlarmCard: View {
             .tint(Color(hex: 0x1FB457))
             if isOn {
                 Rows {
-                    ForEach(states, id: \.symbol) { StateRow(state: $0) }
-                    Button { withAnimation(.snappy) { plan.isSkipped ? alarm.unskip() : alarm.skip() } } label: {
-                        Text(plan.isSkipped ? "Doch wecken lassen" : isToday ? "Nur heute auslassen" : "Nur morgen auslassen").font(.body.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading).contentShape(Rectangle())
+                    ForEach(states.all, id: \.symbol) { AlarmStateRow(state: $0) }
+                    if alarm.bedtime == nil {
+                        Button { withAnimation(.snappy) { plan.isSkipped ? alarm.unskip() : alarm.skip() } } label: {
+                            Text(plan.isSkipped ? "Doch wecken lassen" : isToday ? "Nur heute auslassen" : "Nur morgen auslassen").font(.body.weight(.semibold))
+                                .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.quiet)
                     }
-                    .buttonStyle(.quiet)
                 }
                 .padding(.top, 16).transition(.opacity)
             } else if let left = leftover {
-                StateRow(state: left).padding(.top, 8).transition(.opacity)
+                AlarmStateRow(state: left).padding(.top, 8).transition(.opacity)
             }
         }
         .animation(.snappy(duration: 0.3), value: isOn)
@@ -163,7 +168,23 @@ private struct AlarmCard: View {
         return String(localized: "\(Words.time(plan.night.wake)), in \(Words.duration(max(plan.night.wake.timeIntervalSince(now) / 60, 0)))")
     }
 
-    // MARK: What is set
+    private var isSet: Bool { isOn && states.isSet }
+    private var states: AlarmStates { AlarmStates(model: model, plan: plan, now: now, openURL: openURL) }
+
+    /// Switched off while the strap was away: it rings all the same until it has been told.
+    private var leftover: AlarmStates.State? {
+        guard alarm.bedtime == nil, let time = alarm.strap?.time, time > now, model.strapName != nil else { return nil }
+        return .init(symbol: "applewatch.side.right", name: "Band", text: String(localized: "Hat noch \(Words.time(time)). Das verschwindet, sobald es in der Nähe ist."))
+    }
+}
+
+/// What iPhone and strap really have.
+struct AlarmStates {
+    let model: AppModel
+    var plan: AlarmPlan
+    var now: Date
+    var openURL: OpenURLAction
+    private var alarm: AlarmKeeper { model.alarm }
 
     struct State {
         var symbol: String
@@ -173,29 +194,29 @@ private struct AlarmCard: View {
         var action: (title: LocalizedStringKey, run: () -> Void)?
     }
 
-    private var isSet: Bool { isOn && states.allSatisfy(\.isSet) }
-    private var states: [State] { [phone, strap] + (alarm.mayRemind == false ? [notice] : []) }
+    var isSet: Bool { all.allSatisfy(\.isSet) }
+    var all: [State] { [phone, strap] + (alarm.mayRemind == false ? [notice] : []) }
     private func openSettings() { openURL(URL(string: UIApplication.openSettingsURLString)!) }
 
     /// The morning after the one that is left out.
     private var later: String? { plan.isSkipped ? String(localized: "Für \(plan.next.wake.formatted(.dateTime.weekday(.wide))) gestellt") : nil }
 
-    private var phone: State {
+    var phone: State {
         var state = State(symbol: "iphone", name: "iPhone", text: String(localized: "Wird gestellt"))
         if alarm.mayRing == false {
             state.text = String(localized: "Darf dich noch nicht wecken")
             state.action = ("Erlauben", openSettings)
         } else if alarm.mayRing == nil || alarm.hasFailed {
             state.text = String(localized: "Noch nicht gestellt")
-            state.action = ("Stellen", { Task { await alarm.turn(true) } })
-        } else if alarm.phone == plan.ring {
+            state.action = ("Stellen", { [alarm] in Task { await alarm.askToRing() } })
+        } else if alarm.phone == plan.rings {
             state.text = later ?? String(localized: "Klingelt, auch wenn es lautlos ist")
             state.isSet = true
         }
         return state
     }
 
-    private var strap: State {
+    var strap: State {
         var state = State(symbol: "applewatch.side.right", name: "Band", text: String(localized: "Wird gestellt"))
         let isRight = alarm.strap?.time == plan.next.wake
         if isRight, alarm.strap?.proof == .confirmed {
@@ -221,37 +242,31 @@ private struct AlarmCard: View {
 
     /// Another time than the one it should have, and still to come.
     private var old: Date? { alarm.strap?.time.flatMap { $0 > now && $0 != plan.next.wake ? $0 : nil } }
+}
 
-    /// Switched off while the strap was away: it rings all the same until it has been told.
-    private var leftover: State? {
-        guard let time = alarm.strap?.time, time > now, model.strapName != nil else { return nil }
-        return State(symbol: "applewatch.side.right", name: "Band", text: String(localized: "Hat noch \(Words.time(time)). Das verschwindet, sobald es in der Nähe ist."))
-    }
-
-    private struct StateRow: View {
-        var state: State
-        var body: some View {
-            HStack(spacing: 12) {
-                Image(systemName: state.symbol).font(.body.weight(.medium)).frame(width: 24)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(state.name).font(.body)
-                    Text(state.text).font(.footnote).monospacedDigit().foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                if let action = state.action {
-                    Button(action: action.run) {
-                        Text(action.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.paper).padding(.horizontal, 14).frame(minHeight: 36)
-                            .background(Color.ink, in: .capsule).padding(.vertical, 4).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.quiet)
-                } else if state.isSet {
-                    Image(systemName: "checkmark").font(.footnote.weight(.bold)).transition(.scale.combined(with: .opacity)).accessibilityLabel("Gestellt")
-                }
+struct AlarmStateRow: View {
+    var state: AlarmStates.State
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: state.symbol).font(.body.weight(.medium)).frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(state.name).font(.body)
+                Text(state.text).font(.footnote).monospacedDigit().foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.vertical, 11)
-            .animation(.snappy, value: state.isSet)
-            .accessibilityElement(children: state.action == nil ? .combine : .contain)
+            Spacer(minLength: 8)
+            if let action = state.action {
+                Button(action: action.run) {
+                    Text(action.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.paper).padding(.horizontal, 14).frame(minHeight: 36)
+                        .background(Color.ink, in: .capsule).padding(.vertical, 4).contentShape(Rectangle())
+                }
+                .buttonStyle(.quiet)
+            } else if state.isSet {
+                Image(systemName: "checkmark").font(.footnote.weight(.bold)).transition(.scale.combined(with: .opacity)).accessibilityLabel("Gestellt")
+            }
         }
+        .padding(.vertical, 11)
+        .animation(.snappy, value: state.isSet)
+        .accessibilityElement(children: state.action == nil ? .combine : .contain)
     }
 }
 
@@ -262,10 +277,10 @@ struct NightCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let isRinging = model.alarm.settings.isOn && !plan.isSkipped
+        let isRinging = model.alarm.isArmed, isAsleep = model.alarm.bedtime != nil
         Card {
             HStack(spacing: 6) {
-                Text("Heute Nacht").font(.headline)
+                Text(isAsleep ? "Schlafmodus" : "Heute Nacht").font(.headline)
                 Spacer(minLength: 8)
                 Group {
                     Image(systemName: isConfirmed ? "checkmark" : isRinging ? "alarm.fill" : "alarm").font(.caption.weight(.semibold))
@@ -276,9 +291,9 @@ struct NightCard: View {
             }
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
             layout {
-                value("Licht aus", Date.now < plan.night.lightsOut ? Words.time(plan.night.lightsOut) : String(localized: "Jetzt"))
+                value("Licht aus", isAsleep || Date.now < plan.night.lightsOut ? Words.time(plan.night.lightsOut) : String(localized: "Jetzt"))
                 value("Aufwachen", Words.time(plan.night.wake))
-                value("Schlaf", Words.clock(plan.night.need * plan.night.share(at: .now)), unit: "h")
+                value("Schlaf", Words.clock(plan.night.need * (isAsleep ? 1 : plan.night.share(at: .now))), unit: "h")
             }
             .padding(.top, 12)
         }

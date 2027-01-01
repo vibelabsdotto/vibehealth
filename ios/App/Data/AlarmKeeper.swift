@@ -8,12 +8,17 @@ import Observation
     /// What the strap has in its memory, as far as it said so.
     private(set) var strap: StrapAlarm? { didSet { if strap != oldValue { defaults.set(try? JSONEncoder().encode(strap), forKey: "strapAlarm") } } }
     /// What the iPhone has.
-    private(set) var phone: AlarmPlan.Ring?
+    private(set) var phone: Set<AlarmPlan.Ring> = []
     private(set) var mayRing: Bool?
     private(set) var mayRemind: Bool?
     private(set) var hasFailed = false
     /// Someone tapped the evening's notification.
     var isPlanWanted = false
+    /// The dark screen of the night. Can be put aside without ending anything.
+    var isNightShown = false
+    var bedtime: Bedtime? { settings.bedtime }
+    /// Whether something rings at the end of the coming night.
+    var isArmed: Bool { bedtime != nil || settings.isOn && plan?.isSkipped == false }
 
     /// The way to the strap.
     @ObservationIgnored var tellStrap: (AlarmOrder?) async -> Void = { _ in }
@@ -35,6 +40,7 @@ import Observation
         settings = defaults.data(forKey: "alarm").flatMap { try? JSONDecoder().decode(AlarmSettings.self, from: $0) } ?? .init()
         strap = defaults.data(forKey: "strapAlarm").flatMap { try? JSONDecoder().decode(StrapAlarm.self, from: $0) }
         mayRing = bell.mayRing
+        isNightShown = bedtime != nil
     }
 
     // MARK: Yours to decide
@@ -42,13 +48,45 @@ import Observation
     func turn(_ isOn: Bool) async {
         settings.isOn = isOn
         settings.skipped = nil
-        update()
+        update(isUp: !isOn)
         guard isOn else { return }
-        if bell.mayRing == nil { _ = await bell.askToRing() }
-        update()
+        await askToRing()
         if await bell.mayRemind() == nil { _ = await bell.askToRemind() }
         reminder = nil
         update()
+    }
+
+    func askToRing() async {
+        if bell.mayRing == nil { _ = await bell.askToRing() }
+        update()
+    }
+
+    /// Good night. From now on it is about enough sleep, whatever the clock says.
+    func goodNight(now: Date = .now) async {
+        settings.bedtime = Bedtime(at: now, days: days)
+        isNightShown = true
+        update(now: now)
+        await askToRing()
+    }
+
+    /// The alarm of this one night, by hand. `nil` gives it back.
+    func wake(at date: Date?, now: Date = .now) {
+        guard var bedtime else { return }
+        bedtime.isByHand = date != nil
+        bedtime.wake = date ?? bedtime.planned
+        settings.bedtime = bedtime
+        replan(now)
+        wait(1)
+    }
+
+    /// Up before the alarm. After a few hours this morning is done with, before that it was no night at all and the usual alarm is back.
+    func goodMorning(now: Date = .now) {
+        guard let bedtime else { return }
+        settings.bedtime = nil
+        settings.next = nil
+        if now.timeIntervalSince(bedtime.start) > 3 * 3600 { settings.rang = now }
+        isNightShown = false
+        update(isUp: true, now: now)
     }
 
     func choose(_ mode: AlarmSettings.Mode) { settings.mode = mode; updateSoon() }
@@ -76,8 +114,12 @@ import Observation
             settings.next = nil
         }
         if let skipped = settings.skipped, skipped < DayKey(now) { settings.skipped = nil }
+        if let bedtime {
+            settings.bedtime = bedtime.wake > now ? bedtime.following(self.days[DayKey(bedtime.planned)]?.night, now: now) : nil
+            if settings.bedtime == nil { isNightShown = false }
+        }
         replan(now)
-        if !isUp, settings.isOn, let rang = settings.rang, now.timeIntervalSince(rang) < Self.ringing {
+        if !isUp, let rang = settings.rang, now.timeIntervalSince(rang) < Self.ringing {
             return wait(rang.addingTimeInterval(Self.ringing).timeIntervalSince(now) + 1)
         }
         arrange(now)
@@ -99,11 +141,11 @@ import Observation
 
     private func replan(_ now: Date) {
         plan = AlarmPlan(settings, days: days, now: now)
-        if settings.mode == .rhythm, let plan { settings.rhythm = plan.ring.minutes }
+        if settings.mode == .rhythm, bedtime == nil, let plan { settings.rhythm = plan.ring.minutes }
     }
 
     private func arrange(_ now: Date) {
-        let plan = settings.isOn ? plan : nil
+        let plan = settings.isOn || bedtime != nil ? plan : nil
         settings.next = plan?.next.wake
         mayRing = bell.mayRing
         // A strap that never had an alarm from here is left alone.
@@ -115,11 +157,11 @@ import Observation
             await tellStrap(order)
             do {
                 // Setting one without having asked would ask by itself.
-                if plan == nil || bell.mayRing == true { try await bell.set(plan?.ring) }
-                phone = bell.mayRing == true ? plan?.ring : nil
+                if plan == nil || bell.mayRing == true { try await bell.set(plan?.rings ?? []) }
+                phone = bell.mayRing == true ? plan?.rings ?? [] : []
                 hasFailed = false
             } catch {
-                phone = nil
+                phone = []
                 hasFailed = plan != nil
             }
             mayRemind = await bell.mayRemind()

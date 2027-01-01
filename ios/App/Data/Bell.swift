@@ -9,8 +9,8 @@ protocol Bell: AnyObject {
     /// `nil` as long as nobody was asked.
     var mayRing: Bool? { get }
     func askToRing() async -> Bool
-    /// `nil` takes back everything that is set.
-    func set(_ ring: AlarmPlan.Ring?) async throws
+    /// From now on exactly these. None takes back everything that is set.
+    func set(_ rings: Set<AlarmPlan.Ring>) async throws
     func mayRemind() async -> Bool?
     func askToRemind() async -> Bool
     func remind(_ reminder: Reminder?) async
@@ -37,23 +37,21 @@ final class SystemBell: Bell {
     }
 
     @concurrent func askToRing() async -> Bool { (try? await AlarmManager.shared.requestAuthorization()) == .authorized }
-    func set(_ ring: AlarmPlan.Ring?) async throws { try await Self.set(ring, tint: Stage.light.tint) }
+    func set(_ rings: Set<AlarmPlan.Ring>) async throws { try await Self.set(rings, tint: Stage.light.tint) }
 
-    @concurrent private static func set(_ ring: AlarmPlan.Ring?, tint: Color) async throws {
-        let manager = AlarmManager.shared
-        guard let ring else {
-            for alarm in try manager.alarms { try? manager.cancel(id: alarm.id) }
-            return
-        }
-        let alarms = try manager.alarms
+    @concurrent private static func set(_ rings: Set<AlarmPlan.Ring>, tint: Color) async throws {
+        let manager = AlarmManager.shared, alarms = try manager.alarms
         // One that is ringing belongs to whoever stops it, and it is there again tomorrow.
         guard !alarms.contains(where: { $0.state == .alerting }) else { return }
-        if alarms.count == 1, alarms[0].schedule.flatMap(AlarmPlan.Ring.init) == ring { return }
-        // The new one comes first, so that there is never a moment without.
-        let id = UUID(), title: LocalizedStringResource = "Guten Morgen"
-        let attributes = AlarmAttributes<NoMetadata>(presentation: AlarmPresentation(alert: .init(title: title)), tintColor: tint)
-        _ = try await manager.schedule(id: id, configuration: .alarm(schedule: ring.schedule, attributes: attributes, stopIntent: StopAlarm()))
-        for alarm in try manager.alarms where alarm.id != id { try? manager.cancel(id: alarm.id) }
+        var missing = rings, old: [UUID] = []
+        for alarm in alarms where alarm.schedule.flatMap(AlarmPlan.Ring.init).flatMap({ missing.remove($0) }) == nil { old.append(alarm.id) }
+        // The new ones come first, so that there is never a moment without.
+        let title: LocalizedStringResource = "Guten Morgen"
+        for ring in missing {
+            let attributes = AlarmAttributes<NoMetadata>(presentation: AlarmPresentation(alert: .init(title: title)), tintColor: tint)
+            _ = try await manager.schedule(id: UUID(), configuration: .alarm(schedule: ring.schedule, attributes: attributes, stopIntent: StopAlarm()))
+        }
+        for id in old { try? manager.cancel(id: id) }
     }
 
     // MARK: Evening
@@ -123,7 +121,7 @@ struct StopAlarm: LiveActivityIntent {
 final class SilentBell: Bell {
     private(set) var mayRing: Bool?
     private var mayNotify: Bool?
-    private(set) var ring: AlarmPlan.Ring?
+    private(set) var rings: Set<AlarmPlan.Ring> = []
     private(set) var reminder: Reminder?
     private let answer: Bool
 
@@ -133,7 +131,7 @@ final class SilentBell: Bell {
     }
 
     func askToRing() async -> Bool { mayRing = answer; return answer }
-    func set(_ ring: AlarmPlan.Ring?) async throws { self.ring = ring }
+    func set(_ rings: Set<AlarmPlan.Ring>) async throws { self.rings = rings }
     func mayRemind() async -> Bool? { mayNotify }
     func askToRemind() async -> Bool { mayNotify = answer; return answer }
     func remind(_ reminder: Reminder?) async { self.reminder = reminder }

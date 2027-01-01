@@ -162,7 +162,7 @@ nonisolated enum DayBuilder {
         return Curve(start: start, values: values, walking: walking)
     }
 
-    /// Ten minutes with two fifths of the heart-rate reserve, or a quarter of an hour of steady walking that the heart notices.
+    /// Ten minutes with two fifths of the heart-rate reserve, or twelve of steady walking that the heart notices. WHOOP finds nothing shorter by itself either.
     /// Pauses up to five minutes belong to it.
     private static func activities(_ minutes: [Minute], resting: Double, maximum: Double) -> [Activity] {
         let steady = Walking.steady(minutes)
@@ -173,7 +173,7 @@ nonisolated enum DayBuilder {
                 groups.append([minute])
             }
         }
-        return groups.filter { $0.count >= 15 || $0.count { reserve($0) >= 0.4 } >= 10 }.map { group in
+        return groups.filter { $0.count >= 12 || $0.count { reserve($0) >= 0.4 } >= 10 }.map { group in
             let impulse = group.reduce(0) { $0 + Load.impulse(reserve($1)) }
             return Activity(start: Date(timeIntervalSince1970: Double(group.first!.time)),
                             end: Date(timeIntervalSince1970: Double(group.last!.time + 60)),

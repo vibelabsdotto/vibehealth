@@ -151,6 +151,68 @@ import Testing
         settings.next = nil
         #expect(try plan(settings, days, "2027-01-15 05:40").next.wake == date("2027-01-16 07:00"))
     }
+
+    // MARK: Good night
+
+    private func night(_ start: String, _ end: String, awake: Double = 0) -> Night {
+        let (start, end) = (date(start), date(end))
+        return Night(start: start, end: end, spans: [StageSpan(stage: .light, start: start, end: start.addingTimeInterval(3600)), StageSpan(stage: .awake, start: start.addingTimeInterval(3600), end: start.addingTimeInterval(3600 + awake * 60)),
+                                                     StageSpan(stage: .light, start: start.addingTimeInterval(3600 + awake * 60), end: end)], hasStages: true)
+    }
+
+    /// Late to bed: all of the sleep, however late it gets. Early to bed: half an hour more, towards the usual time.
+    @Test func enoughSleepComesFirst() {
+        let days = days(until: "2027-01-14", wakes: Array(repeating: "7:00", count: 7))
+        let late = Bedtime(at: date("2027-01-15 02:00"), days: days, calendar: calendar), early = Bedtime(at: date("2027-01-14 21:00"), days: days, calendar: calendar)
+        for night in [late, early] { #expect(night.need > 480 && night.awake == 30) }
+        #expect((0..<5).contains(late.wake.timeIntervalSince(late.start) / 60 - late.need - 30))
+        #expect((30..<35).contains(early.wake.timeIntervalSince(early.start) / 60 - early.need - 30))
+        // Never past the usual time only because of it.
+        let close = Bedtime(at: date("2027-01-14 22:10"), days: days, calendar: calendar)
+        #expect(close.wake == date("2027-01-15 07:00"))
+        // Nothing known about you yet: eight hours.
+        #expect(Bedtime(at: date("2027-01-15 02:00"), days: [:], calendar: calendar).wake == date("2027-01-15 10:00"))
+    }
+
+    @Test func theAlarmFollowsTheSleep() {
+        let bed = Bedtime(at: date("2027-01-15 01:00"), days: [:], calendar: calendar)
+        #expect(bed.wake == date("2027-01-15 09:00"))
+        // Fell asleep fifty minutes later, and lay awake for half an hour.
+        let later = bed.following(night("2027-01-15 01:50", "2027-01-15 05:00", awake: 30), now: date("2027-01-15 05:02"))
+        #expect(later.slept == 160 && later.wake == date("2027-01-15 10:20"))
+        // Five minutes are not worth telling anybody.
+        #expect(later.following(night("2027-01-15 01:50", "2027-01-15 05:20", awake: 35), now: date("2027-01-15 05:22")).wake == later.wake)
+        // Awake half the night: an hour and a half later is the end of it.
+        #expect(bed.following(night("2027-01-15 01:10", "2027-01-15 08:00", awake: 200), now: date("2027-01-15 08:02")).wake == date("2027-01-15 10:30"))
+        // About to ring, by hand, or an older night: it stays.
+        #expect(bed.following(night("2027-01-15 01:10", "2027-01-15 08:50", awake: 200), now: date("2027-01-15 08:50")).wake == bed.wake)
+        #expect(bed.following(night("2027-01-14 15:00", "2027-01-14 19:00"), now: date("2027-01-15 01:10")) == bed)
+        var mine = bed
+        mine.isByHand = true
+        #expect(mine.following(night("2027-01-15 01:50", "2027-01-15 05:00", awake: 30), now: date("2027-01-15 05:02")).wake == bed.wake)
+        // Enough already: soon, but not at once.
+        #expect(bed.following(night("2027-01-14 22:00", "2027-01-15 08:00"), now: date("2027-01-15 08:05")).wake > date("2027-01-15 08:20"))
+    }
+
+    /// One night has its own ring. The mornings after it keep the usual one, even if the app never runs again.
+    @Test func goodNightReplacesOneMorning() throws {
+        let days = days(until: "2027-01-14", wakes: Array(repeating: "7:00", count: 7))
+        var settings = AlarmSettings(isOn: true, mode: .fixed, fixed: 420)
+        settings.bedtime = Bedtime(at: date("2027-01-15 02:00"), days: days, calendar: calendar)
+        let wake = try #require(settings.bedtime?.wake), plan = try plan(settings, days, "2027-01-15 02:01")
+        #expect(plan.next.wake == wake && wake > date("2027-01-15 10:00"))
+        #expect(plan.morning == DayKey(string: "2027-01-15"))
+        // 15 January 2027 is a Friday.
+        #expect(plan.ring.weekdays == [6])
+        #expect(plan.daily == .init(minutes: 420, weekdays: Set(1...7).subtracting([6])))
+        settings.isOn = false
+        #expect(try self.plan(settings, days, "2027-01-15 02:01").rings == [plan.ring])
+        // Over, and it is about the usual alarm again.
+        settings.isOn = true
+        settings.rang = wake
+        let after = try self.plan(settings, days, "2027-01-15 12:00")
+        #expect(after.next.wake == date("2027-01-16 07:00") && after.daily == nil)
+    }
 }
 
 @Suite struct AlarmKeeperTests {
@@ -173,7 +235,7 @@ import Testing
         await keeper.turn(true)
         await keeper.settle()
         let next = try #require(keeper.plan?.next.wake)
-        #expect(bell.ring == .init(minutes: 420, weekdays: Set(1...7)))
+        #expect(bell.rings == [.init(minutes: 420, weekdays: Set(1...7))])
         #expect(orders.all.last == .some(.ring(next)))
         #expect(bell.reminder?.wake == next)
 
@@ -182,14 +244,14 @@ import Testing
         again.update()
         await again.settle()
         #expect(again.settings.isOn)
-        #expect(bellAgain.ring == bell.ring)
+        #expect(bellAgain.rings == bell.rings)
         #expect(orders.all.last == .some(.ring(next)))
 
         // The strap is told until it has said yes, and then left alone.
         again.strapSaid(StrapAlarm(time: next, proof: .confirmed))
         await again.turn(false)
         await again.settle()
-        #expect(bellAgain.ring == nil && bellAgain.reminder == nil)
+        #expect(bellAgain.rings.isEmpty && bellAgain.reminder == nil)
         #expect(orders.all.last == .some(.off))
         again.strapSaid(StrapAlarm(proof: .sent))
         again.update()
@@ -234,11 +296,58 @@ import Testing
         await keeper.settle()
         #expect(keeper.plan?.isSkipped == true)
         #expect(orders.all.last == .some(.ring(try #require(keeper.plan?.next.wake))))
-        #expect(bell.ring?.weekdays.count == 6)
+        #expect(bell.rings.first?.weekdays.count == 6)
         keeper.unskip()
         await keeper.settle()
         #expect(orders.all.last == .some(.ring(plan.next.wake)))
-        #expect(bell.ring?.weekdays.count == 7)
+        #expect(bell.rings.first?.weekdays.count == 7)
+    }
+
+    @Test func goodNightAndGoodMorning() async throws {
+        let bell = SilentBell(), orders = Orders(), keeper = keeper(bell, orders), now = Date.now
+        await keeper.goodNight(now: now)
+        await keeper.settle()
+        let wake = try #require(keeper.bedtime?.wake)
+        #expect(keeper.isNightShown && keeper.isArmed && !keeper.settings.isOn)
+        #expect(orders.all.last == .some(.ring(wake)))
+        #expect(bell.rings.count == 1 && keeper.phone == bell.rings)
+        // Another start of the app in the middle of the night.
+        let again = self.keeper(SilentBell(isAsked: true), orders)
+        #expect(again.bedtime == keeper.bedtime && again.isNightShown)
+
+        // Not tired after all: nothing is left of it.
+        keeper.strapSaid(StrapAlarm(time: wake, proof: .confirmed))
+        keeper.goodMorning(now: now.addingTimeInterval(600))
+        await keeper.settle()
+        #expect(keeper.bedtime == nil && !keeper.isNightShown && keeper.settings.rang == nil)
+        #expect(bell.rings.isEmpty && orders.all.last == .some(.off))
+
+        // Slept until it rang. For two minutes nobody touches it, then it is over.
+        await keeper.goodNight(now: now)
+        await keeper.settle()
+        let count = orders.all.count
+        keeper.update(now: wake.addingTimeInterval(20))
+        await keeper.settle()
+        #expect(keeper.bedtime == nil && !keeper.isNightShown && orders.all.count == count && !bell.rings.isEmpty)
+        keeper.update(now: wake.addingTimeInterval(130))
+        await keeper.settle()
+        #expect(bell.rings.isEmpty && orders.all.last == .some(.off))
+    }
+
+    /// Up after a real night, before the usual alarm: this morning it stays quiet.
+    @Test func upBeforeTheUsualAlarm() async throws {
+        let bell = SilentBell(), orders = Orders(), keeper = keeper(bell, orders), now = Date.now
+        let usual = Calendar.current.dateComponents([.hour, .minute], from: now.addingTimeInterval(7 * 3600))
+        keeper.choose(.fixed)
+        keeper.wake(at: usual.hour! * 60 + usual.minute!)
+        await keeper.turn(true)
+        await keeper.goodNight(now: now)
+        keeper.wake(at: now.addingTimeInterval(9 * 3600), now: now)
+        keeper.update(now: now.addingTimeInterval(60))
+        #expect(keeper.bedtime?.wake == now.addingTimeInterval(9 * 3600))
+        keeper.goodMorning(now: now.addingTimeInterval(5 * 3600))
+        await keeper.settle()
+        #expect(try #require(keeper.plan?.next.wake) > now.addingTimeInterval(20 * 3600))
     }
 
     /// Without permission the iPhone stays quiet, the strap does not.
@@ -247,7 +356,7 @@ import Testing
         keeper.choose(.fixed)
         await keeper.turn(true)
         await keeper.settle()
-        #expect(keeper.mayRing == false && keeper.phone == nil && bell.ring == nil)
+        #expect(keeper.mayRing == false && keeper.phone.isEmpty && bell.rings.isEmpty)
         #expect(orders.all.last == .some(.ring(try #require(keeper.plan?.next.wake))))
     }
 
@@ -258,7 +367,7 @@ import Testing
         await keeper.settle()
         keeper.strapSaid(StrapAlarm(time: keeper.plan?.next.wake, proof: .confirmed))
         await keeper.erase()
-        #expect(bell.ring == nil && bell.reminder == nil && keeper.strap == nil)
+        #expect(bell.rings.isEmpty && bell.reminder == nil && keeper.strap == nil)
         #expect(orders.all.last == .some(.off))
         #expect(defaults.data(forKey: "alarm") == nil && defaults.data(forKey: "strapAlarm") == nil)
     }

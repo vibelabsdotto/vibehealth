@@ -365,6 +365,7 @@ import Testing
         let busy = [90, 12, 0, 47, 20, 105, 38, 0, 60, 25]
         #expect(found(60) { (104, busy[$0 % 10]) }.isEmpty)
         #expect(found(8) { _ in (104, 98) }.isEmpty)
+        #expect(found(14) { _ in (104, 98) }.count == 1)
         // A red light on the way does not cut the walk in two.
         let walk = found(25) { (104, $0 == 72 ? 20 : 98) }
         #expect(walk.count == 1)

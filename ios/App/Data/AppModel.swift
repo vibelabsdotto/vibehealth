@@ -220,6 +220,7 @@ import SwiftUI
         Task { await session.setForeground(active) }
         alarm.update()
         guard active else { return }
+        alarm.isNightShown = alarm.bedtime != nil
         refresh(since: DayKey.today.date)
         server.push()
         if CMPedometer.authorizationStatus() == .authorized { enableSteps() }

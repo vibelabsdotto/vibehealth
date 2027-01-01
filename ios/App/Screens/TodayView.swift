@@ -94,8 +94,9 @@ struct TodayView: View {
                 recoveryRating.padding(.horizontal, 4).padding(.bottom, 8)
                 if isCurrent { StatusLine(model: model) }
                 if isCurrent, let plan = model.alarm.plan, plan.isNear() {
-                    Button { navigator.path = [.plan] } label: { NightCard(model: model, plan: plan) }
+                    Button { if model.alarm.bedtime == nil { navigator.path = [.plan] } else { model.alarm.isNightShown = true } } label: { NightCard(model: model, plan: plan) }
                         .buttonStyle(.quiet).matchedTransitionSource(id: Navigator.Detail.plan, in: space)
+                    if model.alarm.bedtime == nil, model.day(plan.morning).night == nil { SleepNow(model: model).padding(.bottom, 4) }
                 }
                 if day.isEmpty { empty } else {
                     let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Layout.gap)) : AnyLayout(HStackLayout(spacing: Layout.gap))

@@ -5,7 +5,7 @@ import Foundation
 enum Scenario: String {
     case clear, haze, overcast, today, fresh, firstNights, noNight, noBluetooth, denied, away, shared, notFound, refused, imported, drawer, receiving, stalling, server, setup
     /// The sleep plan. `alarmReal` sets a real alarm on this device, the others stay quiet.
-    case alarm, alarmFixed, alarmLate, alarmSkipped, alarmDenied, alarmAway, alarmUnread, alarmReal
+    case alarm, alarmFixed, alarmLate, alarmSkipped, alarmDenied, alarmAway, alarmUnread, alarmReal, asleep
 
     static var fromArguments: Scenario? { UserDefaults.standard.string(forKey: "scenario").flatMap(Scenario.init) }
 
@@ -70,7 +70,7 @@ enum Scenario: String {
                 try? await store.save(days: [day], sent: true)
             }
             return model
-        case .alarm, .alarmFixed, .alarmLate, .alarmSkipped, .alarmDenied, .alarmAway, .alarmUnread, .alarmReal:
+        case .alarm, .alarmFixed, .alarmLate, .alarmSkipped, .alarmDenied, .alarmAway, .alarmUnread, .alarmReal, .asleep:
             var alarm = AlarmSettings(isOn: self != .alarmReal)
             if self == .alarmFixed || self == .alarmLate { alarm.mode = .fixed }
             if self == .alarmLate {
@@ -78,11 +78,15 @@ enum Scenario: String {
                 alarm.fixed = (time.hour ?? 0) * 60 + (time.minute ?? 0)
             }
             if self == .alarmSkipped { alarm.skipped = DayKey.today.advanced(by: 1) }
+            if self == .asleep {
+                alarm.bedtime = Bedtime(at: .now.addingTimeInterval(-4.2 * 3600), days: [:])
+                alarm.bedtime?.slept = 221
+            }
             behavior.isInRange = self != .alarmAway
             behavior.readsAlarmBack = self != .alarmUnread
             let model = try? await Host.sample(world: world, days: days, behavior: behavior, alarm: alarm,
                                                bell: self == .alarmReal ? SystemBell() : SilentBell(answer: self != .alarmDenied, isAsked: true))
-            model?.alarm.isPlanWanted = true
+            model?.alarm.isPlanWanted = self != .asleep
             return model
         default:
             return try? await Host.sample(world: world, days: days, behavior: behavior)

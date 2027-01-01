@@ -63,6 +63,19 @@ struct MainView: View {
     @State private var navigator = Navigator()
 
     var body: some View {
+        ZStack {
+            tabs
+            if model.alarm.isNightShown, let bedtime = model.alarm.bedtime {
+                BedtimeView(model: model, bedtime: bedtime).transition(.opacity).zIndex(1)
+            }
+        }
+        // The light goes out slowly.
+        .animation(.easeInOut(duration: 0.8), value: model.alarm.isNightShown)
+        .statusBarHidden(model.alarm.isNightShown)
+        .environment(\.isSample, model.source == .sample)
+    }
+
+    private var tabs: some View {
         TabView(selection: $navigator.tab) {
             Tab("Heute", systemImage: "circle.bottomhalf.filled", value: Navigator.Tab.today) {
                 TodayView(model: model, host: host, navigator: navigator)
@@ -79,7 +92,6 @@ struct MainView: View {
                 }
             }
         }
-        .environment(\.isSample, model.source == .sample)
         .tint(Color.ink)
         .onChange(of: model.isMoodEnabled) { _, isEnabled in
             if !isEnabled, navigator.tab == .mood { navigator.tab = .today }
@@ -90,6 +102,7 @@ struct MainView: View {
             navigator.open(model.currentKey, isCurrent: true)
             navigator.path = [.plan]
         }
+        .accessibilityHidden(model.alarm.isNightShown)
         .onOpenURL { _ in navigator.open(model.currentKey, isCurrent: true) }
     }
 }

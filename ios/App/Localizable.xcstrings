@@ -111,6 +111,16 @@
         }
       }
     },
+    "%@ von %@ h geschlafen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@ h slept"
+          }
+        }
+      }
+    },
     "%@ von 3, %@": {
       "localizations": {
         "en": {
@@ -695,6 +705,16 @@
         }
       }
     },
+    "Ausschalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off"
+          }
+        }
+      }
+    },
     "Ausschlafen": {
       "localizations": {
         "en": {
@@ -1091,6 +1111,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "That gives you all the sleep you need tonight."
+          }
+        }
+      }
+    },
+    "Dann hast du deine %@ h Schlaf.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That gives you your %@ h of sleep."
+          }
+        }
+      }
+    },
+    "Dann hast du deine %@ h Schlaf.\nLiegst du wach, rückt er nach.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That gives you your %@ h of sleep.\nIf you lie awake, it moves along."
           }
         }
       }
@@ -1565,6 +1605,26 @@
         }
       }
     },
+    "Der Schlafmodus läuft. Geweckt wirst du, sobald du genug geschlafen hast.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep mode is on. You'll be woken once you've slept enough."
+          }
+        }
+      }
+    },
+    "Der Wecker um %@ geht dann nicht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The alarm at %@ won't go off then."
+          }
+        }
+      }
+    },
     "Der Weg am Fluss": {
       "localizations": {
         "en": {
@@ -1641,6 +1701,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The time you really slept, without being awake in between."
+          }
+        }
+      }
+    },
+    "Diese Zeit hast du selbst gestellt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You set this time yourself."
           }
         }
       }
@@ -2675,6 +2745,16 @@
         }
       }
     },
+    "Ich bin wach": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm awake"
+          }
+        }
+      }
+    },
     "Im Hintergrund kommen schon die Tage an, die dein Band gespeichert hat.": {
       "localizations": {
         "en": {
@@ -2801,6 +2881,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Time for bed, you need %@ h of sleep."
+          }
+        }
+      }
+    },
+    "Jetzt schlafen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep now"
           }
         }
       }
@@ -4035,6 +4125,46 @@
         }
       }
     },
+    "Schlafmodus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep mode"
+          }
+        }
+      }
+    },
+    "Schlafmodus beenden?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End sleep mode?"
+          }
+        }
+      }
+    },
+    "Schlafmodus öffnen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open sleep mode"
+          }
+        }
+      }
+    },
+    "Schlafmodus, Beispieldaten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep mode, sample data"
+          }
+        }
+      }
+    },
     "Schlafphasen": {
       "localizations": {
         "en": {
@@ -4985,12 +5115,52 @@
         }
       }
     },
+    "Wecker ändern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change alarm"
+          }
+        }
+      }
+    },
+    "Weckt dich nach %@ h Schlaf, etwa um %@ statt %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wakes you after %@ h of sleep, around %@ instead of %@."
+          }
+        }
+      }
+    },
+    "Weckt dich nach %@ h Schlaf, etwa um %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wakes you after %@ h of sleep, around %@."
+          }
+        }
+      }
+    },
     "Weiblich": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Female"
+          }
+        }
+      }
+    },
+    "Weiterschlafen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep sleeping"
           }
         }
       }
@@ -5091,6 +5261,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detect automatically again"
+          }
+        }
+      }
+    },
+    "Wieder nach deinem Schlaf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to following your sleep"
           }
         }
       }
@@ -5295,6 +5475,16 @@
         }
       }
     },
+    "Zurück zur App": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to the app"
+          }
+        }
+      }
+    },
     "Zurück zur Standardadresse": {
       "localizations": {
         "en": {
@@ -5427,6 +5617,16 @@
       }
     },
     "iPhone": {},
+    "iPhone und Band sind gestellt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone and strap are set"
+          }
+        }
+      }
+    },
     "keine Daten": {
       "localizations": {
         "en": {

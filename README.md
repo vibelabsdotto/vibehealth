@@ -9,6 +9,7 @@ Your WHOOP 4.0 without the WHOOP app. A native iPhone app talks to the strap dir
 - **No subscription, no WHOOP cloud.** Everything is worked out on the iPhone.
 - **The day at a glance.** Your stress is the skyline of the day, blue, green and orange, under a sun in the colour of your recovery. In the evening it tells you when to turn the lights off.
 - **An alarm that sets itself.** The sleep plan says when to turn the lights off, for your own rhythm or for a fixed time. In the morning the strap vibrates and the iPhone rings, even in silent mode. One tap skips tomorrow.
+- **Sleep mode.** Tap **Sleep now** and the alarm waits until you have had the sleep you need. It moves along during the night when you fall asleep later or lie awake.
 - **Better or worse than usual.** Every value is measured against your own last 30 days.
 - **Your vibe.** You drag a pearl to how you feel and write down three things you are grateful for. When you save, the day flows into it and it becomes a small being of its own: recovery is its colour, stress its edge, sleep its eyes, your mood how it looks at you. It opens them, looks at where you let the pearl go, and then at you. No two days look alike. The journal can be switched off, then it appears nowhere.
 - **German and English.**
@@ -22,7 +23,7 @@ Your WHOOP 4.0 without the WHOOP app. A native iPhone app talks to the strap dir
 | Recovery | after 4 nights | HRV, resting heart rate and sleep against your own baseline, calibrated on real WHOOP values, about six points off on average |
 | Strain, zones, calories | yes | heart rate reserve on a scale from 0 to 21 |
 | Stress | yes | heart rate above resting without what walking adds, from 0 to 3 |
-| Activities | yes | a quarter of an hour of steady walking, or ten minutes of real effort. The strap does not know the sport, you tap its name |
+| Activities | yes | twelve minutes of steady walking, or ten of real effort. The strap does not know the sport, you tap its name |
 | Skin temperature | approximate | deviation from your usual |
 | Blood oxygen | yes | the strap measures it about every twenty minutes, the night's average counts |
 | Steps | yes | the strap's own counter, brought down to what was counted aloud, or the iPhone's if that is higher |
