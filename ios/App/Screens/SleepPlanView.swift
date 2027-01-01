@@ -7,6 +7,7 @@ struct SleepPlanView: View {
     @Environment(\.isSample) private var isSample
     @Environment(\.dynamicTypeSize) private var typeSize
     private var alarm: AlarmKeeper { model.alarm }
+    private var isSleepMode: Bool { alarm.settings.mode == .sleep }
 
     var body: some View {
         ScrollView {
@@ -14,18 +15,20 @@ struct SleepPlanView: View {
                 Picker("Aufwachen", selection: Binding { alarm.settings.mode } set: { mode in withAnimation(.smooth(duration: 0.4)) { alarm.choose(mode) } }) {
                     Text("Mein Rhythmus").tag(AlarmSettings.Mode.rhythm)
                     Text("Feste Uhrzeit").tag(AlarmSettings.Mode.fixed)
+                    Text("Schlafmodus").tag(AlarmSettings.Mode.sleep)
                 }
-                .pickerStyle(.segmented).padding(.bottom, 18)
-                if let plan = alarm.plan {
-                    night(plan)
-                    SleepNow(model: model, now: now).padding(.bottom, 10)
+                // A night that is running ends with its own button.
+                .pickerStyle(.segmented).disabled(alarm.bedtime != nil).padding(.bottom, 18)
+                if let plan = alarm.plan, let outlook = alarm.outlook(now) {
+                    night(outlook)
+                    if isSleepMode || alarm.bedtime != nil { SleepNow(model: model).padding(.bottom, 10).transition(.opacity.combined(with: .move(edge: .top))) }
                     if alarm.settings.mode == .fixed { fixedTime.transition(.opacity.combined(with: .move(edge: .top))) }
                     AlarmCard(model: model, plan: plan, now: now).padding(.top, 8)
-                    facts(plan)
+                    facts(outlook)
                 } else {
-                    Text("Dein Rhythmus steht nach drei Nächten. Bis dahin weckt dich eine feste Uhrzeit.")
+                    Text(isSleepMode ? sleepMode(Bedtime(at: now, days: model.days).need) : String(localized: "Dein Rhythmus steht nach drei Nächten. Bis dahin weckt dich eine feste Uhrzeit."))
                         .font(.title2.weight(.bold)).padding(.horizontal, 4).padding(.top, 8)
-                    SleepNow(model: model, now: now).padding(.top, 12)
+                    if isSleepMode { SleepNow(model: model).padding(.top, 12) }
                 }
             }
             .padding(.horizontal, Layout.margin).padding(.top, 8).padding(.bottom, 32)
@@ -47,7 +50,7 @@ struct SleepPlanView: View {
     // MARK: Night
 
     private func night(_ plan: AlarmPlan) -> some View {
-        let isLate = alarm.bedtime == nil && now > plan.night.lightsOut, isRinging = alarm.isArmed
+        let isLate = alarm.bedtime == nil && now >= plan.night.lightsOut, isRinging = alarm.isArmed || isSleepMode
         return VStack(spacing: 0) {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
             layout {
@@ -58,7 +61,7 @@ struct SleepPlanView: View {
                 .accessibilityElement(children: .combine)
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
                 VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 0) {
-                    Text(isRinging ? "Wecker" : "Aufwachen").font(.cardTitle).foregroundStyle(Color.muted)
+                    Text(alarm.bedtime == nil && isSleepMode ? "Wecker etwa" : isRinging ? "Wecker" : "Aufwachen").font(.cardTitle).foregroundStyle(Color.muted)
                     BigTime(date: plan.night.wake, size: 46)
                 }
                 .accessibilityElement(children: .combine)
@@ -73,9 +76,14 @@ struct SleepPlanView: View {
         .animation(.snappy(duration: 0.3), value: plan.night)
     }
 
+    private func sleepMode(_ need: Double) -> String {
+        String(localized: "Tippe, wenn du das Licht ausmachst. Geweckt wirst du nach \(Words.clock(need)) h Schlaf, nicht zu einer festen Uhrzeit.")
+    }
+
     private func sentence(_ plan: AlarmPlan) -> String {
         let night = plan.night, share = night.share(at: now)
         if alarm.bedtime != nil { return String(localized: "Der Schlafmodus läuft. Geweckt wirst du, sobald du genug geschlafen hast.") }
+        if isSleepMode { return sleepMode(night.need) }
         if model.day(plan.morning).night != nil, now > night.lightsOut { return String(localized: "Noch \(Words.clock(night.wake.timeIntervalSince(now) / 60)) h, dann ist die Nacht vorbei.") }
         if share < 0.995 { return String(localized: "Das sind noch \(Int((share * 100).rounded())) % von den \(Words.clock(night.need)) h, die du heute brauchst.") }
         if alarm.settings.mode == .fixed { return String(localized: "Dann bekommst du den ganzen Schlaf, den du heute brauchst.") }
@@ -114,7 +122,7 @@ struct SleepPlanView: View {
     private func comparison(_ steady: Double) -> String? {
         var rhythm = alarm.settings
         rhythm.mode = .rhythm
-        if alarm.settings.mode == .fixed {
+        if alarm.settings.mode != .rhythm {
             return AlarmPlan(rhythm, days: model.days, now: now).flatMap(steadiness).map { String(localized: "Nach deinem Rhythmus \(Words.number($0)) %") }
         }
         return model.day(model.currentKey).consistency.map { String(localized: "Letzte Nacht \(Words.number($0)) %") }
@@ -129,20 +137,19 @@ private struct AlarmCard: View {
     @Environment(\.openURL) private var openURL
     private var alarm: AlarmKeeper { model.alarm }
     private var isOn: Bool { alarm.settings.isOn }
+    private var isAsleep: Bool { alarm.bedtime != nil }
+    /// In sleep mode the switch is about the evening on which nobody says good night.
+    private var isNet: Bool { alarm.settings.mode == .sleep && !isAsleep }
 
     var body: some View {
         Card {
-            Toggle(isOn: Binding { isOn } set: { isOn in Task { await alarm.turn(isOn) } }) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.title2.weight(.bold))
-                    Text(line).font(.subheadline).monospacedDigit().foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true).contentTransition(.opacity)
-                }
+            if isAsleep { heading } else {
+                Toggle(isOn: Binding { isOn } set: { isOn in Task { await alarm.turn(isOn) } }) { heading }.tint(Color(hex: 0x1FB457))
             }
-            .tint(Color(hex: 0x1FB457))
-            if isOn {
+            if isOn || isAsleep {
                 Rows {
                     ForEach(states.all, id: \.symbol) { AlarmStateRow(state: $0) }
-                    if alarm.bedtime == nil {
+                    if !isAsleep, !isNet || plan.isSkipped {
                         Button { withAnimation(.snappy) { plan.isSkipped ? alarm.unskip() : alarm.skip() } } label: {
                             Text(plan.isSkipped ? "Doch wecken lassen" : isToday ? "Nur heute auslassen" : "Nur morgen auslassen").font(.body.weight(.semibold))
                                 .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading).contentShape(Rectangle())
@@ -160,15 +167,24 @@ private struct AlarmCard: View {
         .sensoryFeedback(.selection, trigger: plan.isSkipped)
     }
 
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.title2.weight(.bold))
+            Text(line).font(.subheadline).monospacedDigit().foregroundStyle(Color.muted).fixedSize(horizontal: false, vertical: true).contentTransition(.opacity)
+        }
+    }
+
     private var isToday: Bool { Calendar.current.isDateInToday(plan.night.wake) }
-    private var title: LocalizedStringKey { isToday ? "Wecker heute" : "Wecker morgen" }
+    private var title: LocalizedStringKey { isNet ? "Falls du es vergisst" : isToday ? "Wecker heute" : "Wecker morgen" }
     private var line: String {
-        guard isOn else { return String(localized: "Einmal an, stellt er sich jeden Tag von allein.") }
+        if isNet, !isOn { return String(localized: "Ohne Tippen klingelt kein Wecker.") }
+        if isNet, !plan.isSkipped { return String(localized: "Ohne Tippen klingelt er um \(Words.time(plan.next.wake)), wie sonst.") }
+        guard isOn || isAsleep else { return String(localized: "Einmal an, stellt er sich jeden Tag von allein.") }
         if plan.isSkipped { return String(localized: "Bleibt aus. Weiter geht es \(plan.next.wake.formatted(.dateTime.weekday(.wide))) um \(Words.time(plan.next.wake)).") }
         return String(localized: "\(Words.time(plan.night.wake)), in \(Words.duration(max(plan.night.wake.timeIntervalSince(now) / 60, 0)))")
     }
 
-    private var isSet: Bool { isOn && states.isSet }
+    private var isSet: Bool { (isOn || isAsleep) && states.isSet }
     private var states: AlarmStates { AlarmStates(model: model, plan: plan, now: now, openURL: openURL) }
 
     /// Switched off while the strap was away: it rings all the same until it has been told.
@@ -277,21 +293,21 @@ struct NightCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let isRinging = model.alarm.isArmed, isAsleep = model.alarm.bedtime != nil
+        let isAsleep = model.alarm.bedtime != nil, isWaiting = !isAsleep && model.alarm.settings.mode == .sleep, isRinging = model.alarm.isArmed || isWaiting
         Card {
             HStack(spacing: 6) {
                 Text(isAsleep ? "Schlafmodus" : "Heute Nacht").font(.headline)
                 Spacer(minLength: 8)
                 Group {
-                    Image(systemName: isConfirmed ? "checkmark" : isRinging ? "alarm.fill" : "alarm").font(.caption.weight(.semibold))
-                    Text(isConfirmed ? "Bestätigt" : isRinging ? "Wecker an" : plan.isSkipped ? "Diesmal ohne Wecker" : "Wecker aus").font(.subheadline.weight(.medium))
+                    Image(systemName: isWaiting ? "moon.fill" : isConfirmed ? "checkmark" : isRinging ? "alarm.fill" : "alarm").font(.caption.weight(.semibold))
+                    Text(isWaiting ? "Schlafmodus" : isConfirmed ? "Bestätigt" : isRinging ? "Wecker an" : plan.isSkipped ? "Diesmal ohne Wecker" : "Wecker aus").font(.subheadline.weight(.medium))
                     Image(systemName: "chevron.right").font(.caption.weight(.bold)).opacity(0.7)
                 }
                 .foregroundStyle(isRinging ? Color.ink : .muted)
             }
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
             layout {
-                value("Licht aus", isAsleep || Date.now < plan.night.lightsOut ? Words.time(plan.night.lightsOut) : String(localized: "Jetzt"))
+                value("Licht aus", isAsleep || .now < plan.night.lightsOut ? Words.time(plan.night.lightsOut) : String(localized: "Jetzt"))
                 value("Aufwachen", Words.time(plan.night.wake))
                 value("Schlaf", Words.clock(plan.night.need * (isAsleep ? 1 : plan.night.share(at: .now))), unit: "h")
             }

@@ -20,6 +20,15 @@ import Observation
     /// Whether something rings at the end of the coming night.
     var isArmed: Bool { bedtime != nil || settings.isOn && plan?.isSkipped == false }
 
+    /// The coming night as the screens show it. In sleep mode, once the evening is here, that is the night you would get by going to bed now.
+    func outlook(_ now: Date = .now) -> AlarmPlan? {
+        guard var plan, settings.mode == .sleep, bedtime == nil, plan.isNear(now) else { return plan }
+        let night = Bedtime(at: now, days: days)
+        plan.night = SleepPlan.Tonight(need: night.need, awake: night.awake, lightsOut: now, wake: night.wake)
+        plan.next = plan.night
+        return plan
+    }
+
     /// The way to the strap.
     @ObservationIgnored var tellStrap: (AlarmOrder?) async -> Void = { _ in }
     private let bell: any Bell
@@ -141,7 +150,7 @@ import Observation
 
     private func replan(_ now: Date) {
         plan = AlarmPlan(settings, days: days, now: now)
-        if settings.mode == .rhythm, bedtime == nil, let plan { settings.rhythm = plan.ring.minutes }
+        if settings.mode != .fixed, bedtime == nil, let plan { settings.rhythm = plan.ring.minutes }
     }
 
     private func arrange(_ now: Date) {
@@ -150,7 +159,8 @@ import Observation
         mayRing = bell.mayRing
         // A strap that never had an alarm from here is left alone.
         let order: AlarmOrder? = plan.map { .ring($0.next.wake) } ?? (strap == nil || strap?.time == nil && strap?.proof == .accepted ? nil : .off)
-        let reminder = plan.map { Reminder(date: $0.next.lightsOut.addingTimeInterval(-Self.notice), lightsOut: $0.next.lightsOut, wake: $0.next.wake, need: $0.next.need) }
+        let reminder = plan.map { Reminder(date: $0.next.lightsOut.addingTimeInterval(-Self.notice), lightsOut: $0.next.lightsOut, wake: $0.next.wake, need: $0.next.need,
+                                                  isSleepMode: settings.mode == .sleep) }
         // One after the other, so that the last word is the one that counts.
         work = Task { [work] in
             await work?.value

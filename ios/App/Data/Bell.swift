@@ -24,6 +24,7 @@ nonisolated struct Reminder: Equatable, Sendable {
     var lightsOut: Date
     var wake: Date
     var need: Double
+    var isSleepMode = false
 }
 
 /// AlarmKit keeps the alarm itself: it rings with the app closed, after a restart, in silent mode and in every Focus.
@@ -82,7 +83,9 @@ final class SystemBell: Bell {
         ], intentIdentifiers: [])])
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Licht aus um \(Words.time(reminder.lightsOut))")
-        content.body = String(localized: "Dein Wecker geht um \(Words.time(reminder.wake)). Das reicht für \(Words.clock(reminder.need)) h Schlaf.")
+        content.body = reminder.isSleepMode
+            ? String(localized: "Tippe auf „Jetzt schlafen“, wenn es so weit ist. Sonst klingelt der Wecker um \(Words.time(reminder.wake)).")
+            : String(localized: "Dein Wecker geht um \(Words.time(reminder.wake)). Das reicht für \(Words.clock(reminder.need)) h Schlaf.")
         content.categoryIdentifier = Reminder.category
         content.sound = .default
         content.userInfo = [Reminder.morning: morning]

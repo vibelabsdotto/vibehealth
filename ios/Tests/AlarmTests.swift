@@ -334,6 +334,36 @@ import Testing
         #expect(bell.rings.isEmpty && orders.all.last == .some(.off))
     }
 
+    /// Sleep mode knows no time of day. Without good night the rhythm wakes you, and the time you once chose plays no part.
+    @Test func sleepModeIsItsOwn() async throws {
+        let bell = SilentBell(), orders = Orders(), keeper = keeper(bell, orders), now = Date.now, calendar = Calendar.current
+        // Every night of the last week ended at the time it will be in six hours.
+        let usual = Date(timeIntervalSince1970: (now.addingTimeInterval(6 * 3600).timeIntervalSince1970 / 300).rounded() * 300)
+        var days: [DayKey: Day] = [:]
+        for back in 1...7 {
+            let end = calendar.date(byAdding: .day, value: -back, to: usual)!, key = DayKey(end)
+            days[key] = Day(key: key)
+            days[key]?.night = Night(start: end.addingTimeInterval(-8 * 3600), end: end, spans: [.init(stage: .light, start: end.addingTimeInterval(-8 * 3600), end: end)], hasStages: true)
+        }
+        keeper.choose(.fixed)
+        keeper.wake(at: 180)
+        keeper.choose(.sleep)
+        keeper.update(days: days, now: now)
+        await keeper.turn(true)
+        await keeper.settle()
+        #expect(orders.all.last == .some(.ring(usual)) && bell.reminder?.isSleepMode == true)
+        // Six hours are left, but the night on the screen is a whole one, and only saying good night makes it real.
+        let outlook = try #require(keeper.outlook(now))
+        #expect(outlook.night.lightsOut == now && outlook.night.wake > usual.addingTimeInterval(3600) && keeper.plan?.next.wake == usual)
+        await keeper.goodNight(now: now)
+        await keeper.settle()
+        #expect(keeper.outlook(now) == keeper.plan && orders.all.last == .some(.ring(outlook.night.wake)))
+        // With a time of day nothing of this shows.
+        keeper.goodMorning(now: now.addingTimeInterval(60))
+        keeper.choose(.rhythm)
+        #expect(keeper.outlook(now) == keeper.plan && keeper.plan?.night.wake == usual)
+    }
+
     /// Up after a real night, before the usual alarm: this morning it stays quiet.
     @Test func upBeforeTheUsualAlarm() async throws {
         let bell = SilentBell(), orders = Orders(), keeper = keeper(bell, orders), now = Date.now

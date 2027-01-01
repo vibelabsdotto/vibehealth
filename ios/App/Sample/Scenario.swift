@@ -5,7 +5,7 @@ import Foundation
 enum Scenario: String {
     case clear, haze, overcast, today, fresh, firstNights, noNight, noBluetooth, denied, away, shared, notFound, refused, imported, drawer, receiving, stalling, server, setup
     /// The sleep plan. `alarmReal` sets a real alarm on this device, the others stay quiet.
-    case alarm, alarmFixed, alarmLate, alarmSkipped, alarmDenied, alarmAway, alarmUnread, alarmReal, asleep
+    case alarm, alarmFixed, alarmLate, alarmSkipped, alarmDenied, alarmAway, alarmUnread, alarmReal, sleepMode, asleep
 
     static var fromArguments: Scenario? { UserDefaults.standard.string(forKey: "scenario").flatMap(Scenario.init) }
 
@@ -70,9 +70,10 @@ enum Scenario: String {
                 try? await store.save(days: [day], sent: true)
             }
             return model
-        case .alarm, .alarmFixed, .alarmLate, .alarmSkipped, .alarmDenied, .alarmAway, .alarmUnread, .alarmReal, .asleep:
+        case .alarm, .alarmFixed, .alarmLate, .alarmSkipped, .alarmDenied, .alarmAway, .alarmUnread, .alarmReal, .sleepMode, .asleep:
             var alarm = AlarmSettings(isOn: self != .alarmReal)
             if self == .alarmFixed || self == .alarmLate { alarm.mode = .fixed }
+            if self == .sleepMode || self == .asleep { alarm.mode = .sleep }
             if self == .alarmLate {
                 let time = Calendar.current.dateComponents([.hour, .minute], from: .now.addingTimeInterval(5.5 * 3600))
                 alarm.fixed = (time.hour ?? 0) * 60 + (time.minute ?? 0)

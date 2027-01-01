@@ -2175,6 +2175,16 @@
         }
       }
     },
+    "Falls du es vergisst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In case you forget"
+          }
+        }
+      }
+    },
     "Falls iOS nach der Kopplung fragt, tipp auf Koppeln.": {
       "localizations": {
         "en": {
@@ -3865,6 +3875,26 @@
         }
       }
     },
+    "Ohne Tippen klingelt er um %@, wie sonst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without the tap it rings at %@, as usual."
+          }
+        }
+      }
+    },
+    "Ohne Tippen klingelt kein Wecker.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without the tap no alarm will ring."
+          }
+        }
+      }
+    },
     "Ohne kommt nichts an.": {
       "localizations": {
         "en": {
@@ -4655,6 +4685,26 @@
         }
       }
     },
+    "Tippe auf „Jetzt schlafen“, wenn es so weit ist. Sonst klingelt der Wecker um %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap “Sleep now” when you turn in. Otherwise the alarm rings at %@."
+          }
+        }
+      }
+    },
+    "Tippe, wenn du das Licht ausmachst. Geweckt wirst du nach %@ h Schlaf, nicht zu einer festen Uhrzeit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap when you turn the light off. You'll be woken after %@ h of sleep, not at a set time."
+          }
+        }
+      }
+    },
     "Tippen, um das iPhone zählen zu lassen": {
       "localizations": {
         "en": {
@@ -5095,6 +5145,16 @@
         }
       }
     },
+    "Wecker etwa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alarm around"
+          }
+        }
+      }
+    },
     "Wecker heute": {
       "localizations": {
         "en": {
@@ -5121,26 +5181,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Change alarm"
-          }
-        }
-      }
-    },
-    "Weckt dich nach %@ h Schlaf, etwa um %@ statt %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wakes you after %@ h of sleep, around %@ instead of %@."
-          }
-        }
-      }
-    },
-    "Weckt dich nach %@ h Schlaf, etwa um %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wakes you after %@ h of sleep, around %@."
           }
         }
       }

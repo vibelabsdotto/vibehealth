@@ -1,19 +1,12 @@
 import SwiftUI
 
-/// Good night: one tap, and the alarm waits until you have slept enough.
+/// Good night: one tap, and the alarm waits until you have slept enough. Only in sleep mode, so that it never gets in the way of a time you chose.
 struct SleepNow: View {
     let model: AppModel
-    var now = Date.now
 
     var body: some View {
         if model.alarm.bedtime == nil {
-            let night = Bedtime(at: now, days: model.days), usual = model.alarm.isArmed ? model.alarm.plan?.night.wake : nil
-            let isOther = usual.map { abs($0.timeIntervalSince(night.wake)) > 600 } ?? false
-            VStack(spacing: 8) {
-                Button { Task { await model.alarm.goodNight() } } label: { Label("Jetzt schlafen", systemImage: "moon.fill") }.buttonStyle(.prominent)
-                Text(isOther ? "Weckt dich nach \(Words.clock(night.need)) h Schlaf, etwa um \(Words.time(night.wake)) statt \(Words.time(usual!))." : "Weckt dich nach \(Words.clock(night.need)) h Schlaf, etwa um \(Words.time(night.wake)).")
-                    .font(.footnote).monospacedDigit().foregroundStyle(Color.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
-            }
+            Button { Task { await model.alarm.goodNight() } } label: { Label("Jetzt schlafen", systemImage: "moon.fill") }.buttonStyle(.prominent)
         } else {
             Button { model.alarm.isNightShown = true } label: { Label("Schlafmodus öffnen", systemImage: "moon.fill") }.buttonStyle(.prominent)
         }

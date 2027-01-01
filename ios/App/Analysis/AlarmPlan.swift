@@ -2,7 +2,8 @@ import Foundation
 
 /// How you want to be woken. Stays that way until you change it.
 nonisolated struct AlarmSettings: Codable, Sendable, Equatable {
-    enum Mode: String, Codable, Sendable { case rhythm, fixed }
+    /// In sleep mode the alarm belongs to no time of day. It is set when you say good night, and your rhythm is only there in case you forget.
+    enum Mode: String, Codable, Sendable { case rhythm, fixed, sleep }
     var isOn = false
     var mode = Mode.rhythm
     /// Minutes after midnight.

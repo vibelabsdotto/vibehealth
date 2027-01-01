@@ -43,7 +43,7 @@ struct SleepView: View {
             if key == model.currentKey {
                 SectionTitle("Schlafplan")
                 NavigationLink(value: Navigator.Detail.plan) {
-                    if let plan = model.alarm.plan { NightCard(model: model, plan: plan) } else {
+                    if let plan = model.alarm.outlook() { NightCard(model: model, plan: plan) } else {
                         Card { FactRow(title: "Wecker", value: String(localized: "Einrichten")).padding(.vertical, -6) }
                     }
                 }
